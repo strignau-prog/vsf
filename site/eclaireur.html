@@ -515,8 +515,12 @@ function layout(){document.documentElement.style.setProperty('--hh',topH()+'px')
       else{x=W*.5+Math.cos(ang)*W*.9-bw/2;y=H*.5+Math.sin(ang)*H*.9;el.className='b far';el.style.opacity=0;}
       el.style.transform='translate('+x+'px,'+y+'px)';return;}
     if(intro){var bw0=el.firstChild.offsetWidth||120;x=Math.random()*(W-bw0-16)+8;y=Math.random()*(H-40)+8;el.className='b z'+(k%3);el.style.opacity=1;el.style.transform='translate('+x+'px,'+y+'px)';return;}
-    var rad=showMe?R*(.42+.66*(1-sc[k]/max)):R*(.35+((k*53)%100)/150);
-    x=cx+Math.cos(ang)*rad*1.25;y=cy+Math.sin(ang)*rad*.92;x=Math.max(8,Math.min(W-bw-8,x-bw/2));y=Math.max(8,Math.min(H-36,y-14));
+    var rad=showMe?R*(.42+.66*(1-sc[k]/max)):R*(.35+((k*53)%100)/150),aa=ang;
+    if(!showMe){   /* ciel du départ : 5 bras de galaxie (bras = rang modulo 5), qui s'enroulent en spirale ; un petit écart fixe par bulle garde le côté flottant, un peu au hasard */
+      var nb=Math.ceil(M.length/5),t=(Math.floor(k/5)+.5)/nb,j1=((k*53)%100)/100-.5,j2=((k*29)%100)/100-.5;
+      rad=R*(.2+.88*t)*(1+j1*.1);aa=(k%5)*2*Math.PI/5+3.4*t+j2*.22;}
+    var sx=(!showMe&&!intro)?Math.min(1.25,Math.max(.6,(cx-bw/2-12)/(R*1.1))):1.25;   /* l'ellipse ne dépasse pas le champ : sinon les bulles du bord s'écrasent et les bras se mélangent */
+    x=cx+Math.cos(aa)*rad*sx;y=cy+Math.sin(aa)*rad*.92;x=Math.max(8,Math.min(W-bw-8,x-bw/2));y=Math.max(8,Math.min(H-36,y-14));
     el.style.transform='translate('+x+'px,'+y+'px)';
     var near=showMe&&rank[k]<8,far=showMe&&rank[k]>=14;
     el.className='b'+(near?' near':'')+(far?' far':'');el.style.opacity=1;
