@@ -265,6 +265,7 @@ textarea.json{width:100%;min-height:150px;font:12.5px/1.45 ui-monospace,Consolas
 .e2 .sticks{position:absolute;inset:18px 20px;display:flex;justify-content:space-around;border-top:1px dashed #555;border-bottom:1px dashed #555}.e2 .sticks i{width:9px;background:#1a1a1a;display:block}.e2 .sticks i.p1{transform:skewX(-6deg)}.e2 .sticks i.p2{clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);width:14px}.e2 .sticks i.p3{border-radius:0 0 8px 8px}
 .e2 .plomb{position:absolute;top:0;bottom:0;width:2px;background:var(--accent,#A60000);pointer-events:none}.e2 .plomb:after{content:'';position:absolute;bottom:4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent,#A60000)}
 .e2 .rgfil{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.e2 .rap{background:#fff8e6}.e2 .communtag{font-size:11px;color:#8a7a62;margin:6px 0 0}
 .e2 .nav2e{display:flex;gap:8px;margin-top:12px}.e2 .nav2e button{flex:1;font-family:var(--fd,'Fjalla One'),Impact,sans-serif;text-transform:uppercase;font-size:14px;border:0;border-radius:15px;padding:10px;cursor:pointer;background:#e6dfd4;color:#1a1a1a}.e2 .nav2e button:last-child{background:var(--accent,#A60000);color:#fff}.e2 .nav2e button:disabled{opacity:.35;cursor:default}
 .tel .ov2{position:absolute;inset:0;background:var(--fclair,#F6F4F2);padding:12px 12px 16px;overflow-y:auto;display:none;z-index:4}.tel .ov2.on{display:block}
 .ov2 .ovx{font:inherit;font-weight:700;background:#1a1a1a;color:#fff;border:0;border-radius:12px;padding:8px 12px;cursor:pointer;margin-bottom:6px}.fch[hidden],.fch0[hidden]{display:none}
@@ -391,9 +392,12 @@ function secBrique(b){var c=b.champs||{},t=b.type;
 function secContenu(c){
   var bs=briquesDe(c.id);
   if(c.type==='series_guidees'){var ex=bs.filter(function(b){return b.type==='exercice';});return ex.length?Math.max.apply(null,ex.map(secBrique)):0;}
+  if(c.type==='fiches_astuces'&&mod2(byCode(c.module_code))){var fs=bs.filter(function(b){return b.type==='fiche_astuce';});return fs.length?Math.max.apply(null,fs.map(secBrique)):0;}
   return bs.reduce(function(a,b){return a+secBrique(b);},0);}
 function fmtSec(s){if(s<=0)return '0 s';if(s<60)return Math.round(s)+' s';var m=Math.round(s/6)/10;return String(m).replace('.',',')+' min';}
-function fmtContenu(c){return c.type==='series_guidees'?fmtSec(secContenu(c))+' par jour':fmtSec(secContenu(c));}
+function fmtContenu(c){return c.type==='series_guidees'?fmtSec(secContenu(c))+' par jour':(c.type==='fiches_astuces'&&mod2(byCode(c.module_code))?fmtSec(secContenu(c))+' par fiche (une seule lue)':fmtSec(secContenu(c)));}
+function estOpt(t,m){return mod2(m)&&!oblig(t,m);}   /* modèle 2 : un contenu en option ne s'ajoute pas au total de la journée */
+function sommeJ(its,opt){return its.reduce(function(a,x){return a+((!!x.opt)===opt?x.sec:0);},0);}
 
 /* ---------- les journées ---------- */
 function jours(m){
@@ -401,28 +405,28 @@ function jours(m){
   var ser=contenu(m.code,'faire','series_guidees'),ex=ser?briquesDe(ser.id).filter(function(b){return b.type==='exercice';}):[];
   var it0=[];['essayer','constater','regarder'].forEach(function(e){
     if(e==='essayer'&&m.essai_securise===false)return;
-    MOD(m)[e].forEach(function(t){var c=contenu(m.code,e,t);if(etatC(c)!=='afaire')it0.push({nom:nomType(t),id:c.id,sec:secContenu(c)});});});
-  rows.push({n:'Jour 0',items:it0,rap:0,sec:it0.reduce(function(a,x){return a+x.sec;},0),txt:'Premier contact : essayer, constater, regarder. Pas de rappel ce jour-là.'});
+    MOD(m)[e].forEach(function(t){var c=contenu(m.code,e,t);if(etatC(c)!=='afaire')it0.push({nom:nomType(t),id:c.id,sec:secContenu(c),opt:estOpt(t,m)});});});
+  rows.push({n:'Jour 0',items:it0,rap:0,sec:sommeJ(it0,false),opt:sommeJ(it0,true),txt:'Premier contact : essayer, constater, regarder. Pas de rappel ce jour-là.'});
   if(!ex.length)return rows;
   var quiz=contenu(m.code,'faire','quiz_deux_versions'),qd=Math.min(QUIZ_JOUR,ex.length);
   ex.forEach(function(b,i){var c=b.champs||{},it=[{nom:'Séries guidées · '+(c.jour||'J'+(i+1)),id:ser.id,sec:secBrique(b)}];
-    if(i+1===qd&&etatC(quiz)!=='afaire')it.push({nom:'Quiz en 2 versions',id:quiz.id,sec:secContenu(quiz)});
-    rows.push({n:c.jour||('J'+(i+1)),items:it,rap:rap,sec:rap+it.reduce(function(a,x){return a+x.sec;},0),txt:'Rappel de '+(rap/60)+' min, puis la séance du jour'+(i+1===qd&&etatC(quiz)!=='afaire'?' et le quiz (séance raccourcie)':'')+'.'});});
-  var fin=[];['comparer','ancrer'].forEach(function(e){MOD(m)[e].forEach(function(t){var c=contenu(m.code,e,t);if(etatC(c)!=='afaire')fin.push({nom:nomType(t),id:c.id,sec:secContenu(c)});});});
+    if(i+1===qd&&etatC(quiz)!=='afaire')it.push({nom:'Quiz en 2 versions',id:quiz.id,sec:secContenu(quiz),opt:estOpt('quiz_deux_versions',m)});
+    rows.push({n:c.jour||('J'+(i+1)),items:it,rap:rap,sec:rap+sommeJ(it,false),opt:sommeJ(it,true),txt:'Rappel de '+(rap/60)+' min, puis la séance du jour'+(i+1===qd&&etatC(quiz)!=='afaire'?' et le quiz (séance raccourcie)':'')+'.'});});
+  var fin=[];['comparer','ancrer'].forEach(function(e){MOD(m)[e].forEach(function(t){var c=contenu(m.code,e,t);if(etatC(c)!=='afaire')fin.push({nom:nomType(t),id:c.id,sec:secContenu(c),opt:estOpt(t,m)});});});
   fin.push({nom:'Vocal de bilan (commun à tous les modules)',id:null,sec:reglage('duree_vocal_s',90)});
-  rows.push({n:'J'+(ex.length+1),items:fin,rap:rap,sec:rap+fin.reduce(function(a,x){return a+x.sec;},0),txt:'Le dépôt et le vocal viennent le jour qui suit la dernière séance.'});
+  rows.push({n:'J'+(ex.length+1),items:fin,rap:rap,sec:rap+sommeJ(fin,false),opt:sommeJ(fin,true),txt:'Le dépôt et le vocal viennent le jour qui suit la dernière séance.'});
   return rows;}
 function journees(m){
   var rows=jours(m),max=reglage('journee_max_min',12),rap=reglage('rappel_minutes',2);if(rows.length<2)return '';
   var tip='Une journée = rappel de '+rap+' min + séance. Les rappels J+1, J+7, J+30 sont automatiques.';
   var trop=rows.filter(function(r){return r.sec>max*60;}).length;
   var h='<div class="jh"><h3>Durée des journées <span class="note">(au plus '+max+' min)</span></h3><span class="info" title="'+esc(tip)+'">i</span></div><div class="jours">'+
-    rows.map(function(r,i){var over=r.sec>max*60;return '<button class="j'+(over?' trop':'')+(S.jour===i?' on':'')+'" data-jour="'+i+'" title="'+esc(tip)+'">'+esc(r.n)+' · '+Math.ceil(r.sec/60-1e-9)+' min'+(over?' · trop long':'')+'</button>';}).join('')+'</div>';
+    rows.map(function(r,i){var over=r.sec>max*60;return '<button class="j'+(over?' trop':'')+(S.jour===i?' on':'')+'" data-jour="'+i+'" title="'+esc(tip)+'">'+esc(r.n)+' · '+Math.ceil(r.sec/60-1e-9)+' min'+(r.opt?' (+ '+Math.ceil(r.opt/60-1e-9)+' min en option)':'')+(over?' · trop long':'')+'</button>';}).join('')+'</div>';
   if(trop)h+='<p class="alerte">'+trop+' journée'+(trop>1?'s dépassent':' dépasse')+' '+max+' minutes : raccourcis une séance ou décale un contenu.</p>';
   if(S.jour!==null&&rows[S.jour]){var r=rows[S.jour];
     h+='<div class="jbox"><b>'+esc(r.n)+'</b> · <span class="note">'+esc(r.txt)+'</span>'+(r.rap?'<div class="ji"><span class="nom">Rappel</span><span class="meta">'+fmtSec(r.rap)+'</span></div>':'')+
-      r.items.map(function(x){return '<div class="ji"><span class="nom">'+esc(x.nom)+'</span><span class="meta">'+fmtSec(x.sec)+'</span>'+(x.id?'<button class="btn petit" data-voir="'+esc(x.id)+'">Ouvrir</button>':'')+'</div>';}).join('')+
-      '<div class="tot">Total : '+fmtSec(r.sec)+(r.sec>max*60?' <span class="err">· plus que '+max+' min</span>':'')+'</div></div>';}
+      r.items.map(function(x){return '<div class="ji"><span class="nom">'+esc(x.nom)+'</span><span class="meta">'+fmtSec(x.sec)+(x.opt?' · en option, pas dans le total':'')+'</span>'+(x.id?'<button class="btn petit" data-voir="'+esc(x.id)+'">Ouvrir</button>':'')+'</div>';}).join('')+
+      '<div class="tot">Total : '+fmtSec(r.sec)+(r.opt?' <span class="note">+ '+fmtSec(r.opt)+' en option</span>':'')+(r.sec>max*60?' <span class="err">· plus que '+max+' min</span>':'')+'</div></div>';}
   return h;}
 
 /* ---------- états d'une étape ---------- */
@@ -743,17 +747,34 @@ function rendB2(b,x){var c=b.champs||{},t=b.type;
   if(t==='outil_fil_a_plomb')return '<div class="b2"><div class="fil"><div class="sticks"><i></i><i class="p1"></i><i class="p2"></i><i></i><i class="p3"></i></div><input type="range" min="5" max="95" value="22" class="rgfil" aria-label="Déplacer le fil à plomb"><div class="plomb" style="left:22%"></div></div><p class="leg">Ta photo d’essai · fais glisser le fil</p></div>';
   if(t==='fiche_astuce')return posterHtml(b);
   return '';}
-function ecransM2(m){var out=[];
+var TXT_COMMUN={
+  rappel:'Refais de mémoire le geste d’hier, sans regarder le modèle. Puis on y va.',
+  vocal:'Dis en 60 à 90 secondes ce que tu as appris : le défaut que tu avais au départ, ce que tu as changé dans ton geste, et ce que tu vérifies maintenant avant chaque geste. Ce vocal reste à toi.',
+  j1:'Demain, refais le geste de mémoire, sans regarder le modèle.',
+  j7:'Dans une semaine, refais le geste de mémoire : même chose, 2 minutes.',
+  j30:'Dans un mois, sans t’être entraîné la veille : refais le geste. S’il tient, c’est acquis. Ce test ouvre aussi le module suivant.'};
+function ecranCommun(titre,etape,jour,tag,corps,bouton){
+  return {e:etape,commun:true,jour:jour,titre:titre,bs:[],html:'<div class="b2 rap"><p class="qk">'+esc(tag)+'</p><p>'+esc(corps)+'</p>'+(bouton?'<div class="btn2">'+esc(bouton)+'</div>':'')+'</div><p class="communtag">Écran commun à tous les modules : rien à écrire dans le fichier.</p>'};}
+function ecransM2(m){var out=[],plein=!(S.cont&&!S.tout),rap=reglage('rappel_minutes',2),quizFait=false;
   ETAPES.forEach(function(e){contenusEtape(m,e[0]).forEach(function(c){
     if(S.cont&&!S.tout&&S.cont!==c.id)return;
-    var bs=briquesDe(c.id);
-    if(c.type==='fiches_astuces'){if(S.cont===c.id&&!S.tout)out.push({e:e[0],c:c,titre:TITRE_E2.fiches_astuces,bs:bs});return;}   /* sinon : ouvertes par-dessus l'écran, pas un écran à part */
+    var bs=briquesDe(c.id),j0=(e[0]==='essayer'||e[0]==='constater'||e[0]==='regarder')?'Jour 0':((e[0]==='comparer'||e[0]==='ancrer')?'J8':null);
+    if(c.type==='fiches_astuces'){if(S.cont===c.id&&!S.tout)out.push({e:e[0],c:c,jour:'Jour 0',titre:TITRE_E2.fiches_astuces,bs:bs});return;}   /* sinon : ouvertes par-dessus l'écran, pas un écran à part */
     if(c.type==='series_guidees'){var ix=[];bs.forEach(function(b,i){if(b.type==='exercice')ix.push(i);});
-      if(!ix.length){out.push({e:e[0],c:c,titre:TITRE_E2[c.type],bs:bs});return;}
+      if(!ix.length){out.push({e:e[0],c:c,jour:'J1',titre:TITRE_E2[c.type],bs:bs});return;}
       var tete=bs.slice(0,ix[0]).filter(function(b){return b.type!=='exercice';}),queue=bs.slice(ix[ix.length-1]+1);
-      ix.forEach(function(i,n){out.push({e:e[0],c:c,titre:((bs[i].champs||{}).jour||('J'+(n+1)))+' · la série du jour',bs:tete.concat([bs[i]],n===0?queue:[])});});return;}
-    if(c.type==='quiz_deux_versions'){out.push({e:e[0],c:c,titre:TITRE_E2[c.type],bs:bs.filter(function(b){return b.version!=='B';})});return;}
-    out.push({e:e[0],c:c,titre:TITRE_E2[c.type]||nomType(c.type),bs:bs});});});
+      var quiz=contenu(m.code,'faire','quiz_deux_versions'),qd=Math.min(QUIZ_JOUR,ix.length),qbs=quiz?briquesDe(quiz.id).filter(function(b){return b.version!=='B';}):[];
+      ix.forEach(function(i,n){var jr=((bs[i].champs||{}).jour||('J'+(n+1)));
+        if(plein)out.push(ecranCommun('Le rappel',e[0],jr,rap+' min',TXT_COMMUN.rappel));
+        out.push({e:e[0],c:c,jour:jr,titre:jr+' · la série du jour',bs:tete.concat([bs[i]],n===0?queue:[])});
+        if(n+1===qd&&qbs.length&&plein){out.push({e:e[0],c:quiz,jour:jr,titre:TITRE_E2.quiz_deux_versions,bs:qbs});quizFait=true;}});return;}
+    if(c.type==='quiz_deux_versions'){if(quizFait)return;out.push({e:e[0],c:c,jour:'J'+QUIZ_JOUR,titre:TITRE_E2[c.type],bs:bs.filter(function(b){return b.version!=='B';})});return;}
+    out.push({e:e[0],c:c,jour:j0,titre:TITRE_E2[c.type]||nomType(c.type),bs:bs});});
+    if(e[0]==='comparer'&&plein)out.push(ecranCommun('Ton vocal de debrief','ancrer','J8',fmtSec(reglage('duree_vocal_s',90))+' · par la voix',TXT_COMMUN.vocal,'Enregistrer mon vocal'));});
+  if(plein){
+    out.push(ecranCommun('Le geste revient te voir','ancrer','J+1',rap+' min',TXT_COMMUN.j1));
+    out.push(ecranCommun('Le geste revient te voir','ancrer','J+7',rap+' min',TXT_COMMUN.j7));
+    out.push(ecranCommun('Le geste revient te voir','ancrer','J+30',rap+' min',TXT_COMMUN.j30));}
   return out;}
 function idxEcran(m,brId){var idx=-1;
   if(mod2(m)&&S.fmt==='tel')ecransM2(m).forEach(function(x,i){if(idx<0&&x.bs.some(function(b){return b.id===brId;}))idx=i;});
@@ -762,9 +783,9 @@ function idxEcran(m,brId){var idx=-1;
 function telM2(m){
   var xs=ecransM2(m),n=xs.length,fs=fichesDe(m);
   var rail='<div class="rail" id="rail">'+xs.map(function(x,i){
-    return '<div class="ecran e2"><div class="prog">'+xs.map(function(_,k){return '<i class="'+(k<=i?'on':'')+'"></i>';}).join('')+'</div><p class="mom">'+esc(momentDe(x.e))+'</p><h2>'+esc(x.titre)+'</h2>'+
-      x.bs.map(function(b){return rendB2(b,x);}).join('')+
-      (x.c.type==='series_guidees'&&fs.length?'<button class="fbtn2" data-fiche="'+esc((fs[0].champs||{}).numero||1)+'">Mes fiches astuces</button>':'')+
+    return '<div class="ecran e2"><div class="prog">'+xs.map(function(_,k){return '<i class="'+(k<=i?'on':'')+'"></i>';}).join('')+'</div><p class="mom">'+esc(momentDe(x.e))+(x.jour?' · '+esc(x.jour):'')+'</p><h2>'+esc(x.titre)+'</h2>'+
+      (x.commun?x.html:x.bs.map(function(b){return rendB2(b,x);}).join(''))+
+      (x.c&&x.c.type==='series_guidees'&&fs.length?'<button class="fbtn2" data-fiche="'+esc((fs[0].champs||{}).numero||1)+'">Mes fiches astuces</button>':'')+
       '<div class="nav2e"><button data-act="prev"'+(i===0?' disabled':'')+'>Retour</button><button data-act="next"'+(i===n-1?' disabled':'')+'>Suivant</button></div></div>';}).join('')+'</div>';
   var ov='<div class="ov2 e2" id="ov2"><button class="ovx" data-act="fermerfiche">← Retour</button>'+fs.map(function(b){return '<div class="fch" data-fn="'+esc((b.champs||{}).numero||'')+'" hidden>'+posterHtml(b)+'</div>';}).join('')+'<p class="fch0 note" hidden>Cette fiche n’existe pas encore.</p></div>';
   return {rail:rail,ov:ov};}
