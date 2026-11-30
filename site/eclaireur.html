@@ -549,6 +549,9 @@ function nav(ok,label,why){return '<div class="nav"><button class="next'+(ok?' r
 function chapN(){return S.st<=3?1:(S.st===4?QS[S.q].ch:3);}
 function prog(){var c=chapN();return '<div class="chap">'+['Ce que tu sais faire','Qui tu es','Ce que tu veux vivre'].map(function(t,k){return '<span class="'+(k+1<c?'d':(k+1===c?'n':''))+'">'+(k+1)+' · '+t+'</span>';}).join('')+'</div>';}
 function nav(ok,label,why){return '<div class="nav"><button class="next'+(ok?' ready':'')+'" id="nx"><span class="dot"></span>'+(label||'Continuer →')+'</button>'+(S.st>1?'<button class="back" id="bk">← Retour</button>':'')+'</div><div class="why">'+(ok?'':why||'')+'</div>';}
+/* bouton « Tout cocher » / « Tout décocher » au-dessus d'une liste de savoir-faire (les 18 affichés) */
+function toutBtn(j,sf,id){var n=Math.min(18,j.sf.length),all=n>0;for(var k=0;k<n;k++){if(!sf[k]){all=false;break;}}
+  return '<button class="back" data-all="'+id+'" style="font-size:13px;display:block;margin:0 0 10px">'+(all?'Tout décocher':'Tout cocher')+'</button>';}
 function panel(){var h='';
   if(S.st===0)h='';
   if(S.st===1){var choix='<div class="chips" role="radiogroup" aria-label="Où en es-tu ?" style="margin:0 0 22px"><button data-mode="work" role="radio" aria-checked="'+(S.mode==='work')+'" class="'+(S.mode==='work'?'on':'')+'">Je travaille</button><button data-mode="start" role="radio" aria-checked="'+(S.mode==='start')+'" class="'+(S.mode==='start'?'on':'')+'">Je démarre</button></div>';
@@ -556,12 +559,12 @@ function panel(){var h='';
       h=prog()+'<div class="kick">Ton point de départ</div>'+choix+'<div class="q">Ce que tu as déjà fait de tes mains</div><p class="qh">Jobs, stages, passions, bricolage. Pas besoin de dire depuis combien de temps : coche ce qui te ressemble.</p>'+
         START_GRP.map(function(g){return '<p class="qh" style="margin:18px 0 8px"><b>'+g[0]+'</b></p><div class="chips sfl'+(n0?'':' todo')+'">'+g[1].map(function(t){return '<button data-stg="'+t[0]+'" class="'+(S.start[t[0]]?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div>';}).join('')+nav(n0>0,null,'Coche au moins une chose que tu as déjà faite.');}
     else h=prog()+'<div class="kick">Ton point de départ</div>'+choix+'<div class="q">Quel est ton métier aujourd’hui ?</div><p class="qh">Ou le dernier que tu as exercé.</p><div class="srch'+(S.job&&!S.job.start?'':' todo')+'"><span class="caret"></span><input id="jq" autocomplete="off" placeholder="un métier…" aria-label="Ton métier" value="'+(S.job&&!S.job.start?esc(S.job.n):'')+'"></div><div class="sugg" id="js"></div>'+nav(!!S.job&&!S.job.start,null,'Cherche ton métier.');}
-  if(S.st===2){var n=Object.keys(S.sf).filter(function(k){return S.sf[k];}).length;h=prog()+'<div class="kick">'+esc(S.job.n)+'</div><div class="q">Qu’est-ce que tu fais vraiment ?</div><p class="qh">Coche ce qui fait ta journée. Regarde le ciel : les métiers proches se rapprochent.</p><div class="chips sfl'+(n?'':' todo')+'">'+S.job.sf.slice(0,18).map(function(x,k){return '<button data-sf="'+k+'" class="'+(S.sf[k]?'on':'')+'">'+x[0]+'</button>';}).join('')+'</div><p class="qh" style="margin-top:20px">Depuis combien de temps ?</p><div class="chips'+(S.dur?'':' todo')+'" role="radiogroup" aria-label="Depuis combien de temps">'+DUR.map(function(d,k){return '<button data-dur="'+k+'" role="radio" aria-checked="'+(String(k)===S.dur)+'" class="'+(String(k)===S.dur?'on':'')+'">'+d+'</button>';}).join('')+'</div>'+nav(n&&S.dur!=='',null,!n?'Coche au moins un savoir-faire.':'Dis depuis combien de temps.');}
+  if(S.st===2){var n=Object.keys(S.sf).filter(function(k){return S.sf[k];}).length;h=prog()+'<div class="kick">'+esc(S.job.n)+'</div><div class="q">Qu’est-ce que tu fais vraiment ?</div><p class="qh">Coche ce qui fait ta journée. Regarde le ciel : les métiers proches se rapprochent.</p>'+toutBtn(S.job,S.sf,'s')+'<div class="chips sfl'+(n?'':' todo')+'">'+S.job.sf.slice(0,18).map(function(x,k){return '<button data-sf="'+k+'" class="'+(S.sf[k]?'on':'')+'">'+x[0]+'</button>';}).join('')+'</div><p class="qh" style="margin-top:20px">Depuis combien de temps ?</p><div class="chips'+(S.dur?'':' todo')+'" role="radiogroup" aria-label="Depuis combien de temps">'+DUR.map(function(d,k){return '<button data-dur="'+k+'" role="radio" aria-checked="'+(String(k)===S.dur)+'" class="'+(String(k)===S.dur?'on':'')+'">'+d+'</button>';}).join('')+'</div>'+nav(n&&S.dur!=='',null,!n?'Coche au moins un savoir-faire.':'Dis depuis combien de temps.');}
   if(S.st===3){var okp=S.prevs.every(function(p){return Object.keys(p.sf).some(function(k){return p.sf[k];})&&p.dur!=='';});
     h=prog()+'<div class="kick">Avant</div><div class="q">Un autre métier avant ?</div><p class="qh">Ce que tu as appris ailleurs compte aussi. Jusqu’à trois métiers.</p>'+
     S.prevs.map(function(p,i){var n=Object.keys(p.sf).filter(function(k){return p.sf[k];}).length;
       return '<div class="pv"><p class="qh" style="margin:18px 0 6px"><b>'+esc(p.j.n)+'</b> <button class="back" data-pdel="'+i+'" style="font-size:13px" aria-label="Retirer ce métier">× retirer</button></p>'+
-      '<div class="chips sfl'+(n?'':' todo')+'">'+p.j.sf.slice(0,18).map(function(x,k){return '<button data-psf="'+i+':'+k+'" class="'+(p.sf[k]?'on':'')+'">'+x[0]+'</button>';}).join('')+'</div>'+
+      toutBtn(p.j,p.sf,'p:'+i)+'<div class="chips sfl'+(n?'':' todo')+'">'+p.j.sf.slice(0,18).map(function(x,k){return '<button data-psf="'+i+':'+k+'" class="'+(p.sf[k]?'on':'')+'">'+x[0]+'</button>';}).join('')+'</div>'+
       '<p class="qh" style="margin-top:14px">Combien de temps ?</p><div class="chips'+(p.dur?'':' todo')+'" role="radiogroup" aria-label="Combien de temps">'+DUR.map(function(d,k){return '<button data-pdur="'+i+':'+k+'" role="radio" aria-checked="'+(String(k)===p.dur)+'" class="'+(String(k)===p.dur?'on':'')+'">'+d+'</button>';}).join('')+'</div></div>';}).join('')+
     (S.prevAsk&&S.prevs.length<3?'<div class="srch"><span class="caret"></span><input id="pq" autocomplete="off" placeholder="un autre métier…" aria-label="Autre métier"></div><div class="sugg" id="ps"></div>'
       :(S.prevs.length<3?'<div class="chips" style="margin-top:18px"><button id="pyes">'+(S.prevs.length?'+ Encore un autre métier':'Oui, j’en ajoute un')+'</button></div>':''))+
@@ -715,7 +718,7 @@ function stopCalc(){TKT.forEach(function(t){clearInterval(t);clearTimeout(t);});
 /* ---------- moteur ---------- */
 function render(){$('stage').classList.toggle('intro',S.st===0);panel();S.top=S.st>=8?pick3():[];if(S.st>=8&&!S.calc&&S.pick<0&&S.top.length)S.pick=0;$('sky').classList.toggle('fin',S.st>=8);$('baro').hidden=!(S.st>=8&&!S.calc);      /* le baromètre n'apparaît qu'une fois les 3 métiers proposés */
   cards();layout();sig();}
-$('panel').addEventListener('click',function(e){var t=e.target.closest('#go,#nx,#bk,#rskip,[data-sf],[data-dur],[data-psf],[data-pdur],[data-pdel],[data-a],[data-sl],[data-w],[data-mode],[data-stg],#pyes,#redo');if(!t)return;
+$('panel').addEventListener('click',function(e){var t=e.target.closest('#go,#nx,#bk,#rskip,[data-sf],[data-all],[data-dur],[data-psf],[data-pdur],[data-pdel],[data-a],[data-sl],[data-w],[data-mode],[data-stg],#pyes,#redo');if(!t)return;
   if(t.dataset.mode){if(S.mode!==t.dataset.mode){S.mode=t.dataset.mode;S.job=null;S.sf={};S.dur='';S.prevs=[];S.prevAsk=false;}render();return;}
   if(t.dataset.stg){S.start[t.dataset.stg]=!S.start[t.dataset.stg];render();return;}
   if(t.id==='go'){openIt();return;}
@@ -725,6 +728,10 @@ $('panel').addEventListener('click',function(e){var t=e.target.closest('#go,#nx,
   if(t.dataset.psf!==undefined){var q=t.dataset.psf.split(':'),pv=S.prevs[+q[0]];if(pv){pv.sf[q[1]]=!pv.sf[q[1]];render();}return;}
   if(t.dataset.pdur!==undefined){var q2=t.dataset.pdur.split(':'),pv2=S.prevs[+q2[0]];if(pv2){pv2.dur=q2[1];render();}return;}
   if(t.dataset.pdel!==undefined){S.prevs.splice(+t.dataset.pdel,1);render();return;}
+  if(t.dataset.all!==undefined){var ia=t.dataset.all.split(':'),jj=S.job,mp=S.sf;
+    if(ia[0]==='p'){var pa=S.prevs[+ia[1]];if(!pa)return;jj=pa.j;mp=pa.sf;}
+    if(!jj)return;var na=Math.min(18,jj.sf.length),tous=na>0,ka;for(ka=0;ka<na;ka++){if(!mp[ka]){tous=false;break;}}
+    for(ka=0;ka<na;ka++)mp[ka]=!tous;render();return;}
   if(t.dataset.sf!==undefined){S.sf[t.dataset.sf]=!S.sf[t.dataset.sf];render();return;}
   if(t.dataset.dur!==undefined){S.dur=t.dataset.dur;render();return;}
   if(t.dataset.sl){S.a[QS[S.q].k][t.dataset.sl]=+t.dataset.v;render();return;}
