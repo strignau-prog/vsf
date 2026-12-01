@@ -811,7 +811,7 @@ function ressentiHtml(x,bn,fs){var cle='res:'+x.c.id+':'+x.serie,pris=S.rep[cle]
   if(pris===2)h+='<p class="fb">Pas de souci, ça arrive. La série suivante garde le même point à soigner.'+(fs.length?' <a data-fiche="'+esc((fs[0].champs||{}).numero||1)+'">Ouvrir la fiche astuce →</a>':'')+'</p>';
   h+='<p class="small2">Pour la série suivante, mieux vaut attendre demain : la main retient pendant la nuit. Tu peux continuer si tu veux.</p></div>';
   if(x.dernier)h+='<p class="small2">C’est la dernière série : on passe ensuite à la preuve.</p><div class="btn2">Passer à la preuve</div>';
-  else if(x.serie>=bn[0])h+='<div class="btn2 o">J’ai fini de m’entraîner</div><p class="small2">Cela ouvre ta preuve, une semaine plus tard.</p>';
+  else if(x.serie>=bn[0])h+='<div class="btn2 o">J’ai fini de m’entraîner</div><p class="small2">Tu peux le dire dès maintenant. Ta preuve s’ouvrira dans une semaine : ce temps est voulu, pour voir ce que ta main a gardé. D’ici là, tu peux avancer sur d’autres leçons.</p>';
   return h;}
 function ecransM2(m){var out=[],plein=!(S.cont&&!S.tout),bn=bornesSeries(m),quizFait=false;
   ETAPES.forEach(function(e){contenusEtape(m,e[0]).forEach(function(c){
