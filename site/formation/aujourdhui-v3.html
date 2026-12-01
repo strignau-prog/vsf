@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aujourd’hui — copie de test — VRAI-SAVOIRFAIRE</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Fjalla+One&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../vsf-auth.js"></script>
+<style>
+:root{--accent:#A60000;--fd:'Fjalla One';--bg:#F6F4F2;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#ece8e2;color:#1a1a1a;font:15px/1.5 Inter,Arial,sans-serif}
+[hidden]{display:none !important}
+.demo{display:block;background:#ff3b1f;color:#fff;font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;text-align:center}
+.wrap{max-width:460px;margin:0 auto;background:var(--bg);min-height:100vh;padding:14px 16px 40px}
+@media(min-width:700px){.wrap{margin:20px auto;border-radius:26px;border:1px solid #cfc7ba;box-shadow:0 6px 22px rgba(0,0,0,.10);min-height:0}}
+.top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;font-weight:800;color:#8a7a62;margin:0 2px 10px;text-transform:uppercase}
+h1{font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-weight:400;font-size:27px;line-height:1.05;margin:2px 0 8px}
+.mom{font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;color:var(--accent);font-size:13px;letter-spacing:.06em;margin:14px 0 6px}
+.chips{display:flex;gap:8px;margin:6px 0 4px}
+.chip{flex:1;text-align:center;background:#fff;border:1.5px solid #e2dbd1;border-radius:14px;padding:9px 4px;font:inherit;font-family:var(--fd),Impact,sans-serif;font-size:14px;line-height:1.15;cursor:pointer;color:#1a1a1a}
+.chip small{display:block;font-family:Inter,Arial,sans-serif;font-size:11px;color:#777}
+.chip svg{width:26px;height:26px;display:block;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}.chip.on small{color:#f3d5d5}
+.b2{background:#fff;border-radius:15px;padding:12px 14px;margin:0 0 8px;box-shadow:0 1px 0 #e6e0d8;font-size:14px}
+.b2 h4{margin:4px 0 2px;font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-weight:400;font-size:16px}
+.b2 p{margin:0 0 4px}.small{font-size:12.5px;color:#6b4421}
+.tag{display:inline-block;border-radius:999px;font-size:11px;font-weight:800;padding:1px 9px;background:#fff4cc}.tag.due{background:var(--accent);color:#fff}
+.btn{display:block;width:100%;text-align:center;background:var(--accent);color:#fff;border-radius:15px;padding:9px;margin-top:8px;font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-size:14px;border:0}
+.btn.off{background:#e6dfd4;color:#8a8478}
+.lock{background:#efe9df;border:1px dashed #b9ae9c;border-radius:15px;padding:10px 14px;margin:0 0 8px;font-size:14px;color:#5b5346}
+.heures{text-align:center;font-size:12.5px;color:#6b4421;margin:14px 0 0}
+.note{font-size:12px;color:#8a7a62;margin:12px 2px 0}
+.fprog{display:flex;gap:6px;width:100%;padding:4px 0 2px;margin:4px 0 6px}
+.fprog .sg{flex:1;min-width:0;display:block}.fprog .sg.s2{flex:1.7}
+.fprog .nm{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#a39a8b;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 3px}
+.fprog .ln{display:block;height:3px;border-radius:2px;background:#ddd5ca}
+.fprog .sg.fait .nm{color:#2e7d4f}.fprog .sg.fait .ln{background:#2e7d4f}
+.fprog .sg.now .nm{color:var(--accent);font-size:10.5px;font-weight:800}.fprog .sg.now .ln{height:5px;background:var(--accent)}
+.fprog .pts{display:flex;gap:3px;height:5px;align-items:center}.fprog .pts i{flex:1;height:5px;border-radius:50%;background:#fff;border:1px solid #bdb3a3;max-width:9px}
+.fprog .pts i.f{background:#2e7d4f;border-color:#2e7d4f}.fprog .sg.now .pts i.f{background:var(--accent);border-color:var(--accent)}
+details summary{cursor:pointer;font-size:12.5px;color:#8a7a62;margin:6px 2px}
+.msg{background:#fff4cc;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="demo" id="bandeau">Copie de test · données d’exemple</div>
+<div class="wrap" id="app"></div>
+<script>(function(){
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+var Q=new URLSearchParams(location.search),REEL=Q.get('reel')==='1',SB=null;
+var S={choix:Q.get('choix')||'seance',data:null,msg:'',charge:false};
+var MIN={petit:5,seance:12,temps:20};   /* seulement pour le petit « environ » sous les mots ; le calcul du programme se fait dans la base */
+var PICTO={
+  pause:'<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10"/><path d="M10.5 9.5v7M15.5 9.5v7"/></svg>',
+  pinceau:'<svg viewBox="0 0 26 26"><path d="M5 21l9-9"/><path d="M14 12l5-7 3 3-7 5z"/><path d="M5 21c0-2 1-3 3-3"/></svg>',
+  lumiere:'<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="4.5"/><path d="M13 3v3M13 20v3M3 13h3M20 13h3M6 6l2 2M18 18l2 2M20 6l-2 2M8 18l-2 2"/></svg>'};
+var MOM=['Tenter','S’entraîner','Vérifier','Retenir'];
+var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function dateFr(iso){var d=new Date(iso+'T12:00:00');return d.getDate()+' '+MOIS[d.getMonth()];}
+function plus(n){var d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function heures(min){var h=Math.floor(min/60),m=min%60;return h+' h '+('0'+m).slice(-2);}
+
+/* données d'exemple : même forme que ce que renvoie vsf_form_aujourdhui */
+function demo(choix){
+  var CH=[{cle:'petit',libelle:'Un petit moment',picto:'pause'},{cle:'seance',libelle:'Une vraie séance',picto:'pinceau'},{cle:'temps',libelle:'J’ai du temps',picto:'lumiere'}];
+  var preuve={genre:'preuve',module_code:'DEMO-BATONS',titre:'Peindre des bâtons d’aplomb',numero:1,serie:null,conseil_attendre:false},
+      serie={genre:'serie',module_code:'EX-2',titre:'Une autre leçon (exemple)',numero:null,serie:2,conseil_attendre:false},
+      dec={genre:'decouverte',module_code:'EX-3',titre:'Une troisième leçon (exemple)',numero:null,serie:null,conseil_attendre:false},
+      quiz={genre:'quiz',module_code:'EX-2',titre:'Une autre leçon (exemple)',numero:null,serie:null,conseil_attendre:false};
+  var prog=choix==='petit'?[preuve]:(choix==='temps'?[preuve,serie,dec,quiz]:[preuve,serie]);
+  var tous=[preuve,serie,dec,quiz].filter(function(x){return prog.indexOf(x)<0;});
+  return {choix:CH,choix_courant:choix,programme:prog,autres:tous,lecons_ouvertes:2,lecons_max:3,
+    lecons:[{module_code:'EX-2',titre:'Une autre leçon (exemple)',etat:'en_cours',moment:2,series_faites:1,series_max:7},{module_code:'EX-3',titre:'Une troisième leçon (exemple)',etat:'a_faire',moment:1,series_faites:0,series_max:7},
+            {module_code:'DEMO-BATONS',titre:'Peindre des bâtons d’aplomb',etat:'en_attente_preuve',moment:3,series_faites:5,series_max:7}],
+    en_attente:[{module_code:'EX-4',titre:'Les angles (exemple)',numero:1,ouvre_le:plus(5),due:false}],heures_de_main_min:260};
+}
+function fil(mo,n,max){var h='<div class="fprog">';
+  for(var i=1;i<=4;i++){h+='<span class="sg'+(i<mo?' fait':(i===mo?' now':''))+(i===2?' s2':'')+'"><span class="nm">'+MOM[i-1]+'</span>';
+    if(i===2){var f=mo<2?0:n;h+='<span class="pts">';for(var k=0;k<max;k++)h+='<i'+(k<f?' class="f"':'')+'></i>';h+='</span>';}else h+='<span class="ln"></span>';h+='</span>';}
+  return h+'</div>';}
+function carte(x){
+  if(x.genre==='preuve')return '<div class="b2"><span class="tag due">Preuve due</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span></div>';
+  if(x.genre==='serie')return '<div class="b2"><span class="tag">Série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p><span class="btn off">Commencer</span></div>';
+  if(x.genre==='decouverte')return '<div class="b2"><span class="tag">À découvrir</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p><span class="btn off">Commencer</span></div>';
+  return '<div class="b2"><span class="tag">Quiz · facultatif</span><h4>'+esc(x.titre)+'</h4><p class="small">Pour les mots et les raisons du geste.</p><span class="btn off">Faire le quiz</span></div>';}
+function lecon(l){var t=l.moment===1?'Découverte commencée : tu reprends où tu t’étais arrêté·e.':(l.moment===2?l.series_faites+' série'+(l.series_faites>1?'s':'')+' faite'+(l.series_faites>1?'s':'')+' sur '+l.series_max+'.':(l.moment===3?'Ta preuve t’attend.':'Ta preuve du mois t’attend.'));
+  return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment,l.series_faites,l.series_max)+'<p class="small">'+esc(t)+'</p></div>';}
+function vue(){
+  var d=S.data;if(!d)return '<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Aujourd’hui</h1>'+(S.msg?'<p class="msg">'+esc(S.msg)+'</p>':'<p class="small">Chargement…</p>');
+  var h='<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Combien de temps as-tu ?</h1><div class="chips">'+
+    (d.choix||[]).map(function(c){var mn=c.minutes||MIN[c.cle];return '<button class="chip'+(c.cle===d.choix_courant?' on':'')+'" data-choix="'+esc(c.cle)+'">'+(PICTO[c.picto]||'')+esc(c.libelle)+(mn?'<small>environ '+mn+' min</small>':'')+'</button>';}).join('')+'</div>';
+  if(S.msg)h+='<p class="msg">'+esc(S.msg)+'</p>';
+  h+='<p class="mom">Ton programme du jour</p>';
+  h+=(d.programme&&d.programme.length)?d.programme.map(carte).join(''):'<div class="b2"><p>Rien de prévu pour l’instant. Un jour sans séance ne fait rien perdre.</p></div>';
+  if(d.autres&&d.autres.length)h+='<details><summary>Voir d’autres propositions</summary>'+d.autres.map(carte).join('')+'</details>';
+  h+='<p class="mom">Mes leçons en cours</p><p class="small" style="margin:0 0 6px">Leçons pratiques : '+d.lecons_ouvertes+' sur '+d.lecons_max+'</p>';
+  h+=(d.lecons||[]).map(lecon).join('')||'<div class="b2"><p class="small">Aucune leçon ouverte.</p></div>';
+  if(d.lecons_ouvertes<d.lecons_max)h+='<div class="b2" style="border:1.5px dashed #b9ae9c;background:transparent;box-shadow:none"><p class="small" style="text-align:center;margin:0">Il reste une place : tu peux ouvrir une nouvelle leçon.</p></div>';
+  if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock"><b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ta preuve est ouverte.':'Preuve possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
+  h+='<p class="heures">Tes heures de main : '+heures(d.heures_de_main_min||0)+'</p>';
+  h+='<p class="note">Aucune chaîne de jours, aucune note. Cette page montre le programme ; le déroulé de la leçon vient à l’étape suivante.</p>';
+  return h;}
+function render(){$('app').innerHTML=vue();}
+async function charger(){
+  if(!REEL){S.data=demo(S.choix);render();return;}
+  S.msg='';
+  try{var r=await SB.rpc('vsf_form_aujourdhui',{p_choix:S.choix});if(r.error)throw r.error;S.data=r.data;}
+  catch(x){S.data=null;S.msg=/Aucun parcours actif/i.test((x&&x.message)||'')?'Ton compte n’a pas encore de parcours actif (copie de test).':'Lecture impossible : '+((x&&x.message)||x)+' (les migrations 86 à 88 sont-elles exécutées ?)';}
+  render();}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-choix]');if(!t)return;S.choix=t.dataset.choix;charger();});
+async function demarrer(){
+  if(REEL){
+    $('bandeau').textContent='Copie de test · données réelles de ton compte';$('bandeau').style.background='#111';
+    SB=window.VSF&&VSF.sb;if(!SB){S.msg='Connexion indisponible.';render();return;}
+    var s=await SB.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
+  }
+  charger();}
+render();demarrer();
+window.AJ={etat:function(){return S;},init:function(d){S.data=d;render();}};
+})();</script>
+</body>
+</html>
