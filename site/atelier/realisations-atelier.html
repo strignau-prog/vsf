@@ -56,6 +56,11 @@
     .puce{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:8px 14px;min-width:120px}
     .puce b{display:block;font-size:22px;font-family:Fraunces,Georgia,serif}
     .puce span{font-size:12.5px;color:var(--muted)}
+    .puces{scroll-margin-top:64px}
+    button.puce{display:block;font:inherit;text-align:left;color:inherit;cursor:pointer}
+    button.puce:hover{border-color:#1c1a17}
+    .puce.on{background:#1c1a17;border-color:#1c1a17;color:#fff}
+    .puce.on span{color:#fff}
     .barre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
     .barre .input{max-width:320px}
     .barre .select{max-width:200px}
@@ -221,40 +226,41 @@ function panneauUne(){
 function lignesFiltrees(){
   const q = sans(state.recherche).trim();
   return state.lignes.filter(r => {
-    if(state.filtre === 'sans_photo' ? !incomplete(r) : state.filtre === 'a_localiser' ? !horsCarte(r) :(state.filtre !== 'tous' && r.statut !== state.filtre)) return false;
+    if(state.filtre !== 'tous' && !(FILTRES[state.filtre] || (x => x.statut === state.filtre))(r)) return false;
     if(!q) return true;
     return sans([r.enseigne, r.ville, r.adresse, (r.tags || []).join(' '), nomMembre(r.peintre_user_id)].join(' ')).includes(q);
   });
+}
+const FILTRES = { non_publiees:r => r.statut !== 'validee', sans_photo:r => incomplete(r), a_localiser:r => horsCarte(r) };
+function puces(){   // les compteurs servent de boutons : un clic ne montre que les fiches concernées, un second clic montre tout
+  const L = state.lignes, pl = n => n > 1 ? 's' : '';
+  const puce = (cle, n, texte) => `<button type="button" class="puce${cle !== 'tous' && state.filtre === cle ? ' on' : ''}" onclick="filtrerPuce('${cle}')" aria-pressed="${state.filtre === cle}" title="${cle === 'tous' ? 'Tout afficher' : 'N\'afficher que ces fiches'}"><b>${n}</b><span>${texte}</span></button>`;
+  const np = L.filter(FILTRES.non_publiees).length, inc = L.filter(incomplete).length, hc = L.filter(horsCarte).length;
+  return puce('tous', L.length, 'réalisation' + pl(L.length)) + puce('non_publiees', np, 'non publiée' + pl(np))
+    + puce('sans_photo', inc, `fiche${pl(inc)} incomplète${pl(inc)} (sans photo)`) + puce('a_localiser', hc, 'sans adresse');
 }
 function render(){
   const app = document.querySelector('.app');
   const nav = `<nav class="topnav">${navAtelierHtml(state.estId, { actif:'realisations' })}</nav>`;
   if(state.manque){ app.innerHTML = nav + `<div class="main"><h1>Réalisations</h1><p class="errBox">Cette page a besoin de la migration SQL 77 (réalisations de l'atelier), pas encore exécutée.</p></div>`; return; }
   if(!state.droit){ app.innerHTML = nav + `<div class="main"><h1>Réalisations</h1><p class="sub">Cette page est réservée aux comptes autorisés à gérer les réalisations de l'atelier.</p></div>`; return; }
-  const L = state.lignes, n = k => L.filter(r => r.statut === k).length;
   const liste = lignesFiltrees();
   app.innerHTML = nav + `
   <div class="main">
     <h1>Réalisations</h1>
     <p class="sub">Les lieux peints par l'atelier. À gauche, ceux qui existent ; à droite, la fiche pour en créer un nouveau ou modifier celui qu'on choisit. Les « Publiées » apparaissent sur la carte publique ; les brouillons restent ici seulement.</p>
-    <div class="puces">
-      <div class="puce"><b>${L.length}</b><span>réalisation${L.length > 1 ? 's' : ''}</span></div>
-      <div class="puce"><b>${n('validee')}</b><span>publiée${n('validee') > 1 ? 's' : ''}</span></div>
-      <div class="puce"><b>${n('en_attente')}</b><span>brouillon${n('en_attente') > 1 ? 's' : ''}</span></div>
-      <div class="puce"><b>${L.filter(incomplete).length}</b><span>fiche${L.filter(incomplete).length > 1 ? 's' : ''} incomplète${L.filter(incomplete).length > 1 ? 's' : ''} (sans photo)</span></div>
-      <div class="puce"><b>${L.filter(horsCarte).length}</b><span>sans adresse</span></div>
-    </div>
+    <div class="puces" id="puces">${puces()}</div>
     <div class="deux">
       <section class="colG">
         <div class="barre">
           <input class="input" id="recherche" placeholder="Rechercher (enseigne, ville, mot-clé, peintre…)" value="${esc(state.recherche)}" oninput="chercher(this.value)">
           <select class="select" id="filtre" onchange="filtrer(this.value)">
-            ${[['tous', 'Toutes'], ['validee', 'Publiées'], ['en_attente', 'Brouillons'], ['refusee', 'Masquées'], ['sans_photo', 'Fiches incomplètes (sans photo)'], ['a_localiser', 'Sans adresse (hors carte)']].map(o => `<option value="${o[0]}" ${state.filtre === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
+            ${[['tous', 'Toutes'], ['non_publiees', 'Non publiées'], ['validee', 'Publiées'], ['en_attente', 'Brouillons'],['refusee', 'Masquées'], ['sans_photo', 'Fiches incomplètes (sans photo)'], ['a_localiser', 'Sans adresse (hors carte)']].map(o => `<option value="${o[0]}" ${state.filtre === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
           </select>
           <a class="btn" href="https://realisations.etsgesret.fr/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Voir la carte publique ↗</a>
           <a class="btn" href="realisation-ajout.html#zoneImport" style="text-decoration:none;color:inherit" title="Importer plusieurs lieux d'un coup depuis un fichier Excel ou CSV">Importer un tableau (Excel)</a>
         </div>
-        ${panneauUne()}
+        <div id="zoneUne" ${state.filtre === 'tous' ? '' : 'hidden'}>${panneauUne()}</div>
         <div id="tableau">${tableau(liste)}</div>
       </section>
       <section class="colD" id="colD">${fenetre()}</section>
@@ -285,7 +291,13 @@ function tableau(liste){
   }).join('');
 }
 function chercher(v){ state.recherche = v; $('tableau').innerHTML = tableau(lignesFiltrees()); }
-function filtrer(v){ state.filtre = v; $('tableau').innerHTML = tableau(lignesFiltrees()); }
+function filtrer(v){   // la fiche de droite n'est pas redessinée : une saisie en cours reste intacte
+  state.filtre = v; $('filtre').value = v; $('puces').innerHTML = puces(); $('zoneUne').hidden = v !== 'tous'; $('tableau').innerHTML = tableau(lignesFiltrees());
+}
+function filtrerPuce(cle){
+  filtrer(cle === 'tous' || state.filtre === cle ? 'tous' : cle);
+  if(state.filtre !== 'tous') $('puces').scrollIntoView({ behavior:'smooth', block:'start' });
+}
 
 /* ---------------------------------------------------------------- lieux d'exemple */
 const EXEMPLES = [
