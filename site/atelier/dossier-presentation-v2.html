@@ -1111,7 +1111,8 @@ function corpsEtape(id){
   if(id === 'dossier') return `<div class="field"><label>Numéro de dossier</label><input class="input${vide(E.numero) ? ' afaire' : ''}" inputmode="numeric" placeholder="1048" value="${esc(E.numero)}" data-k="numero"></div>
     ${messageTrello()}
     <div class="field" style="margin-top:10px"><label>Client / projet</label><input class="input${vide(E.client) ? ' afaire' : ''}" value="${esc(E.client)}" data-k="client"></div>
-    <div class="field"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><label>Localisation</label><button type="button" class="lien tiny" id="bInverser" title="Échanger la localisation et l'interlocuteur (si la carte Trello est dans l'autre ordre)">⇄ inverser avec l'interlocuteur</button></div><textarea class="textarea${vide(E.ville) ? ' afaire' : ''}" rows="1" placeholder="Rue, ville, département" data-k="ville">${esc(E.ville)}</textarea></div>
+    <div class="field"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><label>Adresse (1re ligne)</label><button type="button" class="lien tiny" id="bInverser" title="Échanger la localisation et l'interlocuteur (si la carte Trello est dans l'autre ordre)">⇄ inverser avec l'interlocuteur</button></div><input class="input" placeholder="15 rue du Four" value="${esc(lieuDe(E.ville).adresse)}" data-k="lieuAdresse"></div>
+    <div class="field"><label>Ville, département (2e ligne)</label><input class="input${vide(lieuDe(E.ville).ville) ? ' afaire' : ''}" placeholder="Plugastel, Morbihan" value="${esc(lieuDe(E.ville).ville)}" data-k="lieuVille"></div>
     <div class="grid2"><div class="field"><label>Interlocuteur</label><input class="input${vide(E.interlocuteur) ? ' afaire' : ''}" value="${esc(E.interlocuteur)}" data-k="interlocuteur"></div>
     <div class="field"><label>Téléphone</label><input class="input${vide(E.tel) ? ' afaire' : ''}" value="${esc(E.tel)}" data-k="tel"></div></div>
     <div class="grid2"><div class="field"><label>Date du dossier</label><input class="input" type="date" value="${esc(E.date)}" data-k="date"></div>
@@ -1133,6 +1134,7 @@ function corpsEtape(id){
   return '';
 }
 function dessiner(){
+  E.ville = normaliserLieu(E.ville);
   sauver(); lancerSync();
   const S = document.getElementById('saisie'), pages = listePages();
   const etapes = etatEtapes(), requisFaits = etapes.filter(s => s.requis && s.ok).length, requis = etapes.filter(s => s.requis).length;
@@ -1214,8 +1216,9 @@ function blocFichiers(){
 `;
 }
 function ouvertureAuto(){
-  const t = texteActif(), lieu = (E.ville || '').split('\n').map(x => x.trim()).filter(Boolean).join(', ');
-  return 'Vous nous avez sollicité dans le cadre de la réalisation ' + t.ouverture + ' pour votre établissement, ' + (E.client || 'votre projet') + (lieu ? ', situé à ' + lieu + '.' : '.');
+  const t = texteActif(), l = lieuDe(E.ville), lieu = [l.adresse, l.ville].filter(Boolean).join(', ');
+  const situe = !l.adresse ? 'situé à ' : /^\d/.test(l.adresse) ? 'situé au ' : 'situé : ';
+  return 'Vous nous avez sollicité dans le cadre de la réalisation ' + t.ouverture + ' pour votre établissement, ' + (E.client || 'votre projet') + (lieu ? ', ' + situe + lieu + '.' : '.');
 }
 const ouvertureTexte = () => E.ouvertureLibre != null ? E.ouvertureLibre : ouvertureAuto();
 function blocTexte(){
@@ -1347,7 +1350,8 @@ saisie.addEventListener('change', async e => {
   if(t.name && t.name.startsWith('type-')){ const p = propDe(t); if(p){ p.type = t.value; dessiner(); } return; }
   if(t.dataset.k){
     const k = t.dataset.k;
-    E[k] = (k === 'version') ? (parseInt(t.value, 10) || 1) : t.value;
+    if(k === 'lieuAdresse' || k === 'lieuVille'){ const l = lieuDe(E.ville); l[k === 'lieuAdresse' ? 'adresse' : 'ville'] = t.value.trim(); E.ville = ecrireLieu(l.adresse, l.ville); }
+    else E[k] = (k === 'version') ? (parseInt(t.value, 10) || 1) : t.value;
     if(k === 'tel') E.tel = formaterTel(E.tel);
     if(k === 'date') E.dateManuelle = true;
     if(k === 'version') E.versionManuelle = true;
@@ -1406,7 +1410,7 @@ saisie.addEventListener('click', async e => {
   if(b.id === 'bNouveau'){ nouveauDossier(); return; }
   if(b.id === 'bMesDossiers'){ ouvrirMesDossiers(); return; }
   if(b.id === 'bEnteteModele'){ E.entete = { police:'code', graisse:600, inter:125 }; dessiner(); return; }
-  if(b.id === 'bInverser'){ const v = E.ville; E.ville = E.interlocuteur; E.interlocuteur = v; garderOuvert = 'dossier'; dessiner(); return; }
+  if(b.id === 'bInverser'){ const v = lignesLieu().join(', '); E.ville = E.interlocuteur; E.interlocuteur = v; garderOuvert = 'dossier'; dessiner(); return; }
   if(b.id === 'bOuvAuto'){ E.ouvertureLibre = null; dessiner(); return; }
   if(b.id === 'bTexteAjout' || b.id === 'bTexteMaj'){ enregistrerTexte(b.id === 'bTexteMaj'); return; }
   if(b.id === 'bTeinteAdd'){ E.teintes.push({ id:uid(), cmyk:'', hex:'#cccccc', reference:'', nom:'', nuancier:'', camaieu:false, commander:null, ral:null }); dessiner(); return; }
@@ -1526,12 +1530,20 @@ function formaterTel(t){
   const c = d.replace(/\D/g, '');
   return /^0[1-9]\d{8}$/.test(c) ? c.replace(/(\d{2})(?=\d)/g, '$1 ').trim() : String(t || '').trim();
 }
-// Localisation sur la couverture : une adresse écrite sur une ligne (« 11 rue Louis Lériot, Auray, Morbihan ») passe sur deux lignes comme dans le modèle (rue / ville, département)
-function lignesLieu(){
-  const l = (E.ville || '').split('\n').map(x => x.trim()).filter(Boolean);
-  if(l.length === 1 && l[0].indexOf(',') > 0 && (/^\d/.test(l[0]) || MOTS_LIEU.test(sansAccent(l[0].split(',')[0])))){ const i = l[0].indexOf(','); return [l[0].slice(0, i).trim(), l[0].slice(i + 1).trim()]; }
-  return l;
+// Localisation : toujours « adresse » (1re ligne de la couverture) puis « ville, département » (2e ligne), quel que soit l'ordre de saisie
+// (une carte Trello écrit par exemple « Le Palais, 18 rue de l'Église »). En mémoire : E.ville = adresse + retour à la ligne + ville, ou la ville seule.
+const MOTS_RUE = /(^|\s)(rue|avenue|av|boulevard|bd|place|chemin|impasse|quai|route|allee|venelle|square|cours|zone|zi|za|zac|parc|lieu dit)(\s|$)/;
+const estRue = m => !/^\d{5}(\s|$)/.test(m) && (/^\d/.test(m) || MOTS_RUE.test(sansAccent(m)));
+function lieuDe(v){
+  const t = String(v || '');
+  if(t.includes('\n')){ const [adresse, ...reste] = t.split('\n'); return { adresse:adresse.trim(), ville:reste.map(x => x.trim()).filter(Boolean).join(', ') }; }
+  const m = t.split(',').map(x => x.trim()).filter(Boolean);
+  for(let i = 0; i < m.length - 1; i++) if(/^\d{1,4}\s*(bis|ter)?$/i.test(m[i])){ m.splice(i, 2, m[i] + ' ' + m[i + 1]); }   // « 11 bis, rue… »
+  return { adresse:m.filter(estRue).join(', '), ville:m.filter(x => !estRue(x)).join(', ') };
 }
+const ecrireLieu = (adresse, ville) => adresse ? adresse + '\n' + ville : ville;
+function normaliserLieu(v){ const t = String(v || ''); if(t.includes('\n')) return t; const l = lieuDe(t); return l.adresse ? ecrireLieu(l.adresse, l.ville) : t; }
+function lignesLieu(){ const l = lieuDe(E.ville); return [l.adresse, l.ville].filter(Boolean); }
 function pageCouverture(){
   const e = ETAPES[E.etape], sub = e.validation ? e.couv : (couvTitre() + ' V' + (E.version || 1));
   const loc =lignesLieu(), tel = formaterTel(E.tel), T = { ls:0.045 };   // interlettrage relevé dans un vrai PDF Gesret : ≈ 0,045 em (étiquettes, date), 0,145 em (lieu, interlocuteur), 0,03 em (téléphone)
