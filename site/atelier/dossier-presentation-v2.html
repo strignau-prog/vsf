@@ -89,6 +89,17 @@
   .dialogue p{margin:0 0 12px;font-size:15px;line-height:1.45}
   .dlgBtns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
   @media print{.voile{display:none}}
+  .barreDossiers{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+  .mesD{position:fixed;inset:0;z-index:900;background:rgba(17,17,17,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}
+  .mesF{background:#fff;border-radius:12px;width:min(760px,100%);padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .mesT{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .mesT h2{margin:0;font-size:20px}
+  .mesF .input{width:100%}
+  .mesLigne{display:flex;gap:8px;align-items:center;border-top:1px solid #e6e4de;padding:10px 0}
+  .mesLigne[hidden]{display:none}
+  .mesI{flex:1;min-width:0}
+  .mesEnCours{font-size:11px;background:#111;color:#fff;border-radius:999px;padding:1px 8px}
+  @media print{.mesD{display:none}}
   .stick{position:sticky;top:-18px;z-index:6;background:#fff;margin:0 -18px 4px;padding:8px 18px 6px;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -7px rgba(0,0,0,.18)}
   .stick .progres{margin:0}
   .bloc{scroll-margin-top:52px}
@@ -135,6 +146,7 @@
   .tp .tx.fit{text-transform:uppercase}
   .tp .tbox{position:absolute}
   .tp .etiq{position:absolute;background:#f7f4f1;color:#000;white-space:nowrap;box-sizing:border-box;font-family:'Source Code Pro','Space Mono',monospace}
+  .tp .caseIn{display:inline-block;width:0.9cqw;height:0.9cqw;border:1.3px solid #000;box-sizing:border-box;margin-right:1cqw;vertical-align:-0.06cqw}
   .tp .caseVal{position:absolute;width:0.9cqw;height:0.9cqw;border:1.3px solid #000;box-sizing:border-box;background:#f7f4f1}
   .tp .tpTexte{position:absolute;text-align:center;font-family:'Source Code Pro','Space Mono',monospace}
   .tp .tpTexte.gauche{text-align:left}
@@ -285,6 +297,10 @@ const ETAPES = {
   MOODBOARD: { nom:'Moodboard & croquis',   couv:'Moodboard & CROQUIS', typeDefaut:'Moodboard', autorisation:true, bon:false, validation:false }
 };
 const TYPES = ['Proposition', 'Moodboard', 'Croquis', 'Maquette'];
+// Étape « Moodboard & croquis » : le titre de la couverture et de la dernière page peut être « MOODBOARDS », « CROQUIS » ou les deux
+const TITRES_MOOD = { deux:'Moodboard & CROQUIS', moodboard:'MOODBOARD', croquis:'CROQUIS' };
+const couvTitre = () => (E.etape === 'MOODBOARD' ? (TITRES_MOOD[E.titreMood] || TITRES_MOOD.deux) : ETAPES[E.etape].couv);
+const LIEN_CERFA = 'https://entreprendre.service-public.fr/vosdroits/R24287';
 const ATELIER_DEFAUT = { nom:'Ets. Gesret', tel:'06 79 39 04 14', adresse:'16 rue de l\'industrie\n56390 Grand-Champ', mail:'peinture@etsgesret.fr', web:'www.etsgesret.fr' };
 const DEST_MAIL = 'peinture@etsgesret.fr';
 
@@ -791,7 +807,7 @@ function sousVersion(){ return (ETAPES[E.etape].validation ? dateAffichee() : ('
 function etiquettePage(){ return ETAPES[E.etape].validation ? 'VALIDATION' : 'PROPOSITION'; }
 
 function pageCouverture(){
-  const e = ETAPES[E.etape], titre = e.validation ? e.couv : (e.couv + (E.etape === 'MOODBOARD' ? '.V' : ' V') + (E.version || 1));
+  const e = ETAPES[E.etape], titre = e.validation ? e.couv : (couvTitre() + ' V' + (E.version || 1));
   return habiller(`
     <div class="barre-haut"><div><b>Dossier / ${esc(E.numero || '—')}</b><div class="sub">${esc(titre)}</div></div><div class="d">${e.validation ? '<span class="case"></span><b>VALIDATION</b>' : ''}</div></div>
     <div class="corps-page" style="flex-direction:column;padding:10mm 14mm 4mm">
@@ -1084,7 +1100,7 @@ function resumeEtape(id){
   return '';
 }
 function compteHtml(){
-  const nouveau = ' · <button type="button" class="lien" id="bNouveau">Nouveau dossier</button>';
+  const nouveau = '';
   if(compte) return esc(compte.email) + ' · <button type="button" class="lien" id="bDeco">Déconnexion</button>' + nouveau;
   return '<a class="lien" href="connexion-dossier.html?suite=dossier-presentation-v2.html' + '">Connexion</a>' + nouveau;
 }
@@ -1101,6 +1117,7 @@ function corpsEtape(id){
     <div class="grid2"><div class="field"><label>Date du dossier</label><input class="input" type="date" value="${esc(E.date)}" data-k="date"></div>
     <div class="field"><label>Version du dossier</label><input class="input" type="number" min="1" value="${E.version}" data-k="version"></div></div>`;
   if(id === 'type') return `<div class="field"><label>Étape du dossier</label>${groupeRadios('etape', ETAPES_CONNUES.map(k => [k, ({ CREA:'Propositions (CREA)', BAT:'Validation (BAT)', MOODBOARD:'Moodboard & croquis' })[k]]), E.etapeChoisie ? E.etape : '', !E.etapeChoisie)}</div>
+    ${E.etape === 'MOODBOARD' ? `<div class="field"><label>Titre de la couverture et de la dernière page</label>${groupeRadios('titremood', [['deux', 'Moodboard & croquis'], ['moodboard', 'Moodboard seul'], ['croquis', 'Croquis seul']], E.titreMood || 'deux', false)}</div>` : ''}
     <div class="field"><label>Statut du devis</label>${groupeRadios('devis', [['non_signe', 'Non signé'], ['signe', 'Signé']], E.devis || 'non_signe', false)}</div>
     <details class="repli" id="repliEntete" ${repliEnteteOuvert ? 'open' : ''}><summary>Encarts d'en-tête : <b>${esc(({ code:'Source Code Pro', sans:'Source Sans 3', inter:'Inter' })[enteteReglages().police])}</b> · ${({ 400:'normal', 600:'semi-gras', 700:'gras' })[enteteReglages().graisse]} · interlettrage ${enteteReglages().inter}</summary>
       <div class="field"><label>Police</label>${groupeRadios('enpolice', [['code', 'Source Code Pro (modèle)'], ['sans', 'Source Sans 3'], ['inter', 'Inter']], enteteReglages().police, false)}</div>
@@ -1130,6 +1147,7 @@ function dessiner(){
   const reste = requis - requisFaits;
   S.innerHTML = `
     <div class="enteteSaisie"><h1>Dossier de présentation</h1><div class="compte">${compteHtml()}</div></div>
+    <div class="barreDossiers"><button type="button" class="btn petit" id="bMesDossiers">📁 Mes présentations</button><button type="button" class="btn petit" id="bNouveau">+ Nouvelle</button></div>
     <div class="stick"><div class="progres"><div class="jauge"><i style="width:${requis ? Math.round(100 * requisFaits / requis) : 100}%"></i></div>
       <span class="tiny">${reste > 0 ? 'Il reste ' + reste + ' étape' + (reste > 1 ? 's' : '') + ' à faire' : 'Tout est prêt : enregistrez le PDF'}</span></div></div>
     ${etapes.map((s, i) => {
@@ -1216,6 +1234,9 @@ function versCote(c){
   return o;
 }
 const coteVide = () => ({ l:'', h:'', lg:'', em:'', min:false });
+// Emprise en m² = hauteur (cm) x longueur (cm). Elle se calcule seule ; une valeur tapée à la main prend le dessus, une case vidée à la main reste vide.
+function empriseAuto(c){ const h = nombre(c.h), l = nombre(c.lg); return (h > 0 && l > 0) ? (Math.max(1, Math.round(h * l / 100)) / 100).toFixed(2).replace('.', ',') : ''; }
+const emprise = c => c.emAuto === false ? c.em : (c.em || empriseAuto(c));
 function blocCotes(){
   const props = propositions();
   if(!props.length) return '<p class="tiny">Déposez d\'abord un fichier.</p>';
@@ -1224,7 +1245,7 @@ function blocCotes(){
     const p = E.props[c], ai = (fichierChoisi(c) || {}).ai;
     p.cotes = p.cotes.map(versCote);
     const lu = ai ? `<div class="lu ${ai.verif === 'ecart' ? 'alerte' : ''}">Lu dans le fichier : ${esc(resumeAI(ai)) || 'aucune dimension'}</div><button class="btn petit" data-act="coteAI" style="margin:4px 0">Reprendre les cotes du fichier</button>` : '';
-    const mes = (i, k, cle, lib, unite, ph) => `<label class="mes"><span>${lib}</span><span class="saisieU"><input class="input${vide(k[cle]) ? ' afaire' : ''}" inputmode="decimal" placeholder="${ph}" value="${esc(k[cle])}" data-ck="${cle}" data-i="${i}"><em>${unite}</em></span></label>`;
+    const mes = (i, k, cle, lib, unite, ph) => { const v = cle === 'em' ? emprise(k) : k[cle]; return `<label class="mes"><span>${lib}</span><span class="saisieU"><input class="input${vide(v) ? ' afaire' : ''}" inputmode="decimal" placeholder="${ph}" value="${esc(v)}" data-ck="${cle}" data-i="${i}"><em>${unite}</em></span></label>`; };
     const pos = p.posCotes || 'auto', idx = props.indexOf(c);
     const posUi = `<div style="margin-top:8px"><div class="tiny" style="margin-bottom:3px">Position de la légende (cotes, panneau, description)</div>${groupeRadios('pos-' + idx, [['auto', 'Automatique'], ['dessous', 'Dessous'], ['dessus', 'Dessus'], ['gauche', 'À gauche'], ['droite', 'À droite']], pos, false)}</div>`;
     const ch = debutGroupe[c];
@@ -1235,7 +1256,7 @@ function blocCotes(){
         <div class="mesures">${mes(i, k, 'h', 'Hauteur', 'cm', '13,4')}${mes(i, k, 'lg', 'Longueur', 'cm', '64,5')}${mes(i, k, 'em', 'Emprise', 'm²', '0,09')}</div></div>`).join('')}
       <button class="btn petit${p.cotes.length ? '' : ' afaire'}" data-act="coteAdd" style="margin:6px 0">+ Cote</button>
       <div class="field" style="margin:0"><label>Description</label><textarea class="textarea${vide(p.description) ? ' afaire' : ''}" rows="3" data-p="description">${esc(p.description)}</textarea></div>${posUi}</div>`;
-  }).join('') + '<p class="tiny">Hauteur, longueur et emprise : remplissez seulement celles qui servent ; les cases vides ne sont pas imprimées. Les cotes écrites en texte dans le fichier Illustrator se remplissent seules.</p>' +
+  }).join('') + '<p class="tiny">Hauteur et longueur : l\'emprise se calcule toute seule (vous pouvez la corriger, ou vider la case pour ne pas l\'imprimer). Les cases vides ne sont pas imprimées. Les cotes écrites en texte dans le fichier Illustrator se remplissent seules.</p>' +
     (props.some(c => c.indexOf('#p') >= 0) ? '<p class="tiny alerteTxt">Ce fichier contient plusieurs plans de travail : chacun devient une page. Les cotes du fichier sont reprises sur chaque page : supprimez (✕) celles qui ne concernent pas le visuel.</p>' : '');
 }
 
@@ -1316,6 +1337,7 @@ saisie.addEventListener('change', async e => {
   if(t.name === 'enpolice'){ E.entete = Object.assign(enteteReglages(), { police: t.value }); dessiner(); return; }
   if(t.name === 'engraisse'){ E.entete = Object.assign(enteteReglages(), { graisse: parseInt(t.value, 10) || 600 }); dessiner(); return; }
   if(t.dataset.en === 'inter'){ const v = parseFloat(t.value); E.entete = Object.assign(enteteReglages(), { inter: isFinite(v) ? Math.max(-50, Math.min(400, v)) : 125 }); dessiner(); return; }
+  if(t.name === 'titremood'){ E.titreMood = t.value; dessiner(); return; }
   if(t.name === 'tplace'){ E.typePlacement = t.value; dessiner(); return; }
   if(t.name === 'pplace'){ E.pistePlacement = parseInt(t.value, 10) || 0; dessiner(); return; }
   if(t.name && t.name.startsWith('dispo-')){ const p = propDe(t); if(p){ p.dispo = t.value; dessiner(); } return; }
@@ -1350,7 +1372,7 @@ saisie.addEventListener('change', async e => {
     }
     return;
   }
-  if(t.dataset.ck){ const p = propDe(t); if(p){ p.cotes = p.cotes.map(versCote); p.cotes[+t.dataset.i][t.dataset.ck] = (t.type === 'checkbox') ? t.checked : t.value; dessiner(); } }
+  if(t.dataset.ck){ const p = propDe(t); if(p){ p.cotes = p.cotes.map(versCote); p.cotes[+t.dataset.i][t.dataset.ck] = (t.type === 'checkbox') ? t.checked : t.value; if(t.dataset.ck === 'em') p.cotes[+t.dataset.i].emAuto = false; dessiner(); } }
 });
 saisie.addEventListener('toggle', e => { const t = e.target; if(t.id === 'repliTexte') repliTexteOuvert = t.open; if(t.id === 'repliEntete') repliEnteteOuvert = t.open; }, true);
 saisie.addEventListener('input', e => {
@@ -1381,7 +1403,8 @@ saisie.addEventListener('click', async e => {
   }
   if(b.id === 'bPhoto'){ document.getElementById('photoInput').click(); return; }
   if(b.id === 'bPhotoOff'){ E.photo = ''; dessiner(); return; }
-  if(b.id === 'bNouveau'){ if(await boite('Effacer ce dossier et en commencer un nouveau ?', { oui:'Effacer', non:'Annuler' })){ E = etatVierge(); ouverts = {}; dernierCourant = ''; dessiner(); } return; }
+  if(b.id === 'bNouveau'){ nouveauDossier(); return; }
+  if(b.id === 'bMesDossiers'){ ouvrirMesDossiers(); return; }
   if(b.id === 'bEnteteModele'){ E.entete = { police:'code', graisse:600, inter:125 }; dessiner(); return; }
   if(b.id === 'bInverser'){ const v = E.ville; E.ville = E.interlocuteur; E.interlocuteur = v; garderOuvert = 'dossier'; dessiner(); return; }
   if(b.id === 'bOuvAuto'){ E.ouvertureLibre = null; dessiner(); return; }
@@ -1486,8 +1509,7 @@ function entetePage(label, sous, avecCase, sansTrait){
   const largeurDroite = Math.max(String(label).length * cw(10) + 11, avecCase ? 82 : 0), nomMax = Math.max(8, Math.floor((779.5 - largeurDroite - 40) / cw(10))), lieuMax = Math.max(8, Math.floor((779.5 - (String(sous || '').length * cw(7) + 11) - 40) / cw(7)));
   return (sansTrait ? '' : trait(31.2, 23, 810.7, 23, KRAFT_LIGNE, 1)) +
     tag('l', 31.2, 16.7, 28.3, 10, esc(tronquer((E.client || 'Sans nom').toUpperCase(), nomMax))) + (lieu ? tag('l', 31.2, 28.3, 40, 7, esc(tronquer(lieu.toUpperCase(), lieuMax))) : '') +
-    tag('r', 810.7, 16.7, 28.3, 10, esc(label), avecCase ? 'min-width:' + (81.8 / PT * 100) + 'cqw;text-align:right' : '') + (sous ? tag('r', 810.7, 28.3, 40, 7, esc(sous)) : '') +
-    (avecCase ? `<span class="caseVal" style="left:${733.6 / PT * 100}%;top:${18.9 / PH * 100}%"></span>` : '');
+    tag('r', 810.7, 16.7, 28.3, 10, (avecCase ? '<i class="caseIn"></i>' : '') + esc(label)) + (sous ? tag('r', 810.7, 28.3, 40, 7, esc(sous)) : '');
 }
 const LEGAL = 'TOUTE DIFFUSION ET REPRODUCTION INTERDITE © ETS. GESRET REPRODUCTION OU IMITATION DU DESIGN INTERDITE';
 function piedPage(sansTrait){
@@ -1511,12 +1533,12 @@ function lignesLieu(){
   return l;
 }
 function pageCouverture(){
-  const e = ETAPES[E.etape], sub = e.validation ? e.couv : (e.couv + (E.etape === 'MOODBOARD' ? '.V' : ' V') + (E.version || 1));
-  const loc = lignesLieu(), tel = formaterTel(E.tel), T = { ls:0.045 };   // interlettrage relevé dans un vrai PDF Gesret : ≈ 0,045 em (étiquettes, date), 0,145 em (lieu, interlocuteur), 0,03 em (téléphone)
+  const e = ETAPES[E.etape], sub = e.validation ? e.couv : (couvTitre() + ' V' + (E.version || 1));
+  const loc =lignesLieu(), tel = formaterTel(E.tel), T = { ls:0.045 };   // interlettrage relevé dans un vrai PDF Gesret : ≈ 0,045 em (étiquettes, date), 0,145 em (lieu, interlocuteur), 0,03 em (téléphone)
   return tpl('couverture.jpg',
     L(118.9, 61.0, 73.1, 8, 'DOSSIER / ' + esc(E.numero || '—'), T) + L(118.2, 78, 93.1, 10, esc(sub.toUpperCase()), T) +
     L(118.9, 315, 327.1, 8, 'PROJET /', T) + C(421, 221, 331.5, tailleNom(100), esc(E.client || 'Sans nom'), { titre:1, fit:370, base:321.9 }) +
-    L(118.9, 362.9, 375, 8, 'LOCALISATION /', T) + (loc[0] ? C(421, 353.6, 382.3, taille(loc[0], 19, 610, 0.145), esc(loc[0]), { ls:0.145 }) : '') + (loc[1] ? C(421, 380.2, 409, taille(loc.slice(1).join(', '), 19, 610, 0.145), esc(loc.slice(1).join(', ')), { ls:0.145 }) : '') +
+    L(118.9, 362.9, 375, 8, 'LOCALISATION /', T) + (loc[0] ? C(421, 353.6, 382.3, taille(loc[0], 19, 610, 0.145), esc(loc[0].toUpperCase()), { ls:0.145, b:1 }) : '') + (loc[1] ? C(421, 380.2, 409, taille(loc.slice(1).join(', '), 19, 610, 0.145), esc(loc.slice(1).join(', ').toUpperCase()), { ls:0.145, b:1 }) : '') +
     L(118.9, 437.5, 449.6, 8, 'INTERLOCUTEUR /', T) + L(201.3, 436, 451.2, taille(E.interlocuteur || '', 10, 255, 0.15), esc(E.interlocuteur || ''), { b:1, ls:0.15 }) +
     L(475.5, 437.5, 449.6, 8, 'TÉLÉPHONE /', T) + L(538, 436, 451.2, taille(tel, 10, 200, 0.03), esc(tel), { b:1, ls:0.03 }) +
     L(118.9, 536.1, 548.2, 8, 'DATE /', T) + L(118.2, 552.2, 567.4, 10, esc(dateAffichee()), { b:1, ls:0.045 }) +
@@ -1554,7 +1576,7 @@ function coteLignes(c){
   const l = [];
   if(c.h) l.push('Hauteur des lettres' + (c.min ? ' minuscules' : '') + ' : ' + c.h + 'cm');
   if(c.lg) l.push('Longueur du lettrage : ' + c.lg + 'cm');
-  if(c.em) l.push('Emprise du lettrage : ' + c.em + 'm²');
+  if(emprise(c)) l.push('Emprise du lettrage : ' + emprise(c) + 'm²');
   return l;
 }
 
@@ -1664,8 +1686,8 @@ function etiquettePage(chunk){
   const e = ETAPES[E.etape], premier = E.props[chunk[0]], pad = n => String(n).padStart(2, '0');
   const nums = chunk.map(numeroPiste), n1 = Math.min(...nums), n2 = Math.max(...nums);
   if(e.validation) return 'VALIDATION';
-  if(premier.type === 'Croquis') return 'CROQUIS';
-  return premier.type.toUpperCase() + (chunk.length > 1 && n2 > n1 ? 'S ' : ' ') + pad(n1) + (n2 > n1 ? '-' + pad(n2) : '');
+  const mot = premier.type.toUpperCase();
+  return mot + (chunk.length > 1 && n2 > n1 && !/S$/.test(mot) ? 'S ' : ' ') + pad(n1) + (n2 > n1 ? '-' + pad(n2) : '');
 }
 const sousEtiquette = p => ETAPES[E.etape].validation ? dateAffichee() : ('V' + (E.version || 1) + ' • ' + dateAffichee());
 // Zone des visuels : entre l'en-tête (≈ 42 pt) et le pied de page (≈ 567 pt).
@@ -1683,19 +1705,60 @@ function pageProposition(cle){
 // Plusieurs visuels sur une même page : « auto », « ligne » (côte à côte), « colonne » (l'un sous l'autre) ou « grille ».
 function dispositionGroupe(chunk){
   const d = E.props[chunk[0]].dispo || 'auto', n = chunk.length;
-  const horiz = chunk.map(c => { const f = fichierChoisi(c); return !!(f.w && f.h && f.w / f.h > 1.15); });
   if(d === 'ligne') return [n, 1];
   if(d === 'colonne') return [1, n];
   if(d === 'grille') return [Math.min(2, n), Math.ceil(n / 2)];
   if(n === 1) return [1, 1];
-  if(n === 4) return [2, 2];
-  return horiz.every(Boolean) ? [1, n] : [n, 1];
+  // automatique avec des légendes : on garde la grille régulière qui montre les images le plus grand
+  const ratios = chunk.map(c => ratioDe(fichierChoisi(c)));
+  const choix = [[n, 1], [1, n], [2, Math.ceil(n / 2)]].map(([cols, rows]) => {
+    const cw = (ZONE.w - (cols - 1) * 12) / cols, ch = (ZONE.h - (rows - 1) * 12) / rows;
+    return { g:[cols, rows], v: ratios.reduce((t, a) => t + Math.sqrt(Math.min(cw, ch * a) * Math.min(ch, cw / a)), 0) };
+  });
+  return choix.sort((x, y) => y.v - x.v)[0].g;
+}
+const ratioDe = f => (f && f.w && f.h) ? f.w / f.h : 1.5;
+// Sans légende : les images sont ajustées les unes aux autres (rangées ou colonnes de même hauteur ou largeur), la composition qui les montre le plus grand l'emporte.
+function mosaique(ratios, W, H, g){
+  const n = ratios.length;
+  let meilleur = null;
+  for(let masque = 0; masque < (1 << (n - 1)); masque++){
+    const paquets = [[0]];
+    for(let i = 1; i < n; i++){ if(masque & (1 << (i - 1))) paquets.push([i]); else paquets[paquets.length - 1].push(i); }
+    [false, true].forEach(enColonnes => {
+      const L1 = enColonnes ? H : W, L2 = enColonnes ? W : H, ra = i => enColonnes ? 1 / ratios[i] : ratios[i];
+      const epais = paquets.map(q => (L1 - (q.length - 1) * g) / q.reduce((t, i) => t + ra(i), 0));
+      const dispo = L2 - (paquets.length - 1) * g, k = Math.min(1, dispo / epais.reduce((a, b) => a + b, 0));
+      const boites = [];
+      let pos2 = (L2 - (epais.reduce((a, b) => a + b, 0) * k + (paquets.length - 1) * g)) / 2, v = 0;
+      paquets.forEach((q, j) => {
+        const e = epais[j] * k, long = q.reduce((t, i) => t + ra(i) * e, 0) + (q.length - 1) * g;
+        let pos1 = (L1 - long) / 2;
+        q.forEach(i => {
+          const l = ra(i) * e;
+          boites[i] = enColonnes ? [pos2, pos1, e, l] : [pos1, pos2, l, e];
+          v += Math.sqrt(l * e); pos1 += l + g;
+        });
+        pos2 += e + g;
+      });
+      if(!meilleur || v > meilleur.v + 0.01) meilleur = { v, boites };
+    });
+  }
+  return meilleur.boites;
 }
 function pageGroupe(chunk){
-  const premier = E.props[chunk[0]], [cols, rows] = dispositionGroupe(chunk), gap = 12;
+  const premier = E.props[chunk[0]], gap = 14, dispo = premier.dispo || 'auto';
+  const tete = entetePage(etiquettePage(chunk), sousEtiquette(premier), ETAPES[E.etape].validation);
+  if(dispo === 'auto' && chunk.every(c => legendeVide(blocsLegende(E.props[c])))){
+    const boites = mosaique(chunk.map(c => ratioDe(fichierChoisi(c))), ZONE.w, ZONE.h - 6, gap);
+    const images = chunk.map((c, i) => { const [x, y, w, h] = boites[i];
+      return `<div class="tpVisu" style="left:${(ZONE.x + x) / PT * 100}%;top:${(ZONE.y + 3 + y) / PH * 100}%;width:${w / PT * 100}%;height:${h / PH * 100}%"><img src="${fichierChoisi(c).src}" alt=""></div>`; }).join('');
+    return tpl('fond.jpg', tete + images + piedPage());
+  }
+  const [cols, rows] = dispositionGroupe(chunk);
   const cw = (ZONE.w - (cols - 1) * gap) / cols, ch = (ZONE.h - (rows - 1) * gap) / rows;
   const cellules = chunk.map((c, i) => composerCellule(E.props[c], fichierChoisi(c), ZONE.x + (i % cols) * (cw + gap), ZONE.y + Math.floor(i / cols) * (ch + gap), cw, ch, 0, 'petit')).join('');
-  return tpl('fond.jpg', entetePage(etiquettePage(chunk), sousEtiquette(premier), ETAPES[E.etape].validation) + cellules + piedPage());
+  return tpl('fond.jpg', tete + cellules + piedPage());
 }
 function decoupage(){
   const props = propositions(), out = [];
@@ -1709,7 +1772,9 @@ function decoupage(){
 function pageAutorisation(){
   const lignes = AUTO_LIGNES.map(l => {
     const o = l[7] ? { titre:1, c:'#' + l[5], fit:l[2] - l[0] } : { c:'#' + l[5], b:l[5] === 'b02121' ? 1 : l[6], st: l[5] === 'b02121' ? 'text-decoration:underline;' : '' };
-    return L(l[0], l[1], l[3], l[4], esc(l[8]), o);
+    // le texte rouge (« Formulaire 14798*01 : ») est un lien vers la page officielle du service-public ; il reste cliquable dans le PDF
+    const html = l[5] === 'b02121' ? `<a href="${LIEN_CERFA}" target="_blank" rel="noopener" style="color:inherit;text-decoration:inherit">${esc(l[8])}</a>` : esc(l[8]);
+    return L(l[0], l[1], l[3], l[4], html, o);
   }).join('');
   return tpl('fond-kraft.jpg', entetePage("DEMANDE D'AUTORISATION", '', false, true) + lignes + piedPage(true));
 }
@@ -1739,7 +1804,7 @@ function pageContact(){
   const lieu = (E.ville || '').split('\n').slice(-1)[0].trim();
   return tpl('contact.jpg',
     (E.client ? tag('c', 255.9, 129.8, 141.4, 10, esc(tronquer(E.client, Math.max(10, Math.floor(430 / largeurLettre(10)))).toUpperCase())) : '') + (lieu ? tag('c', 255.9, 141.4, 153.1, 7, esc(tronquer(lieu, Math.max(10, Math.floor(430 / largeurLettre(7)))).toUpperCase())) : '') +
-    tag('c', 255.9, 488.3, 499.9, 10, esc(ETAPES[E.etape].couv.toUpperCase())) +
+    tag('c', 255.9, 488.3, 499.9, 10, esc(couvTitre().toUpperCase())) +
     C(593.9, 306, 350.2, 40, esc(a.nom || ''), { titre:1, fit:121 }) + C(593.9, 362.2, 378.8, 11, esc(a.tel || '')) +
     (adr[0] ? C(593.9, 377.2, 392.4, 10, esc(adr[0].toUpperCase())) : '') + (adr[1] ? C(593.9, 391.2, 406.4, 10, esc(adr[1].toUpperCase())) : '') +
     (a.mail ? C(593.9, 419.2, 434.4, 10, esc(a.mail.toUpperCase())) : '') + (a.web ? C(593.9, 433.2, 448.4, 10, esc(a.web.toUpperCase())) : ''));
@@ -1891,18 +1956,96 @@ function messageTrello(){
 
 /* ------------------------------ Mémoire du navigateur (IndexedDB) ------------------------------ */
 const ouvrirBase = () => new Promise((ok, ko) => { const r = indexedDB.open('dossier_v2', 1); r.onupgradeneeded = () => r.result.createObjectStore('etat'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
-let minuteur = null;
-function sauver(){ clearTimeout(minuteur); minuteur = setTimeout(async () => { try{ const db = await ouvrirBase(); db.transaction('etat', 'readwrite').objectStore('etat').put(JSON.stringify(E), 'courant'); }catch(e){ /* navigation privée : pas de mémoire */ } }, 400); }
+let minuteur = null, dernierEnregistre = '';
+const aDuContenu = e => !!(String(e.client || '').trim() || String(e.numero || '').trim() || (e.plateau || []).length || (e.ordre || []).length);
+const resumeDossier = e => ({ id:e.id, numero:e.numero || '', client:e.client || '', lieu:(e.ville || '').split('\n').filter(Boolean).slice(-1)[0] || '', etape:e.etape, version:e.version || 1, pages:(e.ordre || []).length, maj:Date.now() });
+const requete = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const finDe = t => new Promise((ok, ko) => { t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); });
+let alerteMemoire = false;
+async function sauverMaintenant(){
+  clearTimeout(minuteur);
+  try{
+    if(!E.id && aDuContenu(E)) E.id = uid();
+    const json = JSON.stringify(E), db = await ouvrirBase(), t = db.transaction('etat', 'readwrite'), m = t.objectStore('etat');
+    m.put(json, 'courant');
+    if(E.id && json !== dernierEnregistre){ m.put(json, 'd:' + E.id); m.put(resumeDossier(E), 'm:' + E.id); }
+    await finDe(t); dernierEnregistre = json; alerteMemoire = false;
+    return true;
+  }catch(e){ alerteMemoire = true; return false; /* navigation privée ou disque plein : pas de mémoire */ }
+}
+function sauver(){ clearTimeout(minuteur); minuteur = setTimeout(sauverMaintenant, 400); }
+window.addEventListener('pagehide', () => { sauverMaintenant(); });
+function appliquerDossier(v){
+  const e = JSON.parse(v); E = Object.assign(etatVierge(), e); E.atelier = Object.assign({}, ATELIER_DEFAUT, e.atelier || {});
+  if(/^\d{6}$/.test(E.date)) E.date = '20' + E.date.slice(0, 2) + '-' + E.date.slice(2, 4) + '-' + E.date.slice(4);
+  if(!E.dateManuelle || !/^\d{4}-\d{2}-\d{2}$/.test(E.date)) E.date = aujourdhui();
+}
+async function lireCle(cle){ const db = await ouvrirBase(); return requete(db.transaction('etat').objectStore('etat').get(cle)); }
+async function listeDossiers(){
+  const db = await ouvrirBase(), l = await requete(db.transaction('etat').objectStore('etat').getAll(IDBKeyRange.bound('m:', 'm:\uffff')));
+  return l.sort((a, b) => b.maj - a.maj);
+}
 async function reprendre(){
   try{
-    const db = await ouvrirBase();
-    const v = await new Promise(ok => { const r = db.transaction('etat').objectStore('etat').get('courant'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
-    if(v){
-      const e = JSON.parse(v); E = Object.assign(etatVierge(), e); E.atelier = Object.assign({}, ATELIER_DEFAUT, e.atelier || {});
-      if(/^\d{6}$/.test(E.date)) E.date = '20' + E.date.slice(0, 2) + '-' + E.date.slice(2, 4) + '-' + E.date.slice(4);
-      if(!E.dateManuelle || !/^\d{4}-\d{2}-\d{2}$/.test(E.date)) E.date = aujourdhui();
-    }
+    const v = await lireCle('courant');
+    if(v){ appliquerDossier(v); dernierEnregistre = ''; }
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist();   // demande au navigateur de ne pas effacer ces données
   }catch(e){ /* rien */ }
+}
+function afficherDossier(){ ouverts = {}; dernierCourant = ''; palRecherche = ''; dessiner(); }
+async function nouveauDossier(){
+  const garde = await sauverMaintenant();
+  if(!garde && aDuContenu(E) && !(await boite('Ce navigateur ne peut pas garder le dossier en cours. Le fermer quand même ?', { oui:'Fermer', non:'Annuler' }))) return;
+  E = etatVierge(); dernierEnregistre = ''; afficherDossier();
+}
+async function ouvrirDossier(id){
+  await sauverMaintenant();
+  const v = await lireCle('d:' + id); if(!v) return;
+  appliquerDossier(v); dernierEnregistre = JSON.stringify(E); fermerMesDossiers(); afficherDossier();
+}
+async function dupliquerDossier(id){
+  await sauverMaintenant();
+  const v = await lireCle('d:' + id); if(!v) return;
+  appliquerDossier(v); E.id = uid(); E.version = (parseInt(E.version, 10) || 1) + 1; E.date = aujourdhui(); E.dateManuelle = false; dernierEnregistre = '';
+  await sauverMaintenant(); fermerMesDossiers(); afficherDossier();
+}
+async function supprimerDossier(id, nom){
+  if(!(await boite('Supprimer définitivement la présentation « ' + nom + ' » ?', { oui:'Supprimer', non:'Annuler' }))) return;
+  clearTimeout(minuteur);
+  const db = await ouvrirBase(), t = db.transaction('etat', 'readwrite'), m = t.objectStore('etat');
+  m.delete('d:' + id); m.delete('m:' + id); await finDe(t);
+  if(E.id === id){ E = etatVierge(); dernierEnregistre = ''; await sauverMaintenant(); afficherDossier(); }
+  ouvrirMesDossiers();
+}
+function fermerMesDossiers(){ const v = document.getElementById('mesDossiers'); if(v) v.remove(); }
+async function ouvrirMesDossiers(){
+  await sauverMaintenant();
+  let liste = [];
+  try{ liste = await listeDossiers(); }catch(e){ alerteMemoire = true; }
+  fermerMesDossiers();
+  const v = document.createElement('div'); v.id = 'mesDossiers'; v.className = 'mesD';
+  const nomDe = d => [d.numero, d.client || 'Sans nom'].filter(Boolean).join(' · ');
+  v.innerHTML = `<div class="mesF"><div class="mesT"><h2>Mes présentations</h2><button type="button" class="btn petit" data-md="fermer">Fermer</button></div>
+    <input class="input" id="mesQ" placeholder="Chercher un client, un numéro, une ville…">
+    <div id="mesL">${liste.map(d => `<div class="mesLigne" data-q="${esc([d.numero, d.client, d.lieu].join(' ').toLowerCase())}">
+      <div class="mesI"><b>${esc(nomDe(d))}</b>${d.id === E.id ? ' <span class="mesEnCours">ouverte</span>' : ''}
+        <div class="tiny">${esc([d.lieu, (ETAPES[d.etape] || ETAPES.CREA).nom, 'V' + d.version, d.pages + ' visuel' + (d.pages > 1 ? 's' : ''), 'modifiée le ' + new Date(d.maj).toLocaleDateString('fr-FR')].filter(Boolean).join(' · '))}</div></div>
+      <button type="button" class="btn petit" data-md="ouvrir" data-id="${esc(d.id)}">Ouvrir</button>
+      <button type="button" class="btn petit" data-md="dupliquer" data-id="${esc(d.id)}" title="Copie en version suivante : l'originale reste intacte">Dupliquer</button>
+      <button type="button" class="btn petit" data-md="supprimer" data-id="${esc(d.id)}" data-nom="${esc(nomDe(d))}" title="Supprimer">✕</button></div>`).join('') || '<p class="tiny">Aucune présentation enregistrée pour le moment.</p>'}</div>
+    <p class="tiny">${alerteMemoire ? 'Attention : ce navigateur ne peut pas enregistrer (navigation privée ou disque plein).' : 'Les présentations sont enregistrées toutes seules, sur cet ordinateur et dans ce navigateur. Elles ne sont pas visibles depuis un autre poste.'}</p></div>`;
+  v.addEventListener('click', e => {
+    if(e.target === v) return fermerMesDossiers();
+    const b = e.target.closest('[data-md]'); if(!b) return;
+    if(b.dataset.md === 'fermer') fermerMesDossiers();
+    else if(b.dataset.md === 'ouvrir') ouvrirDossier(b.dataset.id);
+    else if(b.dataset.md === 'dupliquer') dupliquerDossier(b.dataset.id);
+    else if(b.dataset.md === 'supprimer') supprimerDossier(b.dataset.id, b.dataset.nom);
+  });
+  v.addEventListener('input', e => { if(e.target.id !== 'mesQ') return; const q = e.target.value.trim().toLowerCase(); v.querySelectorAll('.mesLigne').forEach(l => { l.hidden = q && !l.dataset.q.includes(q); }); });
+  v.addEventListener('keydown', e => { if(e.key === 'Escape') fermerMesDossiers(); });
+  document.body.appendChild(v);
+  document.getElementById('mesQ').focus();
 }
 reprendre().then(() => { dessiner(); Promise.all([chargerStock(), chargerTextes()]).then(() => { dessiner(); chercherTrello(); }); });
 </script>
