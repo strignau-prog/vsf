@@ -98,6 +98,7 @@
   .mesLigne{display:flex;gap:8px;align-items:center;border-top:1px solid #e6e4de;padding:10px 0}
   .mesLigne[hidden]{display:none}
   .mesI{flex:1;min-width:0}
+  .mesS{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#555}
   .mesEnCours{font-size:11px;background:#111;color:#fff;border-radius:999px;padding:1px 8px}
   @media print{.mesD{display:none}}
   .stick{position:sticky;top:-18px;z-index:6;background:#fff;margin:0 -18px 4px;padding:8px 18px 6px;border-bottom:1px solid var(--line);box-shadow:0 6px 8px -7px rgba(0,0,0,.18)}
@@ -1448,11 +1449,94 @@ saisie.addEventListener('dragleave', e => { const d = e.target.closest('#depot')
 saisie.addEventListener('drop', e => { const d = e.target.closest('#depot'); if(d){ e.preventDefault(); d.classList.remove('survol'); garderOuvert = 'fichiers'; ajouterFichiers(e.dataTransfer.files, 'propositions'); } });
 ['dragover', 'drop'].forEach(n => window.addEventListener(n, e => { if(!e.target.closest || !e.target.closest('#depot')) e.preventDefault(); }));
 
+/* ------------------------------ Sauvegarde dans Maurice (migration 85) ------------------------------
+   Au moment où le PDF est produit, tout le dossier (champs, images, mises en page) est gardé dans un espace PRIVÉ de Maurice :
+   on peut le rouvrir depuis n'importe quel poste connecté, le modifier et refaire le PDF. Une sauvegarde par numéro de version. */
+const SEAU = 'dossiers-presentation';
+let nuage = { etat:'inconnu', est:'' };      // 'ok' | 'deconnecte' | 'refuse' | 'indisponible'
+async function verifierNuage(){
+  if(!sb){ nuage = { etat:'indisponible', est:'' }; return nuage; }
+  try{
+    const g = await sb.auth.getSession(), session = g && g.data && g.data.session;
+    if(!session){ nuage = { etat:'deconnecte', est:'' }; return nuage; }
+    const d = await sb.from('dossiers_droits').select('establishment_id').eq('user_id', session.user.id).limit(1);
+    nuage = d.error ? { etat:/PGRST205|42P01/.test(d.error.code || '') ? 'pas_installe' : 'indisponible', est:'' } : d.data.length ? { etat:'ok', est:d.data[0].establishment_id } : { etat:'refuse', est:'' };
+  }catch(e){ nuage = { etat:'indisponible', est:'' }; }
+  return nuage;
+}
+async function comprimer(texte){
+  const brut = new Blob([texte], { type:'application/octet-stream' });
+  if(typeof CompressionStream === 'undefined') return brut;
+  return new Response(brut.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+}
+async function decomprimer(blob){
+  const t = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if(t[0] !== 0x1f || t[1] !== 0x8b) return blob.text();
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function sauverDansMaurice(){
+  if(!E.id) E.id = uid();
+  const version = parseInt(E.version, 10) || 1, chemin = nuage.est + '/' + E.id + '_v' + version + '.json';
+  const blob = await comprimer(JSON.stringify(E));
+  if(blob.size > 50 * 1024 * 1024) throw new Error('dossier trop lourd (plus de 50 Mo) : retirez les images non utilisées');
+  const f = await sb.storage.from(SEAU).upload(chemin, blob, { upsert:true, contentType:'application/octet-stream', cacheControl:'0' });
+  if(f.error) throw new Error(f.error.message);
+  const res = resumeDossier(E);
+  const l = await sb.from('dossiers_presentation').upsert({ id:E.id, version, establishment_id:nuage.est, numero:res.numero, client:res.client, lieu:res.lieu, etape:res.etape, pages:res.pages,
+    chemin, taille:blob.size, maj_le:new Date().toISOString() }, { onConflict:'id,version' });
+  if(l.error) throw new Error(l.error.message);
+}
+async function listeMaurice(){
+  const l = await sb.from('dossiers_presentation').select('id,version,numero,client,lieu,etape,pages,chemin,maj_le').eq('establishment_id', nuage.est).order('maj_le', { ascending:false }).limit(500);
+  if(l.error) throw new Error(l.error.message);
+  return l.data;
+}
+async function ouvrirDepuisMaurice(chemin, id, majLe){
+  await sauverMaintenant();
+  const db = await ouvrirBase().catch(() => null);
+  const ici = db ? await requete(db.transaction('etat').objectStore('etat').get('m:' + id)).catch(() => null) : null;
+  if(ici && ici.maj > new Date(majLe).getTime() + 120000 && !(await boite('Cet ordinateur a des modifications plus récentes de ce dossier (' + new Date(ici.maj).toLocaleString('fr-FR') + '), non reprises dans un PDF. Ouvrir quand même la version sauvegardée dans Maurice ?', { oui:'Ouvrir celle de Maurice', non:'Annuler' }))) return;
+  const f = await sb.storage.from(SEAU).download(chemin);
+  if(f.error){ await boite('Ouverture impossible : ' + f.error.message); return; }
+  appliquerDossier(await decomprimer(f.data)); dernierEnregistre = ''; await sauverMaintenant(); fermerMesDossiers(); afficherDossier();
+}
+async function supprimerDeMaurice(chemin, id, version, nom){
+  if(!(await boite('Supprimer définitivement de Maurice la sauvegarde « ' + nom + ' » ? Elle disparaît pour tout l\'atelier.', { oui:'Supprimer', non:'Annuler' }))) return;
+  const l = await sb.from('dossiers_presentation').delete().eq('id', id).eq('version', version);
+  if(l.error){ await boite('Suppression impossible : ' + l.error.message); return; }
+  await sb.storage.from(SEAU).remove([chemin]);
+  ouvrirMesDossiers();
+}
+
 /* ------------------------------ PDF et e-mail ------------------------------ */
-document.getElementById('bPdf').addEventListener('click', () => {
+function imprimer(){
   const ancien = document.title; document.title = nomFichierPdf();   // le navigateur propose ce nom dans « Enregistrer sous »
   const fin = () => { document.title = ancien; window.removeEventListener('afterprint', fin); };
   window.addEventListener('afterprint', fin); window.print();
+}
+let pdfEnCours = false;
+document.getElementById('bPdf').addEventListener('click', async () => {
+  if(pdfEnCours) return; pdfEnCours = true;
+  const bouton = document.getElementById('bPdf'), libelle = bouton.textContent;
+  try{
+    await sauverMaintenant();
+    let souci = '';
+    if(aDuContenu(E)){
+      bouton.textContent = 'Sauvegarde dans Maurice…'; bouton.disabled = true;
+      await verifierNuage();
+      if(nuage.etat === 'ok'){ try{ await sauverDansMaurice(); await sauverMaintenant(); }catch(e){ souci = 'La sauvegarde dans Maurice a échoué : ' + (e.message || e) + '.'; } }
+      else if(nuage.etat !== 'pas_installe') souci = nuage.etat === 'deconnecte' ? 'Vous n\'êtes pas connecté : ce dossier ne sera pas sauvegardé dans Maurice.'
+        : nuage.etat === 'refuse' ? 'Ce compte n\'a pas le droit de sauvegarder les dossiers dans Maurice.' : 'La sauvegarde dans Maurice n\'est pas disponible pour le moment.';
+    }
+    bouton.textContent = libelle; bouton.disabled = false;
+    if(souci){
+      const deco = nuage.etat === 'deconnecte';
+      const oui = await boite(souci, deco ? { oui:'Me connecter', non:'PDF sans sauvegarde' } : { oui:'Produire le PDF quand même', non:'Annuler' });
+      if(deco && oui){ location.href = 'connexion-dossier.html?suite=dossier-presentation-v2.html'; return; }
+      if(!deco && !oui) return;
+    }
+    imprimer();
+  }finally{ bouton.textContent = libelle; bouton.disabled = false; pdfEnCours = false; }
 });
 document.getElementById('bMail').addEventListener('click', () => {
   const e = ETAPES[E.etape], ver = e.validation ? '' : ' V' + (E.version || 1);
@@ -2034,18 +2118,29 @@ async function ouvrirMesDossiers(){
   await sauverMaintenant();
   let liste = [];
   try{ liste = await listeDossiers(); }catch(e){ alerteMemoire = true; }
+  let enLigne = [], souciLigne = '';
+  await verifierNuage();
+  if(nuage.etat === 'ok'){ try{ enLigne = await listeMaurice(); }catch(e){ souciLigne = 'Liste de Maurice indisponible : ' + e.message; } }
   fermerMesDossiers();
   const v = document.createElement('div'); v.id = 'mesDossiers'; v.className = 'mesD';
   const nomDe = d => [d.numero, d.client || 'Sans nom'].filter(Boolean).join(' · ');
   v.innerHTML = `<div class="mesF"><div class="mesT"><h2>Mes présentations</h2><button type="button" class="btn petit" data-md="fermer">Fermer</button></div>
     <input class="input" id="mesQ" placeholder="Chercher un client, un numéro, une ville…">
-    <div id="mesL">${liste.map(d => `<div class="mesLigne" data-q="${esc([d.numero, d.client, d.lieu].join(' ').toLowerCase())}">
+    <div id="mesL"><h3 class="mesS">Sauvegardées dans Maurice (au moment du PDF)</h3>
+    ${nuage.etat === 'ok' ? (souciLigne ? '<p class="tiny">' + esc(souciLigne) + '</p>' : enLigne.map(d => `<div class="mesLigne" data-q="${esc([d.numero, d.client, d.lieu].join(' ').toLowerCase())}">
+      <div class="mesI"><b>${esc(nomDe(d))}</b>
+        <div class="tiny">${esc([d.lieu, (ETAPES[d.etape] || ETAPES.CREA).nom, 'V' + d.version, 'PDF du ' + new Date(d.maj_le).toLocaleDateString('fr-FR')].filter(Boolean).join(' · '))}</div></div>
+      <button type="button" class="btn petit" data-md="ouvrirM" data-id="${esc(d.id)}" data-chemin="${esc(d.chemin)}" data-maj="${esc(d.maj_le)}">Ouvrir et modifier</button>
+      <button type="button" class="btn petit" data-md="supprimerM" data-id="${esc(d.id)}" data-v="${d.version}" data-chemin="${esc(d.chemin)}" data-nom="${esc(nomDe(d) + ' V' + d.version)}" title="Supprimer">✕</button></div>`).join('') || '<p class="tiny">Aucune pour le moment : la première apparaîtra à votre prochain PDF.</p>')
+      : '<p class="tiny">' + (nuage.etat === 'deconnecte' ? '<a class="lien" href="connexion-dossier.html?suite=dossier-presentation-v2.html">Connectez-vous</a> pour retrouver les dossiers sauvegardés.' : nuage.etat === 'refuse' ? 'Ce compte n\'a pas accès aux dossiers sauvegardés.' : 'La sauvegarde dans Maurice n\'est pas disponible pour le moment.') + '</p>'}
+    <h3 class="mesS">Sur cet ordinateur (enregistrées en continu)</h3>
+    ${liste.map(d => `<div class="mesLigne" data-q="${esc([d.numero, d.client, d.lieu].join(' ').toLowerCase())}">
       <div class="mesI"><b>${esc(nomDe(d))}</b>${d.id === E.id ? ' <span class="mesEnCours">ouverte</span>' : ''}
         <div class="tiny">${esc([d.lieu, (ETAPES[d.etape] || ETAPES.CREA).nom, 'V' + d.version, d.pages + ' visuel' + (d.pages > 1 ? 's' : ''), 'modifiée le ' + new Date(d.maj).toLocaleDateString('fr-FR')].filter(Boolean).join(' · '))}</div></div>
       <button type="button" class="btn petit" data-md="ouvrir" data-id="${esc(d.id)}">Ouvrir</button>
       <button type="button" class="btn petit" data-md="dupliquer" data-id="${esc(d.id)}" title="Copie en version suivante : l'originale reste intacte">Dupliquer</button>
       <button type="button" class="btn petit" data-md="supprimer" data-id="${esc(d.id)}" data-nom="${esc(nomDe(d))}" title="Supprimer">✕</button></div>`).join('') || '<p class="tiny">Aucune présentation enregistrée pour le moment.</p>'}</div>
-    <p class="tiny">${alerteMemoire ? 'Attention : ce navigateur ne peut pas enregistrer (navigation privée ou disque plein).' : 'Les présentations sont enregistrées toutes seules, sur cet ordinateur et dans ce navigateur. Elles ne sont pas visibles depuis un autre poste.'}</p></div>`;
+    <p class="tiny">${alerteMemoire ? 'Attention : ce navigateur ne peut pas enregistrer (navigation privée ou disque plein).' : 'Pour garder l\'ancienne version dans Maurice, changez le numéro de version avant de refaire le PDF.'}</p></div>`;
   v.addEventListener('click', e => {
     if(e.target === v) return fermerMesDossiers();
     const b = e.target.closest('[data-md]'); if(!b) return;
@@ -2053,6 +2148,8 @@ async function ouvrirMesDossiers(){
     else if(b.dataset.md === 'ouvrir') ouvrirDossier(b.dataset.id);
     else if(b.dataset.md === 'dupliquer') dupliquerDossier(b.dataset.id);
     else if(b.dataset.md === 'supprimer') supprimerDossier(b.dataset.id, b.dataset.nom);
+    else if(b.dataset.md === 'ouvrirM') ouvrirDepuisMaurice(b.dataset.chemin, b.dataset.id, b.dataset.maj);
+    else if(b.dataset.md === 'supprimerM') supprimerDeMaurice(b.dataset.chemin, b.dataset.id, +b.dataset.v, b.dataset.nom);
   });
   v.addEventListener('input', e => { if(e.target.id !== 'mesQ') return; const q = e.target.value.trim().toLowerCase(); v.querySelectorAll('.mesLigne').forEach(l => { l.hidden = q && !l.dataset.q.includes(q); }); });
   v.addEventListener('keydown', e => { if(e.key === 'Escape') fermerMesDossiers(); });
