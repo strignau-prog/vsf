@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Chantiers · communication</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1c1a17;background:#fff}
+  .haut{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;position:sticky;top:0;background:#fff;padding:4px 0;z-index:2}
+  h1{font-size:17px;margin:0 8px 0 0}
+  input,select,button,textarea{font:inherit;color:inherit}
+  input[type=search],input[type=date],input[type=text],select{border:1px solid #d6d3cc;border-radius:8px;padding:5px 9px;background:#fff}
+  input[type=search]{flex:1;min-width:150px}
+  button{border:1px solid #d6d3cc;border-radius:999px;padding:5px 12px;background:#fff;cursor:pointer}
+  .nb{color:#6f6a62;font-size:12.5px}
+  .ch{border:1px solid #e6e3dc;border-radius:10px;padding:9px 11px;margin-bottom:8px}
+  .ch.publie{background:#f2f7f2;border-color:#d5e6d6}
+  .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .nom{font-weight:600;flex:1;min-width:160px}
+  .et{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;line-height:18px;min-width:26px;height:18px;color:#1c1a17}
+  .ech{font-size:12.5px;color:#6f6a62}
+  .l2{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:13px}
+  .l2 label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+  .l2 input[type=checkbox]{width:16px;height:16px;accent-color:#1c1a17}
+  .l2 .com{flex:1;min-width:160px}
+  .etat{padding:24px;text-align:center;color:#6f6a62}
+  .msg{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:#1c1a17;color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;z-index:5}
+  .msg.ko{background:#a52a1a}
+</style>
+</head>
+<body>
+<div class="haut">
+  <h1>Chantiers</h1>
+  <input type="search" id="q" placeholder="Rechercher…" aria-label="Rechercher">
+  <select id="filtre" aria-label="Filtrer">
+    <option value="tous">Tous</option>
+    <option value="a_publier">À publier</option>
+    <option value="photos">Photos reçues, pas publié</option>
+    <option value="publies">Publiés</option>
+  </select>
+  <button type="button" id="maj" title="Relire Trello">↻</button>
+  <span class="nb" id="nb"></span>
+</div>
+<div id="liste"><div class="etat">Chargement des chantiers…</div></div>
+<script>
+const URL_FONCTION = 'https://uuuigousvpijskbdhcal.supabase.co/functions/v1/trello-chantiers';
+const CLE_PUBLIQUE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const CLE = new URLSearchParams(location.search).get('c') || '';
+const COULEURS = { green:'#b7e4c7', yellow:'#ffe699', orange:'#ffd0a1', red:'#ffc2bd', purple:'#dcc7f5', blue:'#bcd7ff', sky:'#c3ecf7', lime:'#d6efb0', pink:'#ffc8e3', black:'#c9ced6' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
+const sans = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let chantiers = [], lu = false;
+
+function message(texte, ko){
+  document.querySelectorAll('.msg').forEach(m => m.remove());
+  const d = document.createElement('div'); d.className = 'msg' + (ko ? ' ko' : ''); d.textContent = texte; document.body.appendChild(d);
+  setTimeout(() => d.remove(), ko ? 5000 : 1500);
+}
+async function appel(corps){
+  const r = await fetch(URL_FONCTION, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:CLE_PUBLIQUE }, body:JSON.stringify({ cle:CLE, ...corps }) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erreur || j.message || ('erreur ' + r.status));
+  return j;
+}
+function visibles(){
+  const q = sans($('q').value).trim(), f = $('filtre').value;
+  return chantiers.filter(c => (!q || sans(c.nom + ' ' + c.note).includes(q))
+    && (f === 'tous' || (f === 'a_publier' && !c.publie) || (f === 'photos' && c.photos && !c.publie) || (f === 'publies' && c.publie)));
+}
+function dessiner(){
+  const v = visibles();
+  $('nb').textContent = lu ? v.length + ' chantier' + (v.length > 1 ? 's' : '') : '';
+  $('liste').innerHTML = v.map(c => `<div class="ch${c.publie ? ' publie' : ''}" data-id="${esc(c.id)}">
+    <div class="l1"><span class="nom">${esc(c.nom)}</span>
+      ${c.etiquettes.map(e => `<span class="et" style="background:${COULEURS[String(e.couleur).split('_')[0]] || '#e6e3dc'}">${esc(e.nom)}</span>`).join('')}
+      ${c.echeance ? `<span class="ech">échéance ${new Date(c.echeance).toLocaleDateString('fr-FR')}</span>` : ''}</div>
+    <div class="l2">
+      <label><input type="checkbox" data-k="photos" ${c.photos ? 'checked' : ''}> Photos reçues</label>
+      <label><input type="checkbox" data-k="publie" ${c.publie ? 'checked' : ''}> Publié</label>
+      <label>Post prévu le <input type="date" data-k="prevu" value="${esc(c.prevu)}"></label>
+      <input type="text" class="com" data-k="note" maxlength="500" placeholder="Commentaire…" value="${esc(c.note)}">
+    </div></div>`).join('') || '<div class="etat">Aucun chantier à afficher.</div>';
+}
+async function charger(){
+  if(!/^[a-f0-9]{64}$/.test(CLE)){ $('liste').innerHTML = '<div class="etat">Ce lien est incomplet : recopiez le lien entier.</div>'; return; }
+  try{ chantiers = (await appel({ action:'liste' })).chantiers; lu = true; dessiner(); }
+  catch(e){ $('liste').innerHTML = '<div class="etat">Impossible de lire les chantiers (' + esc(e.message) + ').</div>'; }
+}
+$('liste').addEventListener('change', async e => {
+  const k = e.target.dataset.k; if(!k) return;
+  const carte = e.target.closest('.ch').dataset.id, c = chantiers.find(x => x.id === carte);
+  const valeur = e.target.type === 'checkbox' ? e.target.checked : e.target.value, avant = c[k];
+  c[k] = valeur;
+  if(k === 'publie') e.target.closest('.ch').classList.toggle('publie', valeur);
+  try{ await appel({ action:'noter', carte, [k]:valeur }); message('Enregistré'); }
+  catch(err){ c[k] = avant; dessiner(); message('Pas enregistré : ' + err.message, true); }
+});
+$('q').addEventListener('input', dessiner);
+$('filtre').addEventListener('change', dessiner);
+$('maj').addEventListener('click', async () => { await charger(); message('Liste relue'); });
+charger();
+</script>
+</body>
+</html>
