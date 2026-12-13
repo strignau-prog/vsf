@@ -217,8 +217,8 @@ async function charger(){
   var ids=rc.data.map(function(c){return c.id;});
   var rb=ids.length?await sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,version,provisoire').in('contenu_id',ids).order('rang'):{data:[]};
   if(rb.error)return erreur('Lecture impossible : '+rb.error.message);
-  rc.data.forEach(function(c){(C[c.module_code]=C[c.module_code]||[]).push(c);});
-  (rb.data||[]).forEach(function(b){(B[b.contenu_id]=B[b.contenu_id]||[]).push(b);});
+    (rb.data||[]).forEach(function(b){(B[b.contenu_id]=B[b.contenu_id]||[]).push(b);});
+  rc.data.forEach(function(c){if(B[c.id])(C[c.module_code]=C[c.module_code]||[]).push(c);});   /* une case sans aucun écran n'est pas « rédigée » */
   var paths=(rb.data||[]).filter(function(b){return b.fichier;}).map(function(b){return b.fichier;});
   if(paths.length){try{var u=await sb.storage.from('vsf-contenus').createSignedUrls(paths,3600);(u.data||[]).forEach(function(x){if(x.signedUrl)URLS[x.path]=x.signedUrl;});}catch(e){}}
   try{var rp=await sb.from('vsf_form_parcours').select('id').eq('code','peintre-en-lettres');var rt=await sb.from('vsf_form_chartes').select('parcours_id,theme');
