@@ -91,7 +91,7 @@ const CIBLES = { premium:'Premium', prescripteur:'Prescripteurs', cible2:'Cible 
 const PAGES_PDF = [['couverture','Couverture'],['trajectoire','La trajectoire du pinceau'],['reseau','Le réseau national'],['rapproche','Ce qui nous rapproche (3 textes)'],['deroule','Le déroulé d’un chantier'],['vivante','L’enseigne vivante'],['realisations','Quelques réalisations'],['maintenant','Et maintenant ?']];
 const STATUTS_ITEM = { a_relire:'À relire', a_corriger:'À corriger', valide:'Validé, prêt à envoyer', retire:'Retiré', envoye:'Envoyé' };
 const STATUTS_LOT = { a_relire:'À relire', brouillons_prets:'Prêt à envoyer', envoye:'Envoyé', abandonne:'Abandonné' };
-const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
+const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'auto' } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -205,14 +205,19 @@ function choisir(o, combien, dejaDansLeLot){
   for(const p of eligibles(o)){ if(out.length >= combien) break; const k = clesGroupe(p); if(k.some(x => pris.has(x))) continue; k.forEach(x => pris.add(x)); out.push(p); }
   return out;
 }
+// « Projet Fiers de lettres » : colonne « Enseigne Vivante » du vivier (Oui = vidéo avec le projet + page « L’enseigne vivante »)
+const ouiProjet = p => /^oui/i.test(p.enseigne_vivante || '');
+const videoDe = (p, o) => o.video === 'auto' || !o.video ? (ouiProjet(p) ? 'fiers' : 'generique') : o.video;
+const avecProjet = (p, video) => video === 'fiers' || (video === 'aucune' && ouiProjet(p));
+const VIDEOS = [['fiers', 'Avec le projet Fiers de lettres'], ['generique', 'Sans le projet'], ['aucune', 'Aucune vidéo']];
 function contenuInitial(p, o){
   const t = p.textes || {}, couple = v => [v && v[0] || '', v && v[1] || ''];
   const fonction = (String(p.dirigeant || '').match(/\(([^)]+)\)/) || [])[1] || '';
   return {
     canal:o.canal, contact:p.interlocuteur || '', prenom:p.prenom || t.prenom || '', fonction: fonction.length < 40 ? fonction : '', email:p.email || '', email_source:'vivier', instagram:p.instagram || '',
     objet:t.objet || `${p.nom} et la lettre peinte, une idée rien que pour vous`, phrase:t.phrase || '',
-    valeurs:couple(t.valeurs), lieu:couple(t.lieu), actu:couple(t.actu), video:o.video,
-    pages: o.pdf === 'aucun' || o.cible === 'cible2' ? [] : PAGES_PDF.map(x => x[0]).filter(x => x !== 'vivante' || /^oui/i.test(p.enseigne_vivante || ''))
+    valeurs:couple(t.valeurs), lieu:couple(t.lieu), actu:couple(t.actu), video:videoDe(p, o),
+    pages: o.pdf === 'aucun' || o.cible === 'cible2' ? [] : PAGES_PDF.map(x => x[0]).filter(x => x !== 'vivante' || avecProjet(p, videoDe(p, o)))
   };
 }
 async function preparerLot(){
@@ -241,7 +246,10 @@ function dessinerAccueil(){
   const nbDispo = vide ? 0 : eligibles({ ...c, source: c.cible === 'premium' ? c.source : '' }).length;
   const s51 = etat.prospects.filter(p => p.shortlist === 'S51');
   const pagesVideo = etat.pages.filter(p => p.video_url || p.video_path);
-  const choixVideo = cle => `<select data-video="${cle}"><option value="">${cle === 'video_fiers' ? 'la plus récente' : 'à choisir'}</option>${pagesVideo.map(p => `<option value="${p.id}" ${etat.reglages[cle]?.page === p.id ? 'selected' : ''}>celle de la page « ${esc(p.entreprise)} »</option>`).join('')}</select>`;
+  const choixVideo = (cle, titre) => { const g = etat.reglages[cle] || {}; return `<div class="etat"><b>${titre}</b>
+    <select data-video="${cle}"><option value="">${g.fichier ? 'le fichier déposé : ' + esc(g.nom || '') : 'à choisir'}</option>${pagesVideo.map(p => `<option value="${p.id}" ${g.page === p.id ? 'selected' : ''}>celle de la page « ${esc(p.entreprise)} »</option>`).join('')}</select>
+    <div class="barre"><button class="btn" onclick="voirVideo('${cle}')">▶ Voir</button></div>
+    <label class="f" style="margin-top:8px">… ou déposez le fichier mp4<input type="file" accept="video/mp4,video/quicktime" onchange="deposerVideo('${cle}', this.files[0])"></label></div>`; };
   $('main').innerHTML = `
   <h1>Prospection</h1>
   <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
@@ -259,7 +267,7 @@ function dessinerAccueil(){
     <label class="f">Zone${sel('zone', [['', 'Toutes'], ['Bretagne', 'Bretagne'], ...zones.map(z => [z, z])])}</label>
     <label class="f">Quand (vide = maintenant)<input type="date" value="${c.quand}" data-cmd="quand"></label>
     <label class="f">PDF joint${sel('pdf', [['dossier', 'Dossier selon la cible'], ['aucun', 'Aucun']])}</label>
-    <label class="f">Vidéo (en lien, jamais jointe)${sel('video', [['fiers', 'Fiers de lettres'], ['generique', 'Générique'], ['aucune', 'Aucune']])}</label>
+    <label class="f">Vidéo (en lien, jamais jointe)${sel('video', [['auto', 'Selon le prospect (Enseigne Vivante)'], ...VIDEOS])}</label>
     <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="btn noir" onclick="preparerLot()">Préparer le lot</button></div>
   </div><p class="sous" style="margin:8px 0 0">${nbDispo} prospect(s) disponible(s) avec ce choix (jamais contactés, ${c.canal === 'mail' ? 'avec un e-mail' : 'avec un compte Instagram'}).</p></div>
   <div class="bloc"><h2>Lots en cours</h2>${etat.lots.filter(l => l.statut !== 'abandonne').map(l => { const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'); return `<div class="ligneLot" onclick="ouvrirLot('${l.id}')"><span>${esc(CIBLES[l.cible] || l.cible)} · ${it.length} prospect(s) · prévu le ${dateFr(l.quand)} · ${it.filter(i => i.statut === 'envoye').length} envoyé(s)</span><span class="pastille p-${l.statut}">${STATUTS_LOT[l.statut]}</span></div>`; }).join('') || '<p class="sous">Aucun lot pour le moment.</p>'}</div>
@@ -267,8 +275,8 @@ function dessinerAccueil(){
     <label class="f">Entreprise<input type="text" id="ajNom" placeholder="Biscuiterie La Trinitaine"></label>
     <label class="f">Dirigeant (facultatif)<input type="text" id="ajDir"></label>
     <div style="display:flex;align-items:flex-end"><button class="btn" onclick="chercherEntreprise()">Chercher</button></div></div><div id="ajRes"></div></div>
-  <div class="bloc"><details><summary>Réglages : vidéos et import</summary><div class="g2" style="margin-top:10px">
-    <label class="f">Vidéo « Fiers de lettres » : ${choixVideo('video_fiers')}</label><label class="f">Vidéo « Générique » : ${choixVideo('video_generique')}</label></div>
+  <div class="bloc"><details ${etat.reglagesOuverts ? 'open' : ''} ontoggle="etat.reglagesOuverts = this.open"><summary>Réglages : vidéos et import</summary><div class="g2" style="margin-top:10px">
+    ${choixVideo('video_fiers', 'Vidéo AVEC le projet Fiers de lettres')}${choixVideo('video_generique', 'Vidéo SANS le projet')}</div>
     <p class="sous" style="margin:12px 0 4px">Recharger le paquet d’import ajoute seulement les prospects absents et remplace le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="sous"></p></details></div>`}`;
 }
 $('main').addEventListener('change', async e => {
@@ -339,7 +347,7 @@ function carte(i){
   if(!p) return '';
   const champ = (k, lib, val, type = 'text') => `<label class="f">${lib}<input type="${type}" value="${esc(val)}" data-item="${i.id}" data-champ="${k}"></label>`;
   const bloc = (k, lib) => `<div><div class="titreT">${lib}</div><textarea rows="3" spellcheck="true" data-item="${i.id}" data-champ="${k}.0" placeholder="Une phrase d’affirmation">${esc(c[k]?.[0])}</textarea><textarea rows="4" spellcheck="true" data-item="${i.id}" data-champ="${k}.1" placeholder="→ ce que nous apportons" style="margin-top:6px">${esc(c[k]?.[1])}</textarea></div>`;
-  const video = `<label class="f">Vidéo<select data-item="${i.id}" data-champ="video">${[['fiers', 'Fiers de lettres'], ['generique', 'Générique'], ['aucune', 'Aucune']].map(o => `<option value="${o[0]}" ${c.video === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+  const video = `<label class="f">Vidéo<select data-item="${i.id}" data-champ="video">${VIDEOS.map(o => `<option value="${o[0]}" ${c.video === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
   const verif = p.textes?.verif, alt = p.textes?.email_alt && p.textes.email_alt.toLowerCase() !== String(c.email || '').toLowerCase() ? p.textes.email_alt : '';
   const pret = i.statut === 'valide' || i.statut === 'envoye';
   return `<div class="bloc fiche${i.statut === 'retire' ? ' retire' : ''}" id="it-${i.id}">
@@ -380,6 +388,7 @@ function majContenu(el){
   if(k.startsWith('page:')){ const n = k.slice(5); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === n ? el.checked : (c.pages || []).includes(x)); }
   else if(k.includes('.')){ const [a, b] = k.split('.'); c[a] = c[a] || ['', '']; c[a][+b] = el.value; }
   else c[k] = el.value;
+  if(k === 'video' && c.pages?.length){ const oui = avecProjet(prospect(i.prospect_id), c.video); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === 'vivante' ? oui : c.pages.includes(x)); setTimeout(dessiner, 0); }
   clearTimeout(minuteurs[i.id]);
   minuteurs[i.id] = setTimeout(async () => {
     const r = await sb.from('pros_lot_items').update({ contenu:i.contenu, maj_le:new Date().toISOString() }).eq('id', i.id);
@@ -503,10 +512,47 @@ async function slugLibre(base, sauf){
 }
 function sourceVideo(choix){
   if(choix === 'aucune') return null;
-  const regle = etat.reglages['video_' + (choix === 'generique' ? 'generique' : 'fiers')]?.page;
-  const page = regle ? etat.pages.find(p => p.id === regle) : (choix === 'fiers' ? etat.pages.find(p => p.video_url || p.video_path) : null);
-  if(!page) throw new Error('vidéo « ' + (choix === 'generique' ? 'Générique' : 'Fiers de lettres') + ' » non réglée : choisissez-la dans Réglages (ou mettez « Aucune »)');
+  const cle = choix === 'generique' ? 'video_generique' : 'video_fiers', g = etat.reglages[cle] || {};
+  if(g.fichier) return { fichier:g.fichier };
+  const page = g.page && etat.pages.find(p => p.id === g.page);
+  if(!page) throw new Error('la vidéo « ' + (choix === 'generique' ? 'sans le projet' : 'avec le projet Fiers de lettres') + ' » n’est pas réglée : choisissez-la dans Réglages (ou mettez « Aucune vidéo »)');
   return page;
+}
+async function deposerVideo(cle, f){
+  if(!f) return;
+  if(f.size > 50 * 1024 * 1024) return toast('Vidéo trop lourde : 50 Mo au maximum.', true);
+  toast('Envoi de la vidéo… patientez');
+  const chemin = `videos/${cle}-${Date.now()}.${f.name.split('.').pop().toLowerCase()}`;
+  const up = await sb.storage.from('prospection').upload(chemin, f, { contentType:f.type || 'video/mp4', upsert:true });
+  if(up.error) return toast('Envoi impossible : ' + up.error.message, true);
+  const valeur = { fichier:chemin, nom:f.name };
+  const r = await sb.from('pros_reglages').upsert({ cle, valeur, maj_le:new Date().toISOString() });
+  if(r.error) return toast(r.error.message, true);
+  etat.reglages[cle] = valeur; dessiner(); toast('Vidéo enregistrée');
+}
+async function voirVideo(cle){
+  const g = etat.reglages[cle] || {}, page = g.page && etat.pages.find(p => p.id === g.page);
+  let url = page?.video_url;
+  if(g.fichier || page?.video_path){
+    const fen = window.open('', '_blank');
+    const r = await sb.storage.from(g.fichier ? 'prospection' : 'propositions').createSignedUrl(g.fichier || page.video_path, 3600);
+    if(r.error){ fen?.close(); return toast('Lecture impossible : ' + r.error.message, true); }
+    if(fen) fen.location = r.data.signedUrl; return;
+  }
+  if(!url) return toast('Choisissez d’abord une vidéo.', true);
+  window.open(url, '_blank');
+}
+// copie la vidéo dans le dossier de la page (côté serveur si possible)
+async function copierVideo(source, id){
+  const depuis = source.fichier ? 'prospection' : 'propositions', chemin = source.fichier || source.video_path;
+  const dest = `${id}/video-${Date.now()}.${chemin.split('.').pop()}`;
+  const cp = await sb.storage.from(depuis).copy(chemin, dest, depuis === 'propositions' ? undefined : { destinationBucket:'propositions' });
+  if(!cp.error) return dest;
+  const f = await sb.storage.from(depuis).download(chemin);
+  if(f.error) throw new Error('vidéo introuvable : ' + f.error.message);
+  const up = await sb.storage.from('propositions').upload(dest, f.data, { contentType:f.data.type || 'video/mp4' });
+  if(up.error) throw new Error('copie de la vidéo : ' + up.error.message);
+  return dest;
 }
 async function creerOuMajPage(i){
   const p = prospect(i.prospect_id), c = i.contenu, source = sourceVideo(c.video);
@@ -528,15 +574,15 @@ async function creerOuMajPage(i){
     maj.pdf_path = chemin; maj.pdf_nom = nom; maj.pdf_taille = octets.length; i.pdf_nom = nom;
     if(actuelle.pdf_path) aSupprimer.push(actuelle.pdf_path);
   }
-  if(source?.video_path && !actuelle.video_path){
-    const ext = source.video_path.split('.').pop(), dest = `${id}/video-${Date.now()}.${ext}`;
-    const cp = await sb.storage.from('propositions').copy(source.video_path, dest);
-    if(cp.error) throw new Error('copie de la vidéo : ' + cp.error.message);
-    maj.video_path = dest; maj.video_url = null;
-  }
+  // la vidéo n'est recopiée que si la page n'en a pas, ou si le choix a changé
+  if(source && (source.fichier || source.video_path) && (!actuelle.video_path || c.video_posee !== c.video)){
+    maj.video_path = await copierVideo(source, id); maj.video_url = null;
+    if(actuelle.video_path) aSupprimer.push(actuelle.video_path);
+  } else if(actuelle.video_path && (!source || source.video_url)){ maj.video_path = null; aSupprimer.push(actuelle.video_path); }
+  c.video_posee = c.video;
   if(Object.keys(maj).length) verifier(await sb.from('propositions').update(maj).eq('id', id));
   if(aSupprimer.length) await sb.storage.from('propositions').remove(aSupprimer);
-  if(c.video === 'fiers') await sb.from('propositions').update({ fierte:'fier' }).eq('id', id);   // « … et fiers de l'être » (colonne facultative)
+  await sb.from('propositions').update({ fierte: c.video === 'fiers' ? 'fier' : null }).eq('id', id);   // « … et fiers de l'être » (colonne facultative)
   let code = i.lien && i.lien.split('#c=')[1];
   if(!code){ code = genererCode(); verifier(await sb.rpc('prop_admin_definir_mdp', { p_id:id, p_mdp:code })); }
   return `${PAGES_PUBLIQUES}/p/${slug}#c=${code}`;
