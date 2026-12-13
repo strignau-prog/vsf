@@ -176,8 +176,10 @@ const GENERIQUES = new Set(['gmail.com','orange.fr','wanadoo.fr','outlook.com','
 function clesGroupe(p){
   const dom = p.email ? p.email.split('@')[1].toLowerCase() : '';
   const dirigeant = norm(String(p.dirigeant || '').split(/[;(,]| et /)[0]);
-  return [p.raison && 'r:' + norm(p.raison), dirigeant.length > 6 && !/propriet|direction|gerant|equipe/.test(dirigeant) && 'd:' + dirigeant, dom && !GENERIQUES.has(dom) && 'm:' + dom, p.commune && 'c:' + norm(p.commune)].filter(Boolean);
+  return [p.raison && 'r:' + norm(p.raison), dirigeant.length > 6 && !/propriet|direction|gerant|equipe/.test(dirigeant) && 'd:' + dirigeant, dom && !GENERIQUES.has(dom) && 'm:' + dom, p.commune && 'c:' + ville(p)].filter(Boolean);
 }
+// « Bretagne (siège Concarneau) » compte comme Concarneau
+const ville = p => norm((String(p.commune || '').match(/si[eè]ge\s+([^),]+)/i) || [])[1] || p.commune);
 const exclu = p => p.stop || /hors cible|refus/i.test(p.statut || '');
 const joignable = (p, canal) => canal === 'instagram' ? !!p.instagram : !!p.email;
 function dejaPris(){ const actifs = new Set(etat.lots.filter(l => l.statut !== 'abandonne').map(l => l.id)); return new Set(etat.items.filter(i => actifs.has(i.lot_id) && i.statut !== 'retire').map(i => i.prospect_id)); }
@@ -197,7 +199,7 @@ function choisir(o, combien, dejaDansLeLot){
   const pris = new Set();
   (dejaDansLeLot || []).forEach(p => clesGroupe(p).forEach(k => pris.add(k)));
   const jour = o.quand || aujourdhui(), memeJour = new Set(etat.lots.filter(l => l.statut !== 'abandonne' && (l.quand || '') === jour).map(l => l.id));
-  etat.items.filter(i => memeJour.has(i.lot_id) && i.statut !== 'retire').forEach(i => { const p = prospect(i.prospect_id); if(p && p.commune) pris.add('c:' + norm(p.commune)); });
+  etat.items.filter(i => memeJour.has(i.lot_id) && i.statut !== 'retire').forEach(i => { const p = prospect(i.prospect_id); if(p && p.commune) pris.add('c:' + ville(p)); });
   const out = [];
   for(const p of eligibles(o)){ if(out.length >= combien) break; const k = clesGroupe(p); if(k.some(x => pris.has(x))) continue; k.forEach(x => pris.add(x)); out.push(p); }
   return out;
