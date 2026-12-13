@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prospection · Maurice</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="atelier-nav.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{ --bg:#fff; --ink:#1c1a17; --muted:#55504a; --line:#e4e0d9; --soft:#f7f5f2; --accent:#a8461f; --red:#b3261e; --ok:#1d5a2d; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+  body{font-size:15px;line-height:1.4}
+  h1,h2,h3,.brand{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  nav.topnav{background:#1c1a17;color:#fff;display:flex;align-items:center;gap:4px;padding:0 20px;height:52px;font-size:14px}
+  nav.topnav a.brand{color:#fff;text-decoration:none;margin-right:24px;font-size:17px}
+  nav.topnav .menuItem{position:relative;height:100%;display:flex;align-items:center}
+  nav.topnav .menuItem>span,nav.topnav .menuItem>a.topLink{padding:0 14px;cursor:pointer;color:#d7dbe4;text-decoration:none}
+  nav.topnav .dropdown{display:none;position:absolute;top:100%;left:0;background:#fff;color:var(--ink);min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:0 0 10px 10px;overflow:hidden;z-index:50}
+  nav.topnav .menuItem:hover .dropdown{display:block}
+  nav.topnav .dropdown a{display:block;padding:10px 16px;color:var(--ink);text-decoration:none;font-size:13.5px;border-bottom:1px solid var(--line)}
+  nav.topnav .navToggle{display:none;margin-left:auto;background:none;border:none;color:#fff;font-size:20px}
+  @media (max-width:820px){
+    nav.topnav{flex-wrap:wrap;height:auto;padding:10px 16px}
+    nav.topnav .navToggle{display:block}
+    nav.topnav .menuItem{display:none;width:100%;height:auto;flex-direction:column;align-items:stretch}
+    nav.topnav.navOpen .menuItem{display:flex}
+    nav.topnav .menuItem>span,nav.topnav .menuItem>a.topLink{padding:12px 0 4px;display:block}
+    nav.topnav .dropdown{position:static;box-shadow:none;background:transparent;min-width:0}
+    nav.topnav .menuItem.open .dropdown{display:block}
+    nav.topnav .dropdown a{color:#fff;padding:10px 0 10px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+  }
+  .main{padding:20px 18px 70px;max-width:1180px;margin:0 auto}
+  h1{font-size:26px;margin-bottom:4px}
+  h2{font-size:18px;margin-bottom:10px}
+  .sous{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  .bloc{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:#fff}
+  .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media (max-width:800px){ .g3,.g2{grid-template-columns:1fr} }
+  .etat{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+  .etat b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+  label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+  input[type=text],input[type=email],input[type=number],input[type=date],select,textarea{border:1px solid #cfcdc7;border-radius:9px;padding:7px 10px;background:#fff;width:100%}
+  textarea{resize:vertical;min-height:54px}
+  .btn{border:1px solid #cfcdc7;background:#fff;border-radius:999px;padding:7px 15px;font-size:14px}
+  .btn:hover{background:var(--soft)}
+  .btn.noir{background:#111;border-color:#111;color:#fff}
+  .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .btn.danger{color:var(--red)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .barre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .ligneLot{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0;cursor:pointer}
+  .pastille{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;background:#eee;color:#555;white-space:nowrap}
+  .p-a_relire{background:#faeeda;color:#854f0b}.p-a_corriger{background:#fdecea;color:#8f2d1d}
+  .p-valide,.p-brouillons_prets{background:#e6f1fb;color:#185fa5}.p-envoye{background:#eaf3de;color:#3b6d11}
+  .fiche.retire{opacity:.45}
+  .fiche .tete{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+  .fiche h3{font-size:18px}
+  .infos{font-size:13px;color:var(--muted);margin:4px 0 10px}
+  .alerte{background:#fff4e0;color:#7a4a0a;border-radius:9px;padding:7px 10px;font-size:13px;margin:6px 0}
+  .alerte.ko{background:#fdecea;color:#8f2d1d}
+  .titreT{font-weight:600;font-size:13px;margin-bottom:4px}
+  .pages{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}
+  .pages label{display:inline-flex;gap:5px;align-items:center}
+  iframe.apercu{width:100%;aspect-ratio:16/10;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+  .lien{font-size:12.5px;word-break:break-all}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c1a17;color:#fff;border-radius:999px;padding:9px 18px;font-size:14px;z-index:400;max-width:92vw;text-align:center}
+  .toast.ko{background:#8f2d1d}
+  .voile{position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
+  .dlg{background:#fff;border-radius:14px;padding:18px 20px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
+  .dlg p{margin:0 0 14px;white-space:pre-line}
+  details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<nav class="topnav" id="nav"></nav>
+<div class="main" id="main"><p class="sous">Chargement…</p></div>
+<script>
+const SUPABASE_URL = 'https://uuuigousvpijskbdhcal.supabase.co';
+const SUPABASE_KEY = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+const PAGES_PUBLIQUES = 'https://propositions.etsgesret.fr';
+const MOTS = ['pinceau','dorure','vernis','pochoir','chevalet','palette','enseigne','lettre','filet','ocre','vermillon','gouache','laque','patine','brosse','godet','gabarit','relief','serif','cursive'];
+const CIBLES = { premium:'Premium', prescripteur:'Prescripteurs', cible2:'Cible 2 · petits commerces' };
+const PAGES_PDF = [['couverture','Couverture'],['trajectoire','La trajectoire du pinceau'],['reseau','Le réseau national'],['rapproche','Ce qui nous rapproche (3 textes)'],['deroule','Le déroulé d’un chantier'],['vivante','L’enseigne vivante'],['realisations','Quelques réalisations'],['maintenant','Et maintenant ?']];
+const STATUTS_ITEM = { a_relire:'À relire', a_corriger:'À corriger', valide:'Validé, prêt à envoyer', retire:'Retiré', envoye:'Envoyé' };
+const STATUTS_LOT = { a_relire:'À relire', brouillons_prets:'Prêt à envoyer', envoye:'Envoyé', abandonne:'Abandonné' };
+const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const aujourdhui = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const dateFr = s => s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR') : '';
+const prospect = id => etat.prospects.find(p => p.id === id);
+function toast(t, ko){ document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast' + (ko ? ' ko' : ''); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ko ? 7000 : 3000); }
+function confirmer(message, oui){
+  return new Promise(ok => { const v = document.createElement('div'); v.className = 'voile';
+    v.innerHTML = `<div class="dlg"><p>${esc(message)}</p><div class="barre" style="justify-content:flex-end"><button class="btn" data-r="0">Annuler</button><button class="btn noir" data-r="1">${esc(oui || 'Oui')}</button></div></div>`;
+    v.addEventListener('click', e => { const b = e.target.closest('button'); if(b){ v.remove(); ok(b.dataset.r === '1'); } }); document.body.appendChild(v); });
+}
+const verifier = r => { if(r.error) throw new Error(r.error.message); return r.data; };
+async function toutLire(table, ordre){
+  const out = [];
+  for(let de = 0; ; de += 1000){ const d = verifier(await sb.from(table).select('*').order(ordre).range(de, de + 999)); out.push(...d); if(d.length < 1000) return out; }
+}
+
+/* ------------------------------------------------------------ chargement ------------------------------------------------------------ */
+async function demarrer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ location.href = 'connexion-dossier.html?suite=prospection.html'; return; }
+  const d = await sb.from('pros_droits').select('establishment_id').eq('user_id', session.user.id);
+  if(d.error){ $('main').innerHTML = '<h1>Prospection</h1><p class="alerte ko">Cette page a besoin du script SQL 87, pas encore exécuté dans Supabase.</p>'; return; }
+  etat.droit = d.data.length > 0;
+  if(!etat.droit){ $('main').innerHTML = '<h1>Prospection</h1><p class="sous">Cette page est réservée aux comptes autorisés à prospecter pour l’atelier.</p>'; return; }
+  etat.est = d.data[0].establishment_id;
+  localStorage.setItem('ac_current_est_v1', etat.est);
+  $('nav').innerHTML = navAtelierHtml(etat.est, { actif:'prospection' });
+  await recharger();
+}
+async function recharger(){
+  try{
+    const [prospects, lots, items, reglages] = await Promise.all([toutLire('pros_prospects', 'id'), toutLire('pros_lots', 'cree_le'), toutLire('pros_lot_items', 'ordre'),
+      sb.from('pros_reglages').select('cle,valeur').then(verifier)]);
+    etat.prospects = prospects; etat.lots = lots.reverse(); etat.items = items;
+    etat.reglages = Object.fromEntries(reglages.map(r => [r.cle, r.valeur]));
+    const pg = await sb.from('propositions').select('id,entreprise,slug,video_url,video_path,created_at,pdf_path').eq('establishment_id', etat.est).order('created_at', { ascending:false });
+    etat.pages = pg.error ? [] : pg.data;
+    dessiner();
+  }catch(e){ $('main').innerHTML = '<h1>Prospection</h1><p class="alerte ko">Chargement impossible : ' + esc(e.message) + '</p>'; }
+}
+function dessiner(){ etat.lot ? dessinerLot() : dessinerAccueil(); }
+
+/* ------------------------------------------------------------ import ------------------------------------------------------------ */
+async function chargerLib(src, nom){ if(window[nom]) return; await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('bibliothèque injoignable : ' + nom)); document.head.appendChild(s); }); }
+async function importer(fichier){
+  const zone = $('impMsg'), dire = t => { zone.textContent = t; };
+  try{
+    dire('Lecture du paquet…');
+    await chargerLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip');
+    const zip = await JSZip.loadAsync(fichier), liste = zip.file('prospects.json');
+    if(!liste) throw new Error('ce fichier n’est pas le paquet d’import (prospects.json absent)');
+    const donnees = JSON.parse(await liste.async('string'));
+    for(const f of Object.values(zip.files).filter(f => !f.dir && f.name.startsWith('modele/'))){
+      dire('Envoi du modèle de dossier : ' + f.name.split('/')[1] + '…');
+      const blob = new Blob([await f.async('uint8array')], { type: f.name.endsWith('.pdf') ? 'application/pdf' : 'font/ttf' });
+      const r = await sb.storage.from('prospection').upload(f.name, blob, { upsert:true, contentType:blob.type });
+      if(r.error) throw new Error(r.error.message);
+    }
+    const deja = new Set(etat.prospects.map(p => p.id)), nouveaux = donnees.prospects.filter(p => !deja.has(p.id));
+    for(let i = 0; i < nouveaux.length; i += 200){
+      dire(`Import des prospects : ${i} / ${nouveaux.length}…`);
+      verifier(await sb.from('pros_prospects').upsert(nouveaux.slice(i, i + 200), { onConflict:'id', ignoreDuplicates:true }));
+    }
+    // les pages Proposition déjà créées (7 et 8 décembre) sont reliées par le nom de l'entreprise ; elles ne sont pas modifiées
+    dire('Rattachement des pages Proposition existantes…');
+    const pg = verifier(await sb.from('propositions').select('id,entreprise').eq('establishment_id', etat.est));
+    let relies = 0; const manquees = [];
+    for(const page of pg){
+      const n = norm(page.entreprise);
+      const c = donnees.prospects.find(p => norm(p.nom) === n) || donnees.prospects.find(p => n.length > 5 && (norm(p.nom).includes(n) || n.includes(norm(p.nom))) && norm(p.nom).length > 5);
+      if(c){ verifier(await sb.from('pros_prospects').update({ proposition_id:page.id }).eq('id', c.id)); relies++; } else manquees.push(page.entreprise);
+    }
+    dire(`Terminé : ${nouveaux.length} prospect(s) importé(s)${deja.size ? ' (les autres étaient déjà là)' : ''} ; ${relies} page(s) Proposition reliée(s)${manquees.length ? ' ; non reliées : ' + manquees.join(', ') : ''}.`);
+    const msg = zone.textContent; await recharger(); if($('impMsg')) $('impMsg').textContent = msg; else toast(msg);
+  }catch(e){ dire('Import interrompu : ' + e.message); toast('Import interrompu : ' + e.message, true); }
+}
+
+/* ------------------------------------------------------------ choix des prospects ------------------------------------------------------------ */
+const GENERIQUES = new Set(['gmail.com','orange.fr','wanadoo.fr','outlook.com','outlook.fr','free.fr','hotmail.com','hotmail.fr','yahoo.fr','yahoo.com','laposte.net','sfr.fr','live.fr','icloud.com','bbox.fr','neuf.fr','aol.com']);
+function clesGroupe(p){
+  const dom = p.email ? p.email.split('@')[1].toLowerCase() : '';
+  const dirigeant = norm(String(p.dirigeant || '').split(/[;(,]| et /)[0]);
+  return [p.raison && 'r:' + norm(p.raison), dirigeant.length > 6 && !/propriet|direction|gerant|equipe/.test(dirigeant) && 'd:' + dirigeant, dom && !GENERIQUES.has(dom) && 'm:' + dom, p.commune && 'c:' + norm(p.commune)].filter(Boolean);
+}
+const exclu = p => p.stop || /hors cible|refus/i.test(p.statut || '');
+const joignable = (p, canal) => canal === 'instagram' ? !!p.instagram : !!p.email;
+function dejaPris(){ const actifs = new Set(etat.lots.filter(l => l.statut !== 'abandonne').map(l => l.id)); return new Set(etat.items.filter(i => actifs.has(i.lot_id) && i.statut !== 'retire').map(i => i.prospect_id)); }
+function eligibles(o){
+  const pris = dejaPris();
+  let l = etat.prospects.filter(p => p.groupe_cible === o.cible && !exclu(p) && !p.nb_mails && joignable(p, o.canal) && !pris.has(p.id)
+    && (!o.zone || (o.zone === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === o.zone))
+    && (o.source !== 'S51' || p.shortlist === 'S51'));
+  const bzh = p => String(p.zone || '').startsWith('Bretagne') ? 0 : 1;
+  if(o.source === 'S51') l.sort((a, b) => (a.shortlist_rang ?? 999) - (b.shortlist_rang ?? 999));
+  else if(o.cible === 'cible2') l.sort((a, b) => (o.canal === 'instagram' ? (!!a.email - !!b.email) : 0) || String(a.priorite || 'Z').localeCompare(String(b.priorite || 'Z')) || String(a.ajoute_le || '').localeCompare(String(b.ajoute_le || '')));
+  else l.sort((a, b) => bzh(a) - bzh(b) || String(a.ajoute_le || '').localeCompare(String(b.ajoute_le || '')));
+  return l;
+}
+// jamais deux prospects d'un même groupe (raison sociale, dirigeant, domaine d'e-mail) ni de la même commune dans le lot, ni la même commune le même jour
+function choisir(o, combien, dejaDansLeLot){
+  const pris = new Set();
+  (dejaDansLeLot || []).forEach(p => clesGroupe(p).forEach(k => pris.add(k)));
+  const jour = o.quand || aujourdhui(), memeJour = new Set(etat.lots.filter(l => l.statut !== 'abandonne' && (l.quand || '') === jour).map(l => l.id));
+  etat.items.filter(i => memeJour.has(i.lot_id) && i.statut !== 'retire').forEach(i => { const p = prospect(i.prospect_id); if(p && p.commune) pris.add('c:' + norm(p.commune)); });
+  const out = [];
+  for(const p of eligibles(o)){ if(out.length >= combien) break; const k = clesGroupe(p); if(k.some(x => pris.has(x))) continue; k.forEach(x => pris.add(x)); out.push(p); }
+  return out;
+}
+function contenuInitial(p, o){
+  const t = p.textes || {}, couple = v => [v && v[0] || '', v && v[1] || ''];
+  const fonction = (String(p.dirigeant || '').match(/\(([^)]+)\)/) || [])[1] || '';
+  return {
+    canal:o.canal, contact:p.interlocuteur || '', prenom:p.prenom || t.prenom || '', fonction: fonction.length < 40 ? fonction : '', email:p.email || '', email_source:'vivier', instagram:p.instagram || '',
+    objet:t.objet || `${p.nom} et la lettre peinte, une idée rien que pour vous`, phrase:t.phrase || '',
+    valeurs:couple(t.valeurs), lieu:couple(t.lieu), actu:couple(t.actu), video:o.video,
+    pages: o.pdf === 'aucun' || o.cible === 'cible2' ? [] : PAGES_PDF.map(x => x[0]).filter(x => x !== 'vivante' || /^oui/i.test(p.enseigne_vivante || ''))
+  };
+}
+async function preparerLot(){
+  const o = { ...etat.commande }; o.nombre = Math.min(15, Math.max(1, parseInt(o.nombre, 10) || 15));
+  if(o.cible !== 'premium') o.source = '';
+  const choisis = choisir(o, o.nombre);
+  if(!choisis.length) return toast('Aucun prospect ne remplit les conditions pour ce choix.', true);
+  if(!(await confirmer(`Préparer un lot de ${choisis.length} prospect(s) ?\n${choisis.map(p => '· ' + p.nom + (p.commune ? ' (' + p.commune + ')' : '')).join('\n')}${choisis.length < o.nombre ? `\n\nSeulement ${choisis.length} sur ${o.nombre} demandés : les autres n'ont pas de contact utilisable ou font doublon (même commune ou même groupe).` : ''}`, 'Préparer'))) return;
+  try{
+    const lot = verifier(await sb.from('pros_lots').insert({ cible:o.cible, nombre:choisis.length, zone:o.zone || null, quand:o.quand || aujourdhui(), source:o.source || null, pdf_choix:o.pdf, video_choix:o.video }).select().single());
+    verifier(await sb.from('pros_lot_items').insert(choisis.map((p, i) => ({ lot_id:lot.id, prospect_id:p.id, ordre:i + 1, contenu:contenuInitial(p, o) }))));
+    etat.lot = lot.id; await recharger(); window.scrollTo(0, 0);
+  }catch(e){ toast('Lot non créé : ' + e.message, true); }
+}
+
+/* ------------------------------------------------------------ accueil ------------------------------------------------------------ */
+function compteurs(cible){
+  const l = etat.prospects.filter(p => p.groupe_cible === cible);
+  const a = l.filter(p => !exclu(p) && !p.nb_mails);
+  return { a:a.length, mail:a.filter(p => p.email).length, insta:a.filter(p => !p.email && p.instagram).length, c:l.filter(p => p.nb_mails > 0).length, r:l.filter(p => /répon|positif|négatif/i.test(p.statut || '')).length };
+}
+function dessinerAccueil(){
+  const c = etat.commande, zones = [...new Set(etat.prospects.map(p => p.zone).filter(Boolean))].sort();
+  const sel = (k, opts) => `<select data-cmd="${k}">${opts.map(o => `<option value="${esc(o[0])}" ${String(c[k]) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const vide = !etat.prospects.length;
+  const nbDispo = vide ? 0 : eligibles({ ...c, source: c.cible === 'premium' ? c.source : '' }).length;
+  const s51 = etat.prospects.filter(p => p.shortlist === 'S51');
+  const pagesVideo = etat.pages.filter(p => p.video_url || p.video_path);
+  const choixVideo = cle => `<select data-video="${cle}"><option value="">${cle === 'video_fiers' ? 'la plus récente' : 'à choisir'}</option>${pagesVideo.map(p => `<option value="${p.id}" ${etat.reglages[cle]?.page === p.id ? 'selected' : ''}>celle de la page « ${esc(p.entreprise)} »</option>`).join('')}</select>`;
+  $('main').innerHTML = `
+  <h1>Prospection</h1>
+  <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
+  ${vide ? `<div class="bloc"><h2>Importer le vivier (une seule fois)</h2><p class="sous">Choisissez le fichier <b>prospection-import.zip</b> : il contient les prospects, les textes déjà écrits et le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="alerte" style="min-height:20px"></p></div>` : `
+  <div class="bloc"><h2>État par cible</h2><div class="g4">
+    ${Object.keys(CIBLES).map(k => { const n = compteurs(k); return `<div class="etat"><b>${CIBLES[k]}</b>${n.a} à contacter · ${n.c} contacté(s) · ${n.r} réponse(s)<br>dont ${n.mail} avec e-mail${n.insta ? ', ' + n.insta + ' par Instagram seulement' : ''}</div>`; }).join('')}
+    <div class="etat"><b>Convertis</b>${etat.prospects.filter(p => p.carte_id).length} fiche(s) prospect (lot 2)</div>
+  </div></div>
+  <div class="bloc"><h2>Commander un lot</h2><div class="g3">
+    <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
+    <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
+    <label class="f">À partir de${c.cible === 'premium' ? sel('source', [['S51', `Shortlist cible 3 S51 (${s51.length})`], ['', 'Tout le vivier']]) : '<select disabled><option>Tout le vivier</option></select>'}</label>
+    <label class="f">Nombre (15 au maximum)<input type="number" min="1" max="15" value="${c.nombre}" data-cmd="nombre"></label>
+    <label class="f">Zone${sel('zone', [['', 'Toutes'], ['Bretagne', 'Bretagne'], ...zones.map(z => [z, z])])}</label>
+    <label class="f">Quand (vide = maintenant)<input type="date" value="${c.quand}" data-cmd="quand"></label>
+    <label class="f">PDF joint${sel('pdf', [['dossier', 'Dossier selon la cible'], ['aucun', 'Aucun']])}</label>
+    <label class="f">Vidéo (en lien, jamais jointe)${sel('video', [['fiers', 'Fiers de lettres'], ['generique', 'Générique'], ['aucune', 'Aucune']])}</label>
+    <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="btn noir" onclick="preparerLot()">Préparer le lot</button></div>
+  </div><p class="sous" style="margin:8px 0 0">${nbDispo} prospect(s) disponible(s) avec ce choix (jamais contactés, ${c.canal === 'mail' ? 'avec un e-mail' : 'avec un compte Instagram'}).</p></div>
+  <div class="bloc"><h2>Lots en cours</h2>${etat.lots.filter(l => l.statut !== 'abandonne').map(l => { const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'); return `<div class="ligneLot" onclick="ouvrirLot('${l.id}')"><span>${esc(CIBLES[l.cible] || l.cible)} · ${it.length} prospect(s) · prévu le ${dateFr(l.quand)} · ${it.filter(i => i.statut === 'envoye').length} envoyé(s)</span><span class="pastille p-${l.statut}">${STATUTS_LOT[l.statut]}</span></div>`; }).join('') || '<p class="sous">Aucun lot pour le moment.</p>'}</div>
+  <div class="bloc"><h2>Ajouter un prospect</h2><div class="g3">
+    <label class="f">Entreprise<input type="text" id="ajNom" placeholder="Biscuiterie La Trinitaine"></label>
+    <label class="f">Dirigeant (facultatif)<input type="text" id="ajDir"></label>
+    <div style="display:flex;align-items:flex-end"><button class="btn" onclick="chercherEntreprise()">Chercher</button></div></div><div id="ajRes"></div></div>
+  <div class="bloc"><details><summary>Réglages : vidéos et import</summary><div class="g2" style="margin-top:10px">
+    <label class="f">Vidéo « Fiers de lettres » : ${choixVideo('video_fiers')}</label><label class="f">Vidéo « Générique » : ${choixVideo('video_generique')}</label></div>
+    <p class="sous" style="margin:12px 0 4px">Recharger le paquet d’import ajoute seulement les prospects absents et remplace le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="sous"></p></details></div>`}`;
+}
+$('main').addEventListener('change', async e => {
+  const t = e.target;
+  if(t.dataset.cmd){
+    etat.commande[t.dataset.cmd] = t.value;
+    if(t.dataset.cmd === 'cible'){ etat.commande.canal = t.value === 'cible2' ? 'instagram' : 'mail'; etat.commande.source = t.value === 'premium' ? 'S51' : ''; }
+    dessiner(); return;
+  }
+  if(t.dataset.video){
+    const valeur = { page:t.value || null };
+    const r = await sb.from('pros_reglages').upsert({ cle:t.dataset.video, valeur, maj_le:new Date().toISOString() });
+    if(r.error) toast(r.error.message, true); else { etat.reglages[t.dataset.video] = valeur; toast('Réglage enregistré'); }
+    return;
+  }
+  if(t.dataset.champ) majContenu(t);
+});
+$('main').addEventListener('input', e => { if(e.target.dataset.champ && e.target.type !== 'checkbox') majContenu(e.target); });
+
+/* ------------------------------------------------------------ ajouter un prospect ------------------------------------------------------------ */
+let trouvees = [];
+async function chercherEntreprise(){
+  const nom = $('ajNom').value.trim(), dir = $('ajDir').value.trim(), z = $('ajRes');
+  if(!nom) return;
+  z.innerHTML = '<p class="sous">Recherche…</p>';
+  try{
+    const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=8&q=' + encodeURIComponent((nom + ' ' + dir).trim()));
+    if(!r.ok) throw new Error('service indisponible');
+    trouvees = (await r.json()).results || [];
+    z.innerHTML = trouvees.map((x, i) => {
+      const s = x.siege || {}, doublon = etat.prospects.find(p => p.id === s.siret || norm(p.nom) === norm(x.nom_complet) || (p.raison && norm(p.raison) === norm(x.nom_raison_sociale)));
+      const naf = s.activite_principale || x.activite_principale || '';
+      const devine = /^(71\.11|74\.10|73\.11)/.test(naf) ? 'prescripteur' : /^(47|56|96)/.test(naf) ? 'cible2' : 'premium';
+      return `<div class="ligneLot" style="cursor:default"><div><b>${esc(x.nom_complet)}</b><div class="sous" style="margin:0">${esc([x.siren, naf, s.adresse, (x.dirigeants || []).slice(0, 2).map(d => [d.prenoms, d.nom].filter(Boolean).join(' ') || d.denomination).join(', ')].filter(Boolean).join(' · '))}</div>${doublon ? `<div class="alerte">Déjà en base : ${esc(doublon.nom)} (${esc(doublon.statut)})</div>` : ''}</div>
+        <div class="barre" style="margin:0"><select id="ajCible${i}">${Object.entries(CIBLES).map(([k, v]) => `<option value="${k}" ${k === devine ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn" ${doublon ? 'disabled' : ''} onclick="ajouterProspect(${i})">Ajouter</button></div></div>`;
+    }).join('') || '<p class="sous">Aucune entreprise trouvée.</p>';
+  }catch(e){ z.innerHTML = '<p class="alerte ko">Recherche impossible : ' + esc(e.message) + '</p>'; }
+}
+async function ajouterProspect(i){
+  const x = trouvees[i], s = x.siege || {}, groupe = $('ajCible' + i).value, d = (x.dirigeants || []).find(d => d.nom);
+  const dep = s.departement || '';
+  const zone = ({ '22':"Bretagne · 22 Côtes-d'Armor", '29':'Bretagne · 29 Finistère', '35':'Bretagne · 35 Ille-et-Vilaine', '56':'Bretagne · 56 Morbihan', '44':'Bretagne · 44 Loire-Atlantique' })[dep] || 'France';
+  const ligne = { id:s.siret || x.siren, canal: groupe === 'cible2' ? 'Cible 2 · mail semi-perso' : 'Premium', groupe_cible:groupe, cible_num: groupe === 'cible2' ? 2 : groupe === 'prescripteur' ? 7 : 3, nom:x.nom_complet, raison:x.nom_raison_sociale || null,
+    commune:s.libelle_commune || null, dept:dep || null, zone, activite:s.activite_principale || null, adresse:s.adresse || null, dirigeant: d ? [d.prenoms, d.nom].filter(Boolean).join(' ') + (d.qualite ? ' (' + d.qualite + ')' : '') : ($('ajDir').value.trim() || null),
+    statut:'Nouveau', ajoute_le:aujourdhui() };
+  const r = await sb.from('pros_prospects').insert(ligne);
+  if(r.error) return toast(r.error.message, true);
+  toast('Prospect ajouté'); await recharger();
+}
+
+/* ------------------------------------------------------------ relecture d'un lot ------------------------------------------------------------ */
+function ouvrirLot(id){ etat.lot = id; etat.apercus = {}; dessiner(); window.scrollTo(0, 0); }
+function retour(){ etat.lot = null; dessiner(); window.scrollTo(0, 0); }
+function dessinerLot(){
+  const lot = etat.lots.find(l => l.id === etat.lot); if(!lot){ etat.lot = null; return dessiner(); }
+  const items = etat.items.filter(i => i.lot_id === lot.id).sort((a, b) => a.ordre - b.ordre);
+  const actifs = items.filter(i => i.statut !== 'retire');
+  $('main').innerHTML = `
+  <div class="barre" style="margin:0 0 10px"><button class="btn" onclick="retour()">← Retour</button><button class="btn danger" onclick="abandonner()">Abandonner le lot</button></div>
+  <h1>${esc(CIBLES[lot.cible] || lot.cible)} · ${actifs.length} prospect(s)</h1>
+  <p class="sous">Prévu le ${dateFr(lot.quand)} · ${actifs.filter(i => i.statut === 'valide' || i.statut === 'envoye').length} validé(s), ${actifs.filter(i => i.statut === 'envoye').length} envoyé(s). Tout est modifiable ; « Valider » crée la page Proposition avec son PDF.</p>
+  ${items.map(carte).join('')}`;
+}
+function carte(i){
+  const p = prospect(i.prospect_id), c = i.contenu || {}, insta = c.canal === 'instagram';
+  if(!p) return '';
+  const champ = (k, lib, val, type = 'text') => `<label class="f">${lib}<input type="${type}" value="${esc(val)}" data-item="${i.id}" data-champ="${k}"></label>`;
+  const bloc = (k, lib) => `<div><div class="titreT">${lib}</div><textarea rows="3" spellcheck="true" data-item="${i.id}" data-champ="${k}.0" placeholder="Une phrase d’affirmation">${esc(c[k]?.[0])}</textarea><textarea rows="4" spellcheck="true" data-item="${i.id}" data-champ="${k}.1" placeholder="→ ce que nous apportons" style="margin-top:6px">${esc(c[k]?.[1])}</textarea></div>`;
+  const video = `<label class="f">Vidéo<select data-item="${i.id}" data-champ="video">${[['fiers', 'Fiers de lettres'], ['generique', 'Générique'], ['aucune', 'Aucune']].map(o => `<option value="${o[0]}" ${c.video === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+  const verif = p.textes?.verif, alt = p.textes?.email_alt && p.textes.email_alt.toLowerCase() !== String(c.email || '').toLowerCase() ? p.textes.email_alt : '';
+  const pret = i.statut === 'valide' || i.statut === 'envoye';
+  return `<div class="bloc fiche${i.statut === 'retire' ? ' retire' : ''}" id="it-${i.id}">
+    <div class="tete"><h3>${i.ordre}. ${esc(p.nom)}${p.commune ? ' · ' + esc(p.commune) : ''}</h3><span class="pastille p-${i.statut}">${STATUTS_ITEM[i.statut]}</span></div>
+    <div class="infos">${esc([p.activite, p.evenement, p.angle].filter(Boolean).join(' · '))}${p.site ? ` · <a href="${esc(String(p.site).split(' ')[0])}" target="_blank" rel="noopener">site</a>` : ''}</div>
+    ${i.statut === 'retire' ? `<button class="btn" onclick="remettre('${i.id}')">Remettre dans le lot</button></div>` : `
+    ${verif ? `<div class="alerte">À vérifier avant envoi : ${esc(verif)}</div>` : ''}
+    ${!p.textes ? '<div class="alerte">Pas de texte préparé pour ce prospect : les trois rubriques sont à écrire.</div>' : ''}
+    <div class="g3">${champ('contact', 'Contact', c.contact)}${champ('prenom', 'Prénom (mail)', c.prenom)}${champ('fonction', 'Fonction (couverture)', c.fonction)}
+    ${insta ? champ('instagram', 'Instagram / Facebook', c.instagram) : champ('email', 'E-mail', c.email, 'email')}
+    ${insta ? '' : `<label class="f">Source de l’e-mail<select data-item="${i.id}" data-champ="email_source">${[['vivier', 'Vivier'], ['site', 'Site officiel'], ['lusha', 'Lusha'], ['deduit', 'Adresse déduite, à vérifier']].map(o => `<option value="${o[0]}" ${c.email_source === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`}${video}</div>
+    ${alt && !insta ? `<p class="sous" style="margin:4px 0">Autre adresse connue : ${esc(alt)}</p>` : ''}
+    <div class="g2" style="margin-top:8px">${insta ? '' : champ('objet', 'Objet du mail', c.objet)}${champ('phrase', 'Première phrase', c.phrase)}</div>
+    ${p.groupe_cible !== 'cible2' ? `<div class="g3" style="margin-top:10px">${bloc('valeurs', 'Nos valeurs communes')}${bloc('lieu', 'Notre territoire')}${bloc('actu', 'Votre actualité')}</div>
+    ${c.pages?.length ? `<div class="pages">${PAGES_PDF.map(([k, v]) => `<label><input type="checkbox" data-item="${i.id}" data-champ="page:${k}" ${c.pages.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div>
+    <div class="barre" style="margin:0"><label class="f" style="max-width:280px">Logo du prospect (facultatif)<input type="file" accept="image/png,image/jpeg" onchange="choisirLogo('${i.id}', this.files[0])"></label>
+    <button class="btn" onclick="apercu('${i.id}')">Aperçu du PDF</button><button class="btn" onclick="telecharger('${i.id}')">Télécharger le PDF</button></div>` : '<p class="sous">Sans PDF.</p>'}
+    <div id="ap-${i.id}">${etat.apercus[i.id] ? `<iframe class="apercu" src="${etat.apercus[i.id]}"></iframe>` : ''}</div>` : ''}
+    ${i.lien ? `<p class="lien">Page : <a href="${esc(i.lien)}" target="_blank" rel="noopener">${esc(i.lien)}</a></p>` : ''}
+    <div class="barre">
+      ${i.statut !== 'envoye' ? `<button class="btn ok" onclick="valider('${i.id}', this)">${pret ? 'Revalider (met la page à jour)' : 'Valider'}</button>
+        <button class="btn" onclick="statutItem('${i.id}','a_corriger')">À corriger</button><button class="btn" onclick="retirer('${i.id}')">Retirer du lot</button><button class="btn" onclick="remplacer('${i.id}')">Remplacer</button>` : `<span class="sous" style="margin:0">Envoyé le ${dateFr(i.envoye_le)}</span>`}
+    </div>
+    ${pret ? `<div class="barre">${insta
+        ? `<button class="btn noir" onclick="copierMessage('${i.id}')">1 · Copier le message</button><button class="btn" onclick="ouvrirProfil('${i.id}')">2 · Ouvrir le profil</button>`
+        : `<button class="btn noir" onclick="copierMail('${i.id}')">1 · Copier le mail</button><button class="btn" onclick="ouvrirOutlook('${i.id}')">2 · Ouvrir dans Outlook</button>`}
+      ${i.statut !== 'envoye' ? `<button class="btn" onclick="marquerEnvoye('${i.id}')">3 · Marquer envoyé</button>` : ''}</div>
+      ${insta ? '' : '<p class="sous" style="margin:6px 0 0">Dans Outlook : cliquez dans le message, Ctrl+A puis Ctrl+V (la signature est comprise), joignez le PDF téléchargé, puis envoyez.</p>'}` : ''}
+  </div>`}`;
+}
+const item = id => etat.items.find(x => x.id === id);
+const minuteurs = {};
+function majContenu(el){
+  const i = item(el.dataset.item); if(!i) return;
+  const k = el.dataset.champ, c = i.contenu;
+  if(k.startsWith('page:')){ const n = k.slice(5); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === n ? el.checked : (c.pages || []).includes(x)); }
+  else if(k.includes('.')){ const [a, b] = k.split('.'); c[a] = c[a] || ['', '']; c[a][+b] = el.value; }
+  else c[k] = el.value;
+  clearTimeout(minuteurs[i.id]);
+  minuteurs[i.id] = setTimeout(async () => {
+    const r = await sb.from('pros_lot_items').update({ contenu:i.contenu, maj_le:new Date().toISOString() }).eq('id', i.id);
+    if(r.error) toast('Non enregistré : ' + r.error.message, true);
+    else if(etat.apercus[i.id]) apercu(i.id);
+  }, 900);
+}
+async function statutItem(id, statut){
+  const i = item(id), r = await sb.from('pros_lot_items').update({ statut, maj_le:new Date().toISOString() }).eq('id', id);
+  if(r.error) return toast(r.error.message, true);
+  i.statut = statut; await majStatutLot(i.lot_id); dessiner();
+}
+const retirer = id => statutItem(id, 'retire');
+const remettre = id => statutItem(id, 'a_relire');
+async function remplacer(id){
+  const i = item(id), lot = etat.lots.find(l => l.id === i.lot_id), p = prospect(i.prospect_id);
+  const autres = etat.items.filter(x => x.lot_id === lot.id && x.statut !== 'retire' && x.id !== id).map(x => prospect(x.prospect_id)).filter(Boolean);
+  const o = { cible:lot.cible, canal:i.contenu.canal, zone:lot.zone || '', quand:lot.quand, source:lot.source || '', video:lot.video_choix, pdf:lot.pdf_choix };
+  const n = choisir(o, 1, [...autres, p])[0];
+  if(!n) return toast('Aucun autre prospect disponible pour ce lot.', true);
+  if(!(await confirmer(`Remplacer « ${p.nom} » par « ${n.nom} » (${n.commune || ''}) ?`, 'Remplacer'))) return;
+  await statutItem(id, 'retire');
+  const r = await sb.from('pros_lot_items').insert({ lot_id:lot.id, prospect_id:n.id, ordre:i.ordre, contenu:contenuInitial(n, o) });
+  if(r.error) return toast(r.error.message, true);
+  await recharger();
+}
+async function abandonner(){
+  if(!(await confirmer('Abandonner ce lot ? Les pages Proposition déjà créées restent en ligne.', 'Abandonner'))) return;
+  const r = await sb.from('pros_lots').update({ statut:'abandonne' }).eq('id', etat.lot);
+  if(r.error) return toast(r.error.message, true);
+  etat.lot = null; await recharger();
+}
+async function majStatutLot(lotId){
+  const l = etat.lots.find(x => x.id === lotId), it = etat.items.filter(x => x.lot_id === lotId && x.statut !== 'retire');
+  const s = it.length && it.every(x => x.statut === 'envoye') ? 'envoye' : it.length && it.every(x => x.statut === 'valide' || x.statut === 'envoye') ? 'brouillons_prets' : 'a_relire';
+  if(l && l.statut !== s && l.statut !== 'abandonne'){ l.statut = s; await sb.from('pros_lots').update({ statut:s }).eq('id', lotId); }
+}
+
+/* ------------------------------------------------------------ PDF du dossier ------------------------------------------------------------ */
+let ressources = null;
+async function chargerModele(){
+  if(ressources) return ressources;
+  await chargerLib('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'PDFLib');
+  await chargerLib('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js', 'fontkit');
+  const lire = async n => { const r = await sb.storage.from('prospection').download('modele/' + n); if(r.error) throw new Error('modèle du dossier absent (' + n + ') : rechargez le paquet d’import'); return r.data.arrayBuffer(); };
+  const [modele, titre, barlow, texte, gras] = await Promise.all(['modele-dossier.pdf', 'Antonio-Bold.ttf', 'BarlowSemiCondensed-SemiBold.ttf', 'SourceCodePro-Medium.ttf', 'SourceCodePro-MediumBold.ttf'].map(lire));
+  ressources = { modele, titre, barlow, texte, gras };
+  return ressources;
+}
+const logos = {};
+function choisirLogo(id, f){ if(!f) return; const r = new FileReader(); r.onload = () => { logos[id] = { octets:new Uint8Array(r.result), png:f.type === 'image/png' }; if(etat.apercus[id]) apercu(id); toast('Logo ajouté au dossier'); }; r.readAsArrayBuffer(f); }
+const nomPdf = p => { const d = aujourdhui().replace(/-/g, '').slice(2); return d + '_' + p.nom.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf'; };
+async function fabriquerPdf(i){
+  const p = prospect(i.prospect_id), c = i.contenu, R = await chargerModele(), { PDFDocument, rgb } = PDFLib;
+  const src = await PDFDocument.load(R.modele), doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
+  const [titre, barlow, texte, gras] = await Promise.all([R.titre, R.barlow, R.texte, R.gras].map(b => doc.embedFont(b, { subset:true })));
+  const noir = rgb(3 / 255, 4 / 255, 5 / 255), H = 540;
+  const rang = { couverture:0, trajectoire:1, reseau:2, rapproche:3, deroule:4, vivante:5, realisations:6, maintenant:7 };
+  const cles = PAGES_PDF.map(x => x[0]).filter(k => (c.pages || []).includes(k));
+  if(!cles.length) throw new Error('aucune page cochée');
+  const pages = await doc.copyPages(src, cles.map(k => rang[k])); pages.forEach(pg => doc.addPage(pg));
+  const propre = (s, police) => { const jeu = police.getCharacterSet(); return [...String(s || '').replace(/\s+/g, ' ').replace(/[‘]/g, '’')].filter(ch => jeu.includes(ch.codePointAt(0))).join(''); };
+  const ecrire = (pg, s, x, y, police, taille, o = {}) => { const t = propre(s, police); if(!t) return; let sz = taille; if(o.max) while(sz > 6 && police.widthOfTextAtSize(t, sz) > o.max) sz -= 0.5;
+    const l = police.widthOfTextAtSize(t, sz); pg.drawText(t, { x: o.centre ? x - l / 2 : o.droite ? x - l : x, y:H - y, size:sz, font:police, color:noir }); };
+  const couper = (s, police, taille, largeur) => { const out = []; let l = ''; for(const m of propre(s, police).split(' ')){ const e = l ? l + ' ' + m : m; if(police.widthOfTextAtSize(e, taille) <= largeur) l = e; else { if(l) out.push(l); l = m; } } if(l) out.push(l); return out; };
+  for(let n = 0; n < cles.length; n++){
+    const pg = pages[n], k = cles[n];
+    if(n > 0 && k !== 'maintenant') ecrire(pg, String(n + 1), 480, 519.6, barlow, 12.5, { centre:true });
+    if(k === 'couverture'){
+      ecrire(pg, (c.contact || p.nom).toLocaleUpperCase('fr'), 321, 369, titre, 57, { centre:true, max:470 });
+      ecrire(pg, [c.fonction, c.contact ? p.nom : p.commune].filter(Boolean).join(' • ').toLocaleUpperCase('fr'), 321, 394.4, barlow, 21, { centre:true, max:470 });
+      ecrire(pg, new Date().toLocaleDateString('fr-FR'), 321, 417.2, texte, 11.5, { centre:true });
+      if(logos[i.id]){ const img = logos[i.id].png ? await doc.embedPng(logos[i.id].octets) : await doc.embedJpg(logos[i.id].octets); const e = Math.min(132 / img.width, 46 / img.height); pg.drawImage(img, { x:693, y:H - 197 - img.height * e / 2, width:img.width * e, height:img.height * e }); }
+      const num = x => cles.indexOf(x) + 1;
+      const entrees = [['trajectoire', 'LA TRAJECTOIRE DU PINCEAU'], ['rapproche', 'CE QUI NOUS RAPPROCHE'], ['deroule', 'LE DÉROULÉ D’UN CHANTIER'], ['vivante', 'L’ENSEIGNE VIVANTE'], ['realisations', 'QUELQUES RÉALISATIONS'], ['maintenant', 'ET MAINTENANT ?']].filter(e => cles.includes(e[0]));
+      [346.5, 375.9, 405.3, 434.7, 464.1, 493.4].slice(0, entrees.length).forEach((y, j) => {
+        const [x, lib] = entrees[j];
+        ecrire(pg, lib, 615.1, y, gras, 8.5);
+        ecrire(pg, x === 'trajectoire' && cles.includes('reseau') ? num(x) + '→' + num('reseau') : String(num(x)), 830, y, texte, 8.5, { droite:true });
+      });
+    }
+    if(k === 'rapproche'){
+      const colonnes = [['valeurs', 77], ['lieu', 361.5], ['actu', 643]];
+      let taille = 10.6;
+      const haut = t => Math.max(...colonnes.map(([a]) => (couper(c[a]?.[0], gras, t, 262).length + (c[a]?.[1] ? couper('→ ' + c[a][1], texte, t, 262).length : 0)) * t * 1.23 + 7));
+      while(taille > 7.5 && 299 + haut(taille) > 472) taille -= 0.3;
+      for(const [a, x] of colonnes){
+        let y = 299.2; const pas = taille * 1.23;
+        for(const l of couper(c[a]?.[0], gras, taille, 262)){ ecrire(pg, l, x, y, gras, taille); y += pas; }
+        y += 7;
+        if(c[a]?.[1]) for(const l of couper('→ ' + c[a][1], texte, taille, 262)){ ecrire(pg, l, x, y, texte, taille); y += pas; }
+      }
+    }
+  }
+  return doc.save();
+}
+async function apercu(id){
+  try{
+    const octets = await fabriquerPdf(item(id));
+    if(etat.apercus[id]) URL.revokeObjectURL(etat.apercus[id]);
+    etat.apercus[id] = URL.createObjectURL(new Blob([octets], { type:'application/pdf' }));
+    const z = $('ap-' + id); if(z) z.innerHTML = `<iframe class="apercu" src="${etat.apercus[id]}"></iframe>`;
+  }catch(e){ toast('Aperçu impossible : ' + e.message, true); }
+}
+async function telecharger(id){
+  try{
+    const i = item(id), url = URL.createObjectURL(new Blob([await fabriquerPdf(i)], { type:'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = nomPdf(prospect(i.prospect_id)); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }catch(e){ toast('PDF impossible : ' + e.message, true); }
+}
+
+/* ------------------------------------------------------------ page Proposition ------------------------------------------------------------ */
+const slugifier = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' et ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+const genererCode = () => { const n = crypto.getRandomValues(new Uint32Array(2)); return MOTS[n[0] % MOTS.length] + '-' + String(1000 + (n[1] % 9000)); };
+async function slugLibre(base, sauf){
+  const d = verifier(await sb.from('propositions').select('id,slug').like('slug', base + '%'));
+  const pris = new Set(d.filter(r => r.id !== sauf).map(r => r.slug));
+  if(!pris.has(base)) return base;
+  for(let n = 2; ; n++) if(!pris.has(base + '-' + n)) return base + '-' + n;
+}
+function sourceVideo(choix){
+  if(choix === 'aucune') return null;
+  const regle = etat.reglages['video_' + (choix === 'generique' ? 'generique' : 'fiers')]?.page;
+  const page = regle ? etat.pages.find(p => p.id === regle) : (choix === 'fiers' ? etat.pages.find(p => p.video_url || p.video_path) : null);
+  if(!page) throw new Error('vidéo « ' + (choix === 'generique' ? 'Générique' : 'Fiers de lettres') + ' » non réglée : choisissez-la dans Réglages (ou mettez « Aucune »)');
+  return page;
+}
+async function creerOuMajPage(i){
+  const p = prospect(i.prospect_id), c = i.contenu, source = sourceVideo(c.video);
+  const octets = c.pages?.length && p.groupe_cible !== 'cible2' ? await fabriquerPdf(i) : null;
+  const ligne = { entreprise:p.nom, interlocuteur:c.contact || null, adresse:p.adresse || null, ville:p.commune || null, version:'1', date_dossier:aujourdhui(), video_url:source?.video_url || null };
+  let id = i.proposition_id, slug;
+  if(id){ const d = verifier(await sb.from('propositions').update(ligne).eq('id', id).select('slug')); if(!d.length) id = null; else slug = d[0].slug; }
+  if(!id){
+    slug = await slugLibre(slugifier([p.nom, p.commune].filter(Boolean).join(' ')) || 'proposition');
+    id = verifier(await sb.from('propositions').insert({ ...ligne, slug, establishment_id:etat.est }).select('id').single()).id;
+    i.proposition_id = id;
+    verifier(await sb.from('pros_lot_items').update({ proposition_id:id }).eq('id', i.id));
+  }
+  const actuelle = verifier(await sb.from('propositions').select('pdf_path,video_path').eq('id', id).single()), maj = {}, aSupprimer = [];
+  if(octets){
+    const chemin = `${id}/proposition-${Date.now()}.pdf`, nom = nomPdf(p);
+    const up = await sb.storage.from('propositions').upload(chemin, new Blob([octets], { type:'application/pdf' }), { contentType:'application/pdf', upsert:false });
+    if(up.error) throw new Error('envoi du PDF : ' + up.error.message);
+    maj.pdf_path = chemin; maj.pdf_nom = nom; maj.pdf_taille = octets.length; i.pdf_nom = nom;
+    if(actuelle.pdf_path) aSupprimer.push(actuelle.pdf_path);
+  }
+  if(source?.video_path && !actuelle.video_path){
+    const ext = source.video_path.split('.').pop(), dest = `${id}/video-${Date.now()}.${ext}`;
+    const cp = await sb.storage.from('propositions').copy(source.video_path, dest);
+    if(cp.error) throw new Error('copie de la vidéo : ' + cp.error.message);
+    maj.video_path = dest; maj.video_url = null;
+  }
+  if(Object.keys(maj).length) verifier(await sb.from('propositions').update(maj).eq('id', id));
+  if(aSupprimer.length) await sb.storage.from('propositions').remove(aSupprimer);
+  if(c.video === 'fiers') await sb.from('propositions').update({ fierte:'fier' }).eq('id', id);   // « … et fiers de l'être » (colonne facultative)
+  let code = i.lien && i.lien.split('#c=')[1];
+  if(!code){ code = genererCode(); verifier(await sb.rpc('prop_admin_definir_mdp', { p_id:id, p_mdp:code })); }
+  return `${PAGES_PUBLIQUES}/p/${slug}#c=${code}`;
+}
+async function valider(id, bouton){
+  const i = item(id), c = i.contenu, p = prospect(i.prospect_id);
+  if(c.canal === 'mail' && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(c.email || '')) return toast('Indiquez une adresse e-mail valide avant de valider.', true);
+  if(c.canal === 'instagram' && !c.instagram) return toast('Indiquez le compte Instagram avant de valider.', true);
+  if(p.groupe_cible !== 'cible2' && c.pages?.includes('rapproche') && ['valeurs', 'lieu', 'actu'].some(k => !c[k]?.[0])) return toast('Les trois textes sont nécessaires pour la page « Ce qui nous rapproche ».', true);
+  const libelle = bouton.textContent; bouton.disabled = true; bouton.textContent = p.groupe_cible === 'cible2' ? 'Validation…' : 'Création de la page…';
+  try{
+    clearTimeout(minuteurs[id]);
+    let lien = i.lien;
+    if(p.groupe_cible !== 'cible2') lien = await creerOuMajPage(i);
+    verifier(await sb.from('pros_lot_items').update({ contenu:c, statut:'valide', lien:lien || null, pdf_nom:i.pdf_nom || null, proposition_id:i.proposition_id || null, maj_le:new Date().toISOString() }).eq('id', id));
+    const champs = {}; if(c.email && c.email !== p.email) champs.email = c.email; if(c.contact && c.contact !== p.interlocuteur) champs.interlocuteur = c.contact; if(i.proposition_id) champs.proposition_id = i.proposition_id;
+    if(Object.keys(champs).length){ verifier(await sb.from('pros_prospects').update(champs).eq('id', p.id)); Object.assign(p, champs); }
+    i.statut = 'valide'; i.lien = lien; await majStatutLot(i.lot_id);
+    const pg = await sb.from('propositions').select('id,entreprise,slug,video_url,video_path,created_at,pdf_path').eq('establishment_id', etat.est).order('created_at', { ascending:false });
+    if(!pg.error) etat.pages = pg.data;
+    dessiner(); toast(p.groupe_cible === 'cible2' ? 'Validé' : 'Page créée : le mail est prêt');
+  }catch(e){ bouton.disabled = false; bouton.textContent = libelle; toast('Validation impossible : ' + e.message, true); }
+}
+
+/* ------------------------------------------------------------ mails et messages (modèles de l'outil gesret-mail) ------------------------------------------------------------ */
+const CONFIG = { FORM_URL:'https://estimation.etsgesret.fr/', INSTA:'https://www.instagram.com/etsgesret/', FROM:'peinture@etsgesret.fr',
+  IMG_ESTIM:'https://gesret-mail.netlify.app/bouton_obtenir_estimation_fond_blanc.png', IMG_DOSSIER:'https://gesret-mail.netlify.app/bouton_ouvrir_dossier_fond_blanc.png', SIG_LOGO:'https://gesret-mail.netlify.app/signature_logo.png',
+  SIG_MAIL:'peinture@tristangesret.fr', SIG_P_NOM:'Stéphane Trignau', SIG_P_ROLE:'Responsable Développement Métier', SIG_P_TEL:'+33 6 74 86 46 60', SIG_P_TELHREF:'tel:+33674864660', SIG_SITE:'https://www.tristangesret.fr',
+  AIDE_DEFAUT:'https://les-aides.fr/fiche/apZqCHxGxfTeBGZeTUzZ4_Vm/region-bretagne/pass-commerce-et-artisanat.html' };
+const AIDES = { 'CA Golfe du Morbihan - Vannes Agglomération':'https://www.golfedumorbihan-vannesagglomeration.bzh/entreprendre/financement/pass-commerce-artisanat/', 'CC Centre Morbihan Communauté':'https://www.centremorbihancommunaute.bzh/entreprendre/aides-aux-entreprises/pass-commerce-et-artisanat/', 'CA Dinan Agglomération':'https://les-aides.fr/aide/ZYaP3w/dinan-agglomeration/pass-commerce-et-artisanat.html', 'CC Baud Communauté':'https://les-aides.fr/aide/cnIf/baud-communaute/pass-commerce-et-artisanat.html', 'Rennes Métropole':'https://les-aides.fr/aide/doU_3w/rennes-metropole/le-pass-commerce-et-artisanat.html' };
+const P_STYLE = 'font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1d1d1d;margin:0 0 14px';
+const para = t => `<p style="${P_STYLE}">${t}</p>`;
+const bouton = (img, url, alt) => `<p style="margin:18px 0 18px"><a href="${esc(url)}" target="_blank"><img src="${img}" alt="${esc(alt)}" width="512" style="display:block;width:512px;max-width:100%;height:auto;border:0"></a></p>`;
+function signature(premium){
+  const F = 'font-family:Arial,Helvetica,sans-serif;color:#1d1d1d', site = CONFIG.SIG_SITE.replace(/^https?:\/\//, '');
+  return `<table cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;border-collapse:collapse"><tr>
+<td style="padding:0 18px 0 0;vertical-align:middle"><img src="${CONFIG.SIG_LOGO}" alt="Ets Gesret" width="80" height="80" style="display:block;width:80px;height:80px;border:0"></td>
+<td style="padding:0 18px;border-left:1px solid #bbbbbb;vertical-align:middle;${F}"><b style="font-size:15px">${premium ? CONFIG.SIG_P_NOM : 'Tristan Gesret'}</b><br><span style="font-size:13px">${premium ? CONFIG.SIG_P_ROLE : 'Peintre en lettres'}</span><br><span style="font-size:13px">Enseignes, vitrines, véhicules en peinture ou à la feuille d'or</span></td>
+<td style="padding:0 0 0 18px;border-left:1px solid #bbbbbb;vertical-align:middle;${F};font-size:13px;line-height:1.8">${premium ? `<a href="${CONFIG.SIG_P_TELHREF}" style="color:#1d4ed8">${CONFIG.SIG_P_TEL}</a>` : `<a href="mailto:${CONFIG.SIG_MAIL}" style="color:#1d4ed8">${CONFIG.SIG_MAIL}</a>`}<br><a href="${CONFIG.SIG_SITE}" style="color:#1d4ed8">${site}</a><br><a href="${CONFIG.INSTA}" style="color:#1d4ed8">Instagram</a></td>
+</tr></table>`;
+}
+const stop = () => `<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#888;margin:22px 0 0">Vous ne souhaitez plus recevoir nos messages ? Répondez simplement « STOP » à ce mail (ou <a href="mailto:${CONFIG.FROM}?subject=STOP" style="color:#888">cliquez ici</a>) : nous ne vous écrirons plus.</p>`;
+function deNom(n){ if(/^le\s/i.test(n)) return 'du ' + n.slice(3); if(/^les\s/i.test(n)) return 'des ' + n.slice(4); if(/^(hôtel|hotel|auberge|hostellerie|atelier|institut|espace|abbaye|école|ecole|épicerie|estaminet)\b/i.test(n)) return 'de l’' + n; if(/^[aeiouyhàâäéèêëîïôöûüœ]/i.test(n)) return 'd’' + n; return 'de ' + n; }
+function voeux(nom){ const d = new Date(), m = d.getMonth(), j = d.getDate(), eq = nom ? `à toute l’équipe ${deNom(nom)}` : 'à toute votre équipe'; if(m === 11) return `Et si nous n’échangeons pas d’ici là, belle fin d’année à vous et ${eq}.`; if(m === 0 && j <= 25) return `Belle année ${d.getFullYear()} à vous et ${eq}.`; return ''; }
+function cible2(i, html){
+  const p = prospect(i.prospect_id), c = i.contenu, E = html ? esc : x => x, e = p.nom, commune = p.commune || '';
+  const ev = /cr[ée]a|ouvert|immatri/i.test(p.evenement || '') ? 'votre création ' : /repr/i.test(p.evenement || '') ? 'votre reprise ' : '';
+  const de = /^[aeiouyhàâéèêëîïôûü]/i.test(e) ? 'd\'' : 'de ', deE = /^le\s/i.test(e) ? 'du ' + E(e.slice(3)) : /^les\s/i.test(e) ? 'des ' + E(e.slice(4)) : de + E(e);
+  const bzh = ['22', '29', '35', '56'].includes(String(p.dept || '').padStart(2, '0')), aide = AIDES[p.interco] || CONFIG.AIDE_DEFAUT;
+  const P = [`Bonjour${c.prenom ? ' ' + E(c.prenom) : ''},`,
+    'Je suis Tristan Gesret, peintre en lettres en Bretagne. Je réalise tous types de lettrages, à main levée, en peinture ou à la feuille d’or, pour des enseignes, vitrines, véhicules…'];
+  if(ev){ P.push(`J'ai vu ${ev}${deE}${commune ? ' à ' + E(commune) : ''} : félicitations !`); P.push('Une nouvelle aventure, c\'est souvent le bon moment pour donner un nouveau visage à sa devanture.'); }
+  if(c.phrase) P.push(E(c.phrase));
+  P.push('La lettre peinte permet de se démarquer, s’intègre parfaitement à son environnement et, en secteur protégé, est préconisée par les Architectes des Bâtiments de France avec qui je suis en contact permanent.',
+    'Avec mon équipe, nous réalisons également des chartes graphiques complètes, de la réalisation de votre logo à la mise en page de vos menus, cartes de visite, flyers.',
+    'Bref, nous donnons aux commerces une identité forte que l’on remarque et que l’on retient.',
+    html ? 'Pour avoir une première idée du budget, il vous suffit de trois minutes :' : `Pour avoir une première idée du budget, il vous suffit de trois minutes : ${CONFIG.FORM_URL}`);
+  if(html) P.push('%%BTN%%');
+  if(bzh) P.push(html ? `Votre enseigne peut être financée en partie par le <a href="${esc(aide)}">Pass Commerce et Artisanat de la Région Bretagne</a>. Le dossier doit être déposé avant de commander les travaux.` : `Votre enseigne peut être financée en partie par le Pass Commerce et Artisanat de la Région Bretagne (${aide}). Le dossier doit être déposé avant de commander les travaux.`);
+  if(p.chr) P.push(`Enfin, je travaille en partenariat avec ${html ? '<a href="https://www.ouestboissons.fr/">Ouest Boissons</a>' : 'Ouest Boissons (www.ouestboissons.fr)'}, qui accompagne ses clients sur ce type de besoin.`);
+  P.push('Au plaisir d\'en discuter plus en détails avec vous,');
+  if(!html) return P.join('\n\n') + '\nTristan Gesret';
+  return P.map(x => x === '%%BTN%%' ? bouton(CONFIG.IMG_ESTIM, CONFIG.FORM_URL, 'Obtenir une estimation') : para(x)).join('') + signature(false) + stop();
+}
+function mail(i){
+  const p = prospect(i.prospect_id), c = i.contenu;
+  if(p.groupe_cible === 'cible2') return { objet:`Et si votre enseigne ${p.nom} était peinte à la main ?`, html:cible2(i, true) };
+  const lien = i.lien || '';
+  const html = para(`Bonjour${c.prenom ? ' ' + esc(c.prenom) : ''},`) + (c.phrase ? para(esc(c.phrase)) : '')
+    + para('L\'atelier de Tristan Gesret, peintre en lettres, dessine chaque lettre pour un seul lieu, puis la peint ou la dore à la main : un détail discret, qui signe un lieu et reste en mémoire.')
+    + para(`Pour ${esc(p.nom)}, une courte vidéo et quelques pages montrent ce que la lettre peinte pourrait apporter chez vous :`)
+    + bouton(CONFIG.IMG_DOSSIER, lien, 'Voir ce que nous imaginons pour vous')
+    + para(`Ou ouvrez ce lien : <a href="${esc(lien)}">${esc(lien.replace(/#.*$/, ''))}</a>`)
+    + para('En trois minutes : une première intention, quelques réalisations de l\'atelier, et le déroulé d\'un chantier, de l\'esquisse au dernier coup de pinceau.')
+    + para('Si ce projet vous inspire, appelons-nous : quelques minutes suffisent pour en poser les bases.')
+    + (voeux(p.nom) ? para(esc(voeux(p.nom))) : '') + para('À bientôt,') + signature(true) + stop();
+  return { objet:c.objet || `${p.nom} et la lettre peinte, une idée rien que pour vous`, html };
+}
+function messageInsta(i){
+  const p = prospect(i.prospect_id), c = i.contenu;
+  if(p.groupe_cible === 'cible2') return cible2(i, false);
+  return (c.phrase ? `Bonjour${c.prenom ? ' ' + c.prenom : ''},\n\n${c.phrase}` : `Bonjour${c.prenom ? ' ' + c.prenom : ''}, je suis Tristan Gesret, peintre en lettres.`)
+    + `\n\nPour ${p.nom}, une courte vidéo et quelques pages montrent ce que la lettre peinte pourrait apporter chez vous.\n\n${i.lien || ''}`
+    + '\n\nSi ce projet vous inspire, appelons-nous : quelques minutes suffisent pour en poser les bases.\n' + (voeux(p.nom) ? voeux(p.nom) + '\n' : '') + 'Si ce n\'est pas le moment, dites-le-moi simplement : je ne vous relancerai pas.\nTristan';
+}
+async function copierMail(id){
+  const m = mail(item(id)), texte = new DOMParser().parseFromString(m.html.replace(/<\/p>/g, '</p>\n\n'), 'text/html').body.textContent;
+  try{ await navigator.clipboard.write([new ClipboardItem({ 'text/html':new Blob([m.html], { type:'text/html' }), 'text/plain':new Blob([texte], { type:'text/plain' }) })]); toast('Mail copié. Étape 2 : Ouvrir dans Outlook.'); }
+  catch(e){ toast('Copie impossible dans ce navigateur : ' + e.message, true); }
+}
+function ouvrirOutlook(id){ const i = item(id); window.open(`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(i.contenu.email)}&subject=${encodeURIComponent(mail(i).objet)}`, 'gesret_outlook'); }
+async function copierMessage(id){
+  const t = messageInsta(item(id));
+  try{ await navigator.clipboard.writeText(t); toast('Message copié (' + t.length + ' caractères' + (t.length > 1000 ? ' : trop long pour Instagram, limite 1000' : '') + ').', t.length > 1000); }
+  catch(e){ toast('Copie impossible dans ce navigateur', true); }
+}
+function ouvrirProfil(id){
+  let s = String(item(id).contenu.instagram || '').trim().split(/\s/)[0];
+  if(!/^https?:\/\//i.test(s)) s = 'https://www.instagram.com/' + s.replace(/^@/, '').replace(/^(www\.)?(instagram\.com\/)?/i, '').replace(/\/.*$/, '') + '/';
+  window.open(s, 'gesret_insta');
+}
+async function marquerEnvoye(id){
+  const i = item(id), p = prospect(i.prospect_id);
+  if(!(await confirmer(`Confirmer que le ${i.contenu.canal === 'instagram' ? 'message' : 'mail'} à « ${p.nom} » est bien parti ?`, 'Oui, envoyé'))) return;
+  try{
+    const maintenant = new Date().toISOString(), champs = { statut:'Contacté', nb_mails:(p.nb_mails || 0) + 1, dernier_mail:aujourdhui(), maj_le:maintenant };
+    verifier(await sb.from('pros_lot_items').update({ statut:'envoye', envoye_le:maintenant }).eq('id', id));
+    verifier(await sb.from('pros_prospects').update(champs).eq('id', p.id));
+    verifier(await sb.from('pros_envois').insert({ prospect_id:p.id, item_id:id, canal:i.contenu.canal }));
+    if(i.proposition_id) await sb.from('propositions').update({ date_dossier:aujourdhui() }).eq('id', i.proposition_id);
+    i.statut = 'envoye'; i.envoye_le = maintenant; Object.assign(p, champs); await majStatutLot(i.lot_id); dessiner(); toast('Noté comme envoyé');
+  }catch(e){ toast('Non enregistré : ' + e.message, true); }
+}
+demarrer();
+</script>
+</body>
+</html>
