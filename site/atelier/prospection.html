@@ -91,7 +91,7 @@ const CIBLES = { premium:'Premium', prescripteur:'Prescripteurs', cible2:'Cible 
 const PAGES_PDF = [['couverture','Couverture'],['trajectoire','La trajectoire du pinceau'],['reseau','Le réseau national'],['rapproche','Ce qui nous rapproche (3 textes)'],['deroule','Le déroulé d’un chantier'],['vivante','L’enseigne vivante'],['realisations','Quelques réalisations'],['maintenant','Et maintenant ?']];
 const STATUTS_ITEM = { a_relire:'À relire', a_corriger:'À corriger', valide:'Validé, prêt à envoyer', retire:'Retiré', envoye:'Envoyé' };
 const STATUTS_LOT = { a_relire:'À relire', brouillons_prets:'Prêt à envoyer', envoye:'Envoyé', abandonne:'Abandonné' };
-const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
+const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -131,6 +131,7 @@ async function recharger(){
     etat.reglages = Object.fromEntries(reglages.map(r => [r.cle, r.valeur]));
     const pg = await sb.from('propositions').select('id,entreprise,slug,video_url,video_path,created_at,pdf_path').eq('establishment_id', etat.est).order('created_at', { ascending:false });
     etat.pages = pg.error ? [] : pg.data;
+    await statutOutlook();
     dessiner();
   }catch(e){ $('main').innerHTML = '<h1>Prospection</h1><p class="alerte ko">Chargement impossible : ' + esc(e.message) + '</p>'; }
 }
@@ -244,6 +245,7 @@ function dessinerAccueil(){
   $('main').innerHTML = `
   <h1>Prospection</h1>
   <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
+  ${blocOutlook()}
   ${vide ? `<div class="bloc"><h2>Importer le vivier (une seule fois)</h2><p class="sous">Choisissez le fichier <b>prospection-import.zip</b> : il contient les prospects, les textes déjà écrits et le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="alerte" style="min-height:20px"></p></div>` : `
   <div class="bloc"><h2>État par cible</h2><div class="g4">
     ${Object.keys(CIBLES).map(k => { const n = compteurs(k); return `<div class="etat"><b>${CIBLES[k]}</b>${n.a} à contacter · ${n.c} contacté(s) · ${n.r} réponse(s)<br>dont ${n.mail} avec e-mail${n.insta ? ', ' + n.insta + ' par Instagram seulement' : ''}</div>`; }).join('')}
@@ -328,6 +330,8 @@ function dessinerLot(){
   <div class="barre" style="margin:0 0 10px"><button class="btn" onclick="retour()">← Retour</button><button class="btn danger" onclick="abandonner()">Abandonner le lot</button></div>
   <h1>${esc(CIBLES[lot.cible] || lot.cible)} · ${actifs.length} prospect(s)</h1>
   <p class="sous">Prévu le ${dateFr(lot.quand)} · ${actifs.filter(i => i.statut === 'valide' || i.statut === 'envoye').length} validé(s), ${actifs.filter(i => i.statut === 'envoye').length} envoyé(s). Tout est modifiable ; « Valider » crée la page Proposition avec son PDF.</p>
+  ${blocOutlook()}
+  ${etat.outlook.connecte && actifs.some(i => i.statut === 'valide' && i.contenu?.canal === 'mail' && !i.brouillon_le) ? '<p><button class="btn noir" onclick="tousLesBrouillons()">Créer les brouillons des fiches validées</button></p>' : ''}
   ${items.map(carte).join('')}`;
 }
 function carte(i){
@@ -361,9 +365,11 @@ function carte(i){
     </div>
     ${pret ? `<div class="barre">${insta
         ? `<button class="btn noir" onclick="copierMessage('${i.id}')">1 · Copier le message</button><button class="btn" onclick="ouvrirProfil('${i.id}')">2 · Ouvrir le profil</button>`
-        : `<button class="btn noir" onclick="copierMail('${i.id}')">1 · Copier le mail</button><button class="btn" onclick="ouvrirOutlook('${i.id}')">2 · Ouvrir dans Outlook</button>`}
-      ${i.statut !== 'envoye' ? `<button class="btn" onclick="marquerEnvoye('${i.id}')">3 · Marquer envoyé</button>` : ''}</div>
-      ${insta ? '' : '<p class="sous" style="margin:6px 0 0">Dans Outlook : cliquez dans le message, Ctrl+A puis Ctrl+V (la signature est comprise), joignez le PDF téléchargé, puis envoyez.</p>'}` : ''}
+        : etat.outlook.connecte
+          ? `<button class="btn noir" onclick="creerBrouillon('${i.id}')">${i.brouillon_le ? 'Refaire le brouillon' : 'Créer le brouillon dans Outlook'}</button>${i.brouillon_le ? '<a class="btn" href="https://outlook.office.com/mail/drafts" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Ouvrir les brouillons ↗</a>' : ''}`
+          : `<button class="btn noir" onclick="copierMail('${i.id}')">1 · Copier le mail</button><button class="btn" onclick="ouvrirOutlook('${i.id}')">2 · Ouvrir dans Outlook</button>`}
+      ${i.statut !== 'envoye' ? `<button class="btn" onclick="marquerEnvoye('${i.id}')">Marquer envoyé</button>` : ''}</div>
+      ${insta ? '' : etat.outlook.connecte ? `<p class="sous" style="margin:6px 0 0">${i.brouillon_le ? 'Brouillon prêt (PDF joint, signature comprise). Relisez-le dans Outlook, envoyez, puis « Marquer envoyé ».' : 'Le brouillon arrive dans la boîte de Tristan avec le PDF joint ; rien ne part tout seul.'}</p>` : '<p class="sous" style="margin:6px 0 0">Dans Outlook : cliquez dans le message, Ctrl+A puis Ctrl+V (la signature est comprise), joignez le PDF téléchargé, puis envoyez.</p>'}` : ''}
   </div>`}`;
 }
 const item = id => etat.items.find(x => x.id === id);
@@ -555,6 +561,42 @@ async function valider(id, bouton){
   }catch(e){ bouton.disabled = false; bouton.textContent = libelle; toast('Validation impossible : ' + e.message, true); }
 }
 
+/* ------------------------------------------------------------ brouillons dans l'Outlook de Tristan ------------------------------------------------------------ */
+async function outlook(corps){
+  const { data:{ session } } = await sb.auth.getSession();
+  const r = await fetch(SUPABASE_URL + '/functions/v1/outlook', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer ' + (session?.access_token || '') }, body:JSON.stringify(corps) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erreur || j.message || ('erreur ' + r.status));
+  return j;
+}
+async function statutOutlook(){   // tant que la fonction n'est pas installée, la page reste en mode « copier / ouvrir »
+  try{ const j = await outlook({ action:'statut' }); etat.outlook = { ...j, dispo:true }; }catch(e){ etat.outlook = { configure:false, connecte:false, dispo:false }; }
+}
+async function connecterOutlook(){
+  try{ const j = await outlook({ action:'connecter' }); location.href = j.url; }catch(e){ toast('Connexion Outlook impossible : ' + e.message, true); }
+}
+function blocOutlook(){
+  const o = etat.outlook;
+  if(!o.dispo || !o.configure) return '';
+  return o.connecte ? '<p class="alerte" style="background:#eaf3de;color:#3b6d11">Outlook de Tristan connecté : les brouillons se créent d’un clic. <a href="#" onclick="connecterOutlook();return false">Reconnecter</a></p>'
+    : '<p class="alerte">La boîte de Tristan n’est pas encore connectée. <button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button></p>';
+}
+async function creerBrouillon(id, silencieux){
+  const i = item(id), m = mail(i);
+  try{
+    await outlook({ action:'brouillon', item_id:id, to:i.contenu.email, subject:m.objet, html:`<div>${m.html}</div>` });
+    i.brouillon_le = new Date().toISOString(); if(!silencieux){ dessiner(); toast('Brouillon prêt dans Outlook'); }
+    return true;
+  }catch(e){ toast('Brouillon non créé (' + prospect(i.prospect_id).nom + ') : ' + e.message, true); return false; }
+}
+async function tousLesBrouillons(){
+  const l = etat.items.filter(i => i.lot_id === etat.lot && i.statut === 'valide' && i.contenu.canal === 'mail' && !i.brouillon_le);
+  if(!l.length) return toast('Tous les brouillons des fiches validées sont déjà créés.');
+  if(!(await confirmer(`Créer ${l.length} brouillon(s) dans l’Outlook de Tristan ? Rien ne sera envoyé.`, 'Créer'))) return;
+  let ok = 0; for(const i of l){ toast(`Brouillon ${ok + 1} / ${l.length}…`); if(await creerBrouillon(i.id, true)) ok++; else break; }
+  dessiner(); toast(`${ok} brouillon(s) prêt(s) dans Outlook.`);
+}
+
 /* ------------------------------------------------------------ mails et messages (modèles de l'outil gesret-mail) ------------------------------------------------------------ */
 const CONFIG = { FORM_URL:'https://estimation.etsgesret.fr/', INSTA:'https://www.instagram.com/etsgesret/', FROM:'peinture@etsgesret.fr',
   IMG_ESTIM:'https://gesret-mail.netlify.app/bouton_obtenir_estimation_fond_blanc.png', IMG_DOSSIER:'https://gesret-mail.netlify.app/bouton_ouvrir_dossier_fond_blanc.png', SIG_LOGO:'https://gesret-mail.netlify.app/signature_logo.png',
@@ -644,7 +686,12 @@ async function marquerEnvoye(id){
     i.statut = 'envoye'; i.envoye_le = maintenant; Object.assign(p, champs); await majStatutLot(i.lot_id); dessiner(); toast('Noté comme envoyé');
   }catch(e){ toast('Non enregistré : ' + e.message, true); }
 }
-demarrer();
+const retourOutlook = new URLSearchParams(location.search).get('outlook');
+demarrer().then(() => {
+  if(!retourOutlook) return;
+  toast(retourOutlook === 'ok' ? 'Outlook de Tristan connecté' : 'Connexion Outlook : ' + retourOutlook, retourOutlook !== 'ok');
+  history.replaceState(null, '', location.pathname);
+});
 </script>
 </body>
 </html>
