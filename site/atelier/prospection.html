@@ -330,13 +330,13 @@ const COURT = { premium:'Premium', prescripteur:'Prescripteur', cible2:'Cible 2'
 const region = p => String(p.zone || '').replace(/^Bretagne · /, 'Bzh · ').replace(/^France · /, '') || '';
 const contacte = p => p.nb_mails > 0 || /contacté/i.test(p.statut || '');
 const ROLE = /^(direction|dirigeant|proprietaire|equipe|gerant|cogerant|responsable|fondat|cofondat|chef|associe|service|marketing|communication|president|directeur|directrice|commercial)/;
+const FONCTION = /gerant|president|directeur|directrice|direction|membre|administrateur|associe|fondat|chef|responsable|proprietaire|commissaire|liquidateur|secretaire|tresorier|dirigeant|manager|pdg/;
 const ECARTES = /commissaireauxcomptes|liquidateur/;   // jamais des interlocuteurs commerciaux
 function segments(texte){
   return String(texte || '').split(';').map(x => {
     const par = (x.match(/\([^()]*\)/g) || []).map(t => t.slice(1, -1).trim());
     const nom = x.replace(/\([^()]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-    let role = par.length ? par[par.length - 1] : '';
-    if(norm(role) === 'autre') role = '';
+    const role = (par.filter(t => FONCTION.test(norm(t))).pop() || '').replace(/\b(De|Du|Des|Et)\b/g, m => m.toLowerCase()).replace(/\bSas\b/g, 'SAS');
     return { nom, role };
   }).filter(x => x.nom && !ECARTES.test(norm(x.role)));
 }
@@ -365,10 +365,14 @@ const exclu0 = p => p.stop || /hors cible|refus/i.test(p.statut || '');
 const coches = new Set();
 const choix = { video:'fiers', canal:'mail' };
 const court = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + '/' + String(d).slice(2, 4) : '';
+const activiteDe = p => {
+  const morceaux = String(p.activite || '').replace(/\s*\(\d\d\.\d\d[A-Z]\)\s*$/, '').split(' · ').map(x => x.trim()).filter(Boolean);
+  return morceaux.filter(x => !/^\d\d\.\d\d[A-Z]$/.test(x)).pop() || morceaux.pop() || '';
+};
 // colonnes : clé de tri, titre, largeur, valeur, classe (couleur), contenu affiché
 const COLONNES = [
-  ['nom', 'Entreprise', '14%', p => p.nom, () => 'maj'],
-  ['commune', 'Commune', '8%', p => p.commune || '', () => 'maj'],
+  ['nom', 'Entreprise', '13.5%', p => p.nom, () => 'maj', p => `<span title="${esc([p.nom, p.commune].filter(Boolean).join(' · '))}">${esc(p.nom)}</span>`],
+  ['activite', 'Activité', '10.5%', activiteDe, p => activiteDe(p) ? '' : 'faible', p => `<span title="${esc(p.activite || '')}">${esc(activiteDe(p) || '—')}</span>`],
   ['zone', 'Région', '8%', p => region(p), p => region(p) ? 'maj' : 'faible'],
   ['cible', 'Cible', '6.5%', p => COURT[p.groupe_cible], () => '', p => `<span title="${esc(p.cible_lib || '')}">${COURT[p.groupe_cible]}${p.priorite && p.groupe_cible === 'cible2' ? ' · ' + esc(p.priorite) : ''}</span>`],
   ['dirigeant', 'Dirigeant', '8.5%', nomDirigeant, p => nomDirigeant(p) ? '' : 'faible', p => `<span title="${esc(p.dirigeant || '')}">${esc(nomDirigeant(p) || '—')}</span>`],
@@ -387,7 +391,7 @@ function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
 function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
 function listeBase(){
   const f = filtreBase, q = norm(f.q), col = COLONNES.find(c => c[0] === f.tri) || COLONNES[0];
-  return etat.prospects.filter(p => exclu0(p) === f.archive && (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
+  return etat.prospects.filter(p => exclu0(p) === f.archive && (!q || norm([p.nom, p.activite, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
     && (!f.cible || p.groupe_cible === f.cible)
     && (!f.region || (f.region === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === f.region))
     && (!f.statut || p.statut === f.statut)
@@ -401,7 +405,7 @@ function dessinerBase(){
   const sel = (k, opts) => `<select onchange="filtrerBase('${k}', this.value)">${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   $('main').innerHTML = `<div class="barre" style="margin:0"><button class="btn" onclick="fermerBase()">← Retour</button><h1 style="margin:0 6px">${f.archive ? 'Archive' : 'La base des prospects'}</h1><span class="sous" style="margin:0" id="baseNb"></span>
     <span style="margin-left:auto"></span><button class="btn noir" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn" onclick="voirArchive()" title="Hors cible, refus, STOP">${f.archive ? '← Revenir à la base' : '🗄 Archive (' + etat.prospects.filter(exclu0).length + ')'}</button><button class="btn" onclick="exporterBase()">Exporter en Excel</button></div>
-  <div class="filtres"><input type="text" placeholder="Chercher un nom, une ville, un dirigeant, un e-mail…" value="${esc(f.q)}" oninput="filtrerBase('q', this.value)">
+  <div class="filtres"><input type="text" placeholder="Chercher un nom, une activité, une ville, un dirigeant, un e-mail…" value="${esc(f.q)}" oninput="filtrerBase('q', this.value)">
     ${sel('cible', [['', 'Toutes les cibles'], ...Object.entries(CIBLES)])}${sel('region', [['', 'Toutes les régions'], ['Bretagne', 'Toute la Bretagne'], ...zones.map(z => [z, z])])}
     ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
     ${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('liste', [['', 'Toute la base'], ['s51', 'Shortlist S51'], ['coches', 'Seulement les cochés']])}</div>
@@ -487,8 +491,8 @@ function fenetreFiche(p, nouveau){
   const c = (k, lib, type = 'text') => `<label class="f">${lib}<input type="${type}" id="fb_${k}" value="${esc(p[k])}"></label>`;
   const v = document.createElement('div'); v.className = 'voile'; v.id = 'fenFiche';
   v.innerHTML = `<div class="dlg" style="max-width:860px"><div class="barre" style="margin:0 0 8px;justify-content:space-between"><h2 style="margin:0">${nouveau ? 'Ajouter un prospect' : esc(p.nom)}</h2><button class="btn" onclick="fermerFiche()">Fermer</button></div>
-    ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.activite, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
-    <div class="g3">${c('nom', 'Nom *')}${c('commune', 'Commune')}${c('dept', 'Département')}
+    ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
+    <div class="g3">${c('nom', 'Nom *')}${c('activite', 'Activité')}${c('commune', 'Commune')}${c('dept', 'Département')}
     <label class="f">Type de cible<select id="fb_groupe_cible">${Object.entries(CIBLES).map(([k, l]) => `<option value="${k}" ${p.groupe_cible === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${c('dirigeant', 'Dirigeant')}<label class="f">Contact ciblé (destinataire)<input type="text" id="fb_interlocuteur" value="${esc(p.interlocuteur)}" placeholder="${esc(contactNom(p))}"></label><label class="f">Fonction du contact<input type="text" id="fb_fonction" value="${esc(fonctionSure(p))}" placeholder="${esc(roleVise(p))}"></label>${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
     <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].filter(Boolean).map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
@@ -516,7 +520,8 @@ async function preremplir(){
     z.onclick = e => {
       const lg = e.target.closest('[data-i]'); if(!lg) return;
       const x = l[+lg.dataset.i], siege = x.siege || {}, d = (x.dirigeants || []).find(d => d.nom);
-      annuaire = { id:siege.siret || x.siren, raison:x.nom_raison_sociale || null, adresse:siege.adresse || null, activite:siege.activite_principale || null };
+      annuaire = { id:siege.siret || x.siren, raison:x.nom_raison_sociale || null, adresse:siege.adresse || null };
+      if(!$('fb_activite').value) $('fb_activite').value = siege.activite_principale || '';
       $('fb_nom').value = x.nom_complet; $('fb_commune').value = siege.libelle_commune || ''; $('fb_dept').value = siege.departement || '';
       if(d) $('fb_dirigeant').value = [d.prenoms, d.nom].filter(Boolean).join(' ');
       z.innerHTML = '<p class="sous">✓ informations reprises de l’annuaire.</p>';
@@ -526,7 +531,7 @@ async function preremplir(){
 const ZONES_BZH = { '22':"Bretagne · 22 Côtes-d'Armor", '29':'Bretagne · 29 Finistère', '35':'Bretagne · 35 Ille-et-Vilaine', '56':'Bretagne · 56 Morbihan', '44':'Bretagne · 44 Loire-Atlantique' };
 async function enregistrerFiche(id){
   const p = id ? prospect(id) : {}, v = k => $('fb_' + k).value.trim() || null;
-  const champs = { nom:v('nom'), commune:v('commune'), dept:v('dept'), groupe_cible:v('groupe_cible'), dirigeant:v('dirigeant'), email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'),
+  const champs = { nom:v('nom'), activite:v('activite'), commune:v('commune'), dept:v('dept'), groupe_cible:v('groupe_cible'), dirigeant:v('dirigeant'), email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'),
     instagram:v('instagram'), telephone:v('telephone'), site:v('site'), statut:v('statut') || 'Nouveau', stop:!!v('stop'), notes:v('notes'), maj_le:new Date().toISOString() };
   if(!champs.nom) return toast('Le nom est obligatoire.', true);
   const colonneFonction = etat.prospects.some(x => 'fonction' in x);
@@ -550,7 +555,7 @@ async function enregistrerFiche(id){
   else { toast('Prospect ajouté'); filtreBase.tri = 'ajoute'; filtreBase.sens = -1; await recharger(); }
 }
 function exporterBase(){
-  const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Région'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
+  const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['activite', 'Activité'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Région'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
     ['interlocuteur', 'Contact ciblé'], ['fonction', 'Fonction'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes']];
   const cel = v => { let t = v === true ? 'oui' : v === false ? '' : String(v ?? ''); if(/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
   const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(c[0] === 'fonction' ? fonctionDe(p) : c[0] === 'interlocuteur' ? contactNom(p) : p[c[0]])).join(';'))].join('\r\n');
