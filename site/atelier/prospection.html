@@ -9,7 +9,7 @@
 <script src="atelier-nav.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  :root{ --bg:#fff; --ink:#1c1a17; --muted:#55504a; --line:#e4e0d9; --soft:#f7f5f2; --accent:#a8461f; --red:#b3261e; --ok:#1d5a2d; }
+  :root{ --bg:#fff; --ink:#0b0b0b; --muted:#77726b; --line:#ecebe7; --soft:#faf9f7; --accent:#a8461f; --red:#b3261e; --ok:#1d5a2d; }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
   body{font-size:15px;line-height:1.4}
@@ -120,7 +120,7 @@
   .ligneF.retire .n{color:#a39c93;text-decoration:line-through}
   .pt{background:#fdf0c3;color:#6f5200;border-radius:5px;padding:0 5px;font-size:11.5px;text-transform:none;white-space:nowrap}
   .bulle{background:#185fa5;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700;white-space:nowrap;margin-right:4px}
-  .bulle.lue{background:#e9e6e0;color:#6b655e;font-weight:400}
+  .bulle.lue{background:var(--ok);color:#fff}
   #lotFiche{display:flex;flex-direction:column;min-width:0;min-height:0}
   .fTete{display:flex;gap:4px 12px;align-items:baseline;flex-wrap:wrap;padding:10px 22px 4px}
   .fTete h2{font-size:21px;margin:0;text-transform:uppercase}
@@ -204,6 +204,33 @@
   .vid small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}
   .vid .btn{font-size:12.5px;padding:4px 11px}
   @media (max-width:1150px){ .tb{grid-template-columns:1fr} .tuiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  /* lisibilité : le contenu en noir, les cadres et les intitulés en retrait */
+  input[type=text],input[type=email],input[type=number],input[type=date],select,textarea{border-color:#e3e1dc;color:#000}
+  input[type=text],input[type=email],input[type=number],input[type=date],select{font-weight:500}
+  input:focus,select:focus,textarea:focus{border-color:#57534c;outline:none}
+  ::placeholder{color:#b9b4ac;font-weight:400;font-style:italic}
+  .btn{border-color:#e0ded8}
+  .dlg label.f{font-size:11.5px}
+  .voile{background:rgba(17,17,17,.6)}
+  .cadre{border-color:var(--line)}
+  table.base{font-size:12.5px}
+  table.base td{border-right:0;color:#000}
+  .tbl td{color:#000}
+  .c input[type=text],.c input[type=email],.c select{font-weight:500;color:#000}
+  .c textarea{color:#000}
+  .rubrique h3{color:#000;font-size:13px}
+  .fTete .resume{color:#46423d}
+  /* prospect avec remarque : bleu tant qu'elle n'est pas lue, vert ensuite */
+  table.base tr.remNeuve td:not(.ok):not(.manque):not(.faible):not(.fait){background:#d3e4fb}
+  table.base tr.remLue td:not(.ok):not(.manque):not(.faible):not(.fait){background:#e2f0da}
+  table.base tr.remNeuve td:first-child{box-shadow:inset 4px 0 0 #185fa5}
+  table.base tr.remLue td:first-child{box-shadow:inset 4px 0 0 var(--ok)}
+  .ligneF.remNeuve,.ligneF.remNeuve:hover{background:#d3e4fb}
+  .ligneF.remLue,.ligneF.remLue:hover{background:#e2f0da}
+  .tbl tbody tr.remNeuve td{background:#d3e4fb}
+  .etatRem{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;white-space:nowrap}
+  .etatRem.attente{background:#d3e4fb;color:#0f4a85}
+  .etatRem.lue{background:#dcefd2;color:#1d5a2d}
 </style>
 </head>
 <body>
@@ -272,6 +299,8 @@ const NOMS = { 'peinture@etsgesret.fr':'Tristan', 'contact@vraisavoirfaire.fr':'
 const nomDe = e => NOMS[e] || String(e || '').split('@')[0] || '?';
 const remarquesDe = pid => etat.remarques.filter(r => r.prospect_id === pid);
 const aLire = r => !r.vu_le && r.auteur_email !== etat.moi;
+// couleur de la ligne du prospect : bleu tant qu'une remarque n'est pas lue, vert quand tout est lu
+const teinte = pid => { const l = remarquesDe(pid); return !l.length ? '' : l.some(r => !r.vu_le) ? ' remNeuve' : ' remLue'; };
 async function lireRemarques(){
   try{ etat.remarques = await toutLire('pros_remarques', 'cree_le'); etat.remarquesPretes = true; }
   catch(e){ etat.remarques = []; etat.remarquesPretes = false; }   // tant que le script SQL 91 n'est pas passé
@@ -279,12 +308,12 @@ async function lireRemarques(){
 function bulle(pid){
   const l = remarquesDe(pid); if(!l.length) return '';
   const n = l.filter(aLire).length;
-  return `<span class="bulle${n ? '' : ' lue'}" title="${n ? n + ' remarque(s) à lire' : l.length + ' remarque(s)'}">💬 ${n || l.length}</span>`;
+  return `<span class="bulle${l.some(r => !r.vu_le) ? '' : ' lue'}" title="${n ? n + ' remarque(s) à lire' : l.length + ' remarque(s)'}">💬 ${n || l.length}</span>`;
 }
 function blocRemarques(pid){
   if(!etat.remarquesPretes) return '';
   return `<div class="rem" data-rem="${esc(pid)}"><div class="tit">Remarques</div>${remarquesDe(pid).map(r => `<div class="remL${aLire(r) ? ' neuf' : ''}"><b>${esc(nomDe(r.auteur_email))}</b> <small>${dateFr(r.cree_le)}</small> ${esc(r.texte)}
-    ${r.vu_le ? `<small> · ✓ pris en compte par ${esc(nomDe(r.vu_par))} le ${dateFr(r.vu_le)}</small>` : r.auteur_email === etat.moi ? '<small> · pas encore lue</small>' : `<button onclick="vuRemarque('${r.id}')">✓ Pris en compte</button>`}</div>`).join('')}
+    ${r.vu_le ? `<span class="etatRem lue">✓ Lue par ${esc(nomDe(r.vu_par))} le ${dateFr(r.vu_le)}</span>` : r.auteur_email === etat.moi ? '<span class="etatRem attente">Pas encore lue</span>' : `<span class="etatRem attente">À lire</span><button onclick="vuRemarque('${r.id}')">✓ Pris en compte</button>`}</div>`).join('')}
     <div class="remAj"><textarea rows="1" data-saisie="${esc(pid)}" placeholder="Ajouter une remarque : contact, mots à dire…" onchange="ajouterRemarque('${esc(pid)}', this)"></textarea><button class="btn" onclick="ajouterRemarque('${esc(pid)}', this.previousElementSibling)">Ajouter</button></div></div>`;
 }
 async function ajouterRemarque(pid, champ){
@@ -472,7 +501,7 @@ function dessinerAccueil(){
   </div>
   <div class="tb"><div>
     <section class="carreau"><h2>Lots en cours</h2>${lots.length ? `<table class="tbl"><thead><tr><th>Lot du</th><th>Cible</th><th>Vidéo</th><th class="num">Fiches</th><th class="num">Validées</th><th class="num">Envoyées</th><th>Relecture</th><th>À faire</th><th></th></tr></thead><tbody>
-      ${lots.map(x => `<tr onclick="ouvrirLot('${x.l.id}')"><td><b>${dateFr(x.l.quand)}</b></td><td>${esc(COURT[x.l.cible] || x.l.cible)}</td><td>${{ fiers:'avec Fiers', generique:'sans Fiers' }[x.l.video_choix] || 'aucune'}</td><td class="num">${x.n}</td><td class="num">${x.valides + x.envoyes}</td><td class="num">${x.envoyes}</td><td><div class="jauge" title="${x.fait} % relu"><i style="width:${x.fait}%"></i></div></td><td><b>${x.reste}</b>${x.remarques ? ` <span class="bulle">💬 ${x.remarques}</span>` : ''}</td><td>Ouvrir →</td></tr>`).join('')}</tbody></table>` : '<p class="sous" style="margin:0">Aucun lot pour le moment.</p>'}</section>
+      ${lots.map(x => `<tr class="${x.remarques ? 'remNeuve' : ''}" onclick="ouvrirLot('${x.l.id}')"><td><b>${dateFr(x.l.quand)}</b></td><td>${esc(COURT[x.l.cible] || x.l.cible)}</td><td>${{ fiers:'avec Fiers', generique:'sans Fiers' }[x.l.video_choix] || 'aucune'}</td><td class="num">${x.n}</td><td class="num">${x.valides + x.envoyes}</td><td class="num">${x.envoyes}</td><td><div class="jauge" title="${x.fait} % relu"><i style="width:${x.fait}%"></i></div></td><td><b>${x.reste}</b>${x.remarques ? ` <span class="bulle">💬 ${x.remarques}</span>` : ''}</td><td>Ouvrir →</td></tr>`).join('')}</tbody></table>` : '<p class="sous" style="margin:0">Aucun lot pour le moment.</p>'}</section>
     <section class="carreau"><h2>Nouveau lot</h2><div class="commande">
       <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
       <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
@@ -616,7 +645,7 @@ function dessinerListeBase(){
   $('baseNb').textContent = l.length + ' prospect(s)' + (ailleurs ? ` · ${ailleurs} autre(s) ${f.archive ? 'dans la base' : 'dans l’archive'}` : '');
   z.innerHTML = `<table class="base"><colgroup><col style="width:30px">${COLONNES.map(c => `<col style="width:${c[2]}">`).join('')}</colgroup>
     <thead><tr><th title="Cocher pour préparer un lot">✓</th>${COLONNES.map(c => `<th onclick="trierBase('${c[0]}')" title="Trier par ${esc(c[1])}">${esc(c[1])}${f.tri === c[0] ? (f.sens > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-    <tbody>${l.map(p => { const x = exclu0(p); return `<tr class="${coches.has(p.id) ? ' coche' : ''}" data-id="${esc(p.id)}"><td><input type="checkbox" ${coches.has(p.id) ? 'checked' : ''} ${x ? 'disabled' : ''}></td>${COLONNES.map(c => { const v = c[5] ? c[5](p) : esc(c[3](p)); return `<td class="${c[4] ? c[4](p) : ''}" title="${esc(c[5] ? '' : c[3](p))}">${v}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
+    <tbody>${l.map(p => { const x = exclu0(p); return `<tr class="${coches.has(p.id) ? ' coche' : ''}${teinte(p.id)}" data-id="${esc(p.id)}"><td><input type="checkbox" ${coches.has(p.id) ? 'checked' : ''} ${x ? 'disabled' : ''}></td>${COLONNES.map(c => { const v = c[5] ? c[5](p) : esc(c[3](p)); return `<td class="${c[4] ? c[4](p) : ''}" title="${esc(c[5] ? '' : c[3](p))}">${v}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
   z.scrollTop = haut; z.scrollLeft = gauche;
   z.onclick = e => {
     const tr = e.target.closest('tbody tr'); if(!tr) return;
@@ -715,7 +744,6 @@ function fenetreFiche(p, nouveau){
   const v = document.createElement('div'); v.className = 'voile'; v.id = 'fenFiche';
   v.innerHTML = `<div class="dlg" style="max-width:860px"><div class="barre" style="margin:0 0 8px;justify-content:space-between"><h2 style="margin:0">${nouveau ? 'Ajouter un prospect' : esc(p.nom)}</h2><button class="btn" onclick="fermerFiche()">Fermer</button></div>
     ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
-    ${nouveau ? '' : blocRemarques(p.id)}
     <div class="g3">${c('nom', 'Nom *')}${c('activite', 'Activité')}${c('commune', 'Commune')}${c('dept', 'Département')}
     <label class="f">Type de cible<select id="fb_groupe_cible">${Object.entries(CIBLES).map(([k, l]) => `<option value="${k}" ${p.groupe_cible === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${c('dirigeant', 'Dirigeant')}<label class="f">Contact ciblé (destinataire)<input type="text" id="fb_interlocuteur" value="${esc(p.interlocuteur)}" placeholder="${esc(contactNom(p))}"></label><label class="f">Fonction du contact<input type="text" id="fb_fonction" value="${esc(fonctionSure(p))}" placeholder="${esc(roleVise(p))}"></label>${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
@@ -724,6 +752,7 @@ function fenetreFiche(p, nouveau){
     <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
     <div class="g2" style="margin-top:8px"><label class="f">Notes du vivier (automatiques)<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
     <label class="f">Mes notes<textarea id="fb_notes_perso" placeholder="Vos remarques : elles guident aussi l’IA">${esc(p.notes_perso)}</textarea></label></div>
+    ${nouveau ? '' : `<div style="margin-top:10px">${blocRemarques(p.id)}</div>`}
     <div class="barre" style="justify-content:flex-end">${nouveau ? '' : `<span class="sous" style="margin:0 auto 0 0">${p.nb_mails ? `${p.nb_mails} mail(s), le dernier le ${dateFr(p.dernier_mail)}` : 'Jamais contacté'}${p.textes ? ' · textes prêts' : ''}</span>`}
     <button class="btn noir" id="fbOk">${nouveau ? 'Ajouter à la base' : 'Enregistrer'}</button></div></div>`;
   document.body.appendChild(v);
@@ -832,7 +861,7 @@ function dessinerListeLot(){
     ${brouillons ? `<br><button class="btn noir" onclick="tousLesBrouillons()">${brouillons > 1 ? `Créer les ${brouillons} brouillons` : 'Créer le brouillon'} dans Outlook</button>` : ''}</div>`
     + items.map(i => { const p = prospect(i.prospect_id); if(!p) return ''; const cours = i.id === etat.courant;
       const signe = i.statut === 'retire' ? '✕' : i.statut === 'envoye' ? '✉' : i.statut === 'valide' ? '✓' : cours ? '▶' : i.statut === 'a_corriger' ? '✎' : '○';
-      return `<button class="ligneF ${i.statut}${cours ? ' cours' : ''}" onclick="choisirFiche('${i.id}')" title="${esc(p.nom)} · ${STATUTS_ITEM[i.statut]}"><span class="e">${signe}</span><span class="n">${esc(p.nom)}</span>${bulle(p.id)}${!pret(i) && i.statut !== 'retire' && points(i).length ? '<span class="pt">⚠</span>' : ''}</button>`; }).join('');
+      return `<button class="ligneF ${i.statut}${cours ? ' cours' : ''}${teinte(p.id)}" onclick="choisirFiche('${i.id}')" title="${esc(p.nom)} · ${STATUTS_ITEM[i.statut]}"><span class="e">${signe}</span><span class="n">${esc(p.nom)}</span>${bulle(p.id)}${!pret(i) && i.statut !== 'retire' && points(i).length ? '<span class="pt">⚠</span>' : ''}</button>`; }).join('');
   z.scrollTop = haut;
 }
 function choisirFiche(id){
@@ -879,7 +908,6 @@ function dessinerFiche(){
     ${envoye ? '' : `<button class="btn" onclick="marquerEnvoye('${i.id}')">Marquer envoyé</button>`}</div>`;
   z.innerHTML = tete + `<div class="afaire" id="afaire">${etapes(i)}</div>
   <div class="fCorps${apercuCache() ? ' seul' : ''}"><div class="fGauche" id="it-${i.id}">
-    ${blocRemarques(p.id)}
     ${p.notes_perso ? `<p class="sous" style="margin:0 0 8px"><b>Mes notes :</b> ${esc(p.notes_perso)}</p>` : ''}
     ${!p.textes && p.groupe_cible !== 'cible2' ? '<p class="sous" style="margin:0 0 8px">Pas de texte préparé pour ce prospect : les trois rubriques sont à écrire.</p>' : ''}
     <div class="rang">${champ(i, 'contact', 'Contact', c.contact, { min:18, douteux:!c.contact })}${champ(i, 'fonction', 'Fonction (couverture)', c.fonction, { min:14 })}${champ(i, 'prenom', 'Prénom dans le mail', c.prenom, { min:10 })}</div>
@@ -892,6 +920,7 @@ function dessinerFiche(){
     ${p.groupe_cible !== 'cible2' ? rubrique('valeurs', 'Nos valeurs communes') + rubrique('lieu', 'Notre territoire') + rubrique('actu', 'Votre actualité') : ''}
     ${i.lien ? `<p class="sous" style="margin:2px 0 8px">Page Proposition : <a href="${esc(i.lien)}" target="_blank" rel="noopener">ouvrir</a></p>` : ''}
     ${envoi}
+    <div style="margin-top:8px">${blocRemarques(p.id)}</div>
     <div class="pied">${envoye
       ? `<button class="btn noir" id="principal" onclick="suivant(1)">Suivant →</button><span class="sous" style="margin:0">Envoyé le ${dateFr(i.envoye_le)}</span>`
       : `<button class="btn noir" id="principal" onclick="validerEtSuivant('${i.id}', this)">${pret(i) ? 'Revalider et suivant →' : 'Valider et suivant →'}</button>
