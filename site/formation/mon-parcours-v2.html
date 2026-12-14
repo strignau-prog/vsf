@@ -97,7 +97,7 @@ var DEMO={
           {nom:NIVEAUX[1],porte:'Épreuve du niveau',cases:cases(30,0,0,0),tests:{}},
           {nom:NIVEAUX[2],porte:'Épreuve du niveau',cases:cases(20,0,0,0),tests:{}},
           {nom:NIVEAUX[3],porte:'Jury',cases:cases(3,0,0,0),tests:{}}],
-  encours:[{titre:'Peindre des bâtons d’aplomb',moment:3,texte:'Épate possible le '+dateFr(plus(7))},
+  encours:[{code:'DEMO-BATONS',titre:'Peindre des bâtons d’aplomb',moment:3,texte:'Épate possible le '+dateFr(plus(7))},
            {titre:'Une autre leçon (exemple)',moment:2,texte:'Série 2 sur 7'},
            {titre:'Une troisième leçon (exemple)',moment:0,texte:'Tu reprends au poste'}],
   retour:{role:'Ton correcteur',texte:'Un seul point : l’aplomb.',suite:'Et ce qui a changé ensuite : réussi à la série suivante. (exemple)'},
@@ -117,7 +117,7 @@ function fromR(r){
   vm.encours=(a.lecons||[]).map(function(l){var mo=momentDe(l.moment),d=dates[l.module_code],t;
     if(mo===3)t=d?(d.due?'Ton Épate est ouvert':'Épate possible le '+jourFr(d.ouvre_le)):'En attente d’Épate';
     else if(mo===2)t='Série '+l.series_faites+' sur '+l.series_max;else t='Tu reprends où tu t’étais arrêté·e';
-    return {titre:l.titre,moment:mo,texte:t};});
+    return {code:l.module_code,titre:l.titre,moment:mo,texte:t};});
   var rt=(r.retours||[]).filter(function(x){return !x.ecoute_le;})[0]||(r.retours||[])[0];
   if(rt)vm.retour={id:rt.id,vocal:rt.vocal_chemin,ecoute:!!rt.ecoute_le,role:rt.role_auteur==='maitre'?'Le maître artisan':'Ton correcteur',texte:rt.point_a_soigner||rt.ligne||'',suite:''};
   vm.coffre=(r.depots||[]).map(function(x){return [x.genre+' · '+(x.module_code||'positionnement'),dateFr(new Date(x.depose_le))];});
@@ -145,7 +145,7 @@ function vParcours(){
   var h=mob('Mon parcours')+'<div class="kick">'+esc(v.kick)+'</div><h1>'+esc(v.titre)+'<i class="dot"></i></h1>'+msg();
   h+='<div class="chiffres">'+v.chiffres.map(function(c){return '<div><b class="'+(c[2]?'v':'')+'">'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>';}).join('')+'</div>';
   h+='<section>'+v.bandes.map(bande).join('')+'<div class="leg"><i class="ac"></i>acquis<i class="at"></i>en attente d’Épate<i class="ec"></i>en cours<i></i>à venir &nbsp; <em class="E">É</em> test réussi <em class="E att">É</em> test à venir</div></section>';
-  h+='<section class="deux"><div><h2>En cours</h2>'+(v.encours.length?v.encours.map(function(x){return '<div class="lg"><b>'+esc(x.titre)+'</b><span class="r">'+fil(x.moment)+'<span class="s">'+esc(x.texte)+'</span></span></div>';}).join(''):'<p class="hint">Aucune leçon ouverte.</p>')+'</div><div>';
+  h+='<section class="deux"><div><h2>En cours</h2>'+(v.encours.length?v.encours.map(function(x){return '<div class="lg"><b>'+(x.code?'<a href="lecon-v3.html?lecon='+encodeURIComponent(x.code)+'" style="color:inherit">'+esc(x.titre)+'</a>':esc(x.titre))+'</b><span class="r">'+fil(x.moment)+'<span class="s">'+esc(x.texte)+'</span></span></div>';}).join(''):'<p class="hint">Aucune leçon ouverte.</p>')+'</div><div>';
   h+='<h2>Les retours qu’on t’a faits</h2>'+(v.retour?'<div class="boite"><b>'+esc(v.retour.role)+'</b><br>« '+esc(v.retour.texte)+' »'+(v.retour.suite?'<small>'+esc(v.retour.suite)+'</small>':'')+(v.retour.vocal?'<br><button type="button" class="btn" data-a="ecoute">'+(v.retour.ecoute||S.ecoute?'✓ Écouté':'▶ Écouter')+'</button>':'')+'</div>':'<p class="hint">Aucun retour pour l’instant.</p>');
   h+='<h2 style="margin-top:22px">Prochaine porte</h2>'+(v.prochaine?'<div class="boite v">'+E+' <b>'+esc(v.prochaine.titre)+'</b><br>'+esc(v.prochaine.texte)+(v.prochaine.test?'<br><button type="button" class="btn l" data-go="essai-test">Voir un test (démo)</button>':'')+'</div>':'<div class="boite v">'+E+' <b>Le prochain petit test, puis l’épreuve du niveau.</b><small>Les questions des tests ne sont pas encore écrites.</small></div>');
   h+='<p style="margin-top:16px"><button type="button" class="btn l" data-go="rythme">Changer de rythme ou faire une pause</button></p></div></section>';

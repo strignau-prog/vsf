@@ -309,6 +309,7 @@ async function charger(){
   MO.forEach(function(m,i){if(m.k===mo)S.cs=i;});
   ['n1','n2','n3'].forEach(function(x){S.closed.add(x);});
   themes.forEach(function(t){if(t.c!=='B0'&&t.c!=='B1')S.closed.add('n0'+t.c);});
+  if(Q.get('vue')==='arbre'){S.mode='a';boutons();}
   draw();panel();
 }
 function erreur(m){$('panel').innerHTML='<div class="empty">'+esc(m)+'</div>';$('tr').innerHTML='';}
@@ -723,7 +724,7 @@ function panel(){
   if(!l||(l.arch)){P.innerHTML='<div class="empty">Choisissez une leçon dans l’arbre.</div>';return;}
   var p=l.p?part(l.p):null,t=p?theme(p.thc):null,adm=S.role==='a',e=etat(l),m=MO[S.cs],ctx=cle(l,m.k),libre=!l.entr;
   var lvl=l.n===l.n2?'N'+l.n:'N'+l.n+' à N'+l.n2;
-  var h='<div class="card"><p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
+  var h=(S.depuisArbre?'<p style="margin:0 0 8px"><button type="button" class="pill" id="retArbre">← Revenir au grand arbre</button></p>':'')+'<div class="card"><p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
   h+=S.renT===l.c?'<h2><input class="ren" id="rt" value="'+esc(l.t)+'"></h2>':'<h2>'+(libre?'<span class="titre" id="titre" title="Cliquez pour renommer">'+esc(l.t)+'</span> <button type="button" class="pen" id="crayon" aria-label="Renommer">✎</button>':esc(l.t))+'</h2>';
   function choix(cle_,libelle,items){return '<span class="mw"><button type="button" data-mm="'+cle_+'">'+libelle+' ▾</button>'+(S.mm===cle_?'<div class="menu">'+items+'</div>':'')+'</span>';}
   h+='<div class="meta">'+(adm?'<span>'+esc(l.code)+'</span>':'');
@@ -738,7 +739,7 @@ function panel(){
   }).join('')+'</div>';
   var cs=contenus(l.c,m.k);
   h+='<div class="scrhd" id="ecrans"><h3>'+m.L+' · '+m.w+' : ce que voit l’apprenant</h3><span class="hint">Touchez un texte pour le corriger. L’ancienne version est gardée.</span></div>';
-  h+='<div class="vues">Voir comme l’apprenant <span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
+  h+='<div class="vues"><a class="pill" style="text-decoration:none" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.code)+'">Parcourir la leçon ↗</a> Voir comme l’apprenant <span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
   var seule=videosDe(l,m.k)[0];
   if(seule&&!cs.some(function(c){return c.type==='capsule_video';}))h+='<div style="max-width:520px;margin:0 0 14px">'+lecteur(seule)+'</div>';
   if(cs.length)h+='<div class="phones'+(S.vue==='ord'?' ord':'')+'">'+cs.map(function(c){return ecran(l,c,S.cs);}).join('')+'</div>';
@@ -757,7 +758,7 @@ function panel(){
 }
 function enSaisie(){return !!document.querySelector('.ed[contenteditable=true],#saisie textarea,#rt');}
 function ouvrirLecon(code){
-  var l=byCode[code],p=part(l.p);S.sel=code;S.cs=l.sur?0:1;S.menu=null;S.mode='t';S.closed.delete('t'+p.thc);S.closed.delete('tp'+p.id);
+  var l=byCode[code],p=part(l.p);S.depuisArbre=S.mode==='a';S.sel=code;S.cs=l.sur?0:1;S.menu=null;S.mode='t';S.closed.delete('t'+p.thc);S.closed.delete('tp'+p.id);
   url();boutons();draw();panel();window.scrollTo(0,0);
 }
 /* ---------- écrans : écritures directes, réservées au super admin (la base le vérifie) ---------- */
@@ -842,6 +843,7 @@ window.addEventListener('afterprint',function(){document.body.classList.remove('
 function brancher(l,m,ctx){
   var P=$('panel');
   P.querySelectorAll('.case').forEach(function(e){e.onclick=function(ev){if(ev.target.closest('label,input'))return;S.cs=+e.dataset.i;url();panel();$('ecrans').scrollIntoView({behavior:'smooth',block:'nearest'});};});
+  if($('retArbre'))$('retArbre').onclick=function(){S.depuisArbre=false;$('vA').click();panel();window.scrollTo(0,0);};
   P.querySelectorAll('[data-vue]').forEach(function(b){b.onclick=function(){S.vue=b.dataset.vue;panel();};});
   $('impr').onclick=function(){imprimer(l);};
   P.querySelectorAll('[data-mm]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.mm=S.mm===b.dataset.mm?null:b.dataset.mm;panel();};});

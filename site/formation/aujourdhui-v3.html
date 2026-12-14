@@ -28,7 +28,7 @@ h1{font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-weight:
 .b2 p{margin:0 0 4px}.small{font-size:12.5px;color:#6b4421}
 .tag{display:inline-block;border-radius:999px;font-size:11px;font-weight:800;padding:1px 9px;background:#fff4cc}.tag.due{background:var(--accent);color:#fff}
 .btn{display:block;width:100%;text-align:center;background:var(--accent);color:#fff;border-radius:15px;padding:9px;margin-top:8px;font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-size:14px;border:0}
-.btn.off{background:#e6dfd4;color:#8a8478}
+.btn.v{background:#7B4FB8}a.btn{text-decoration:none}.btn.off{background:#e6dfd4;color:#8a8478}
 .lock{background:#efe9df;border:1px dashed #b9ae9c;border-radius:15px;padding:10px 14px;margin:0 0 8px;font-size:14px;color:#5b5346}
 .heures{text-align:center;font-size:12.5px;color:#6b4421;margin:14px 0 0}
 .note{font-size:12px;color:#8a7a62;margin:12px 2px 0}
@@ -85,10 +85,13 @@ function fil(mo){var ici=mo<=1?0:(mo===2?2:3),h='<div class="fil" aria-label="'+
   return h+'<b'+(ici===3?' class="e"':'')+'>'+MOM[ici][1]+'</b></div>';}
 var E='<em class="E">É</em>';
 function estPreuve(x){return x.genre==='exerce'||x.genre==='preuve';}
+/* la leçon « bâtons » a ses écrans ; les leçons d'exemple n'en ont pas */
+function commencer(x){if(x.module_code!=='DEMO-BATONS'&&!REEL)return '<span class="btn off">Commencer</span>';
+  return '<a class="btn'+(estPreuve(x)?' v':'')+'" href="lecon-v3.html?lecon='+encodeURIComponent(x.module_code)+(estPreuve(x)?'&etape=epate':'')+'">Commencer</a>';}
 function carte(x){
-  if(estPreuve(x))return '<div class="b2">'+E+'<h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span><button type="button" class="plus-tard" data-tard="'+esc(x.module_code)+'">Plus tard</button></div>';
-  if(x.genre==='serie')return '<div class="b2"><span class="tag">Muscle · série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p><span class="btn off">Commencer</span></div>';
-  if(x.genre==='decouverte')return '<div class="b2"><span class="tag">Actionne et Imite</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p><span class="btn off">Commencer</span></div>';
+  if(estPreuve(x))return '<div class="b2">'+E+'<h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p>'+commencer(x)+'<button type="button" class="plus-tard" data-tard="'+esc(x.module_code)+'">Plus tard</button></div>';
+  if(x.genre==='serie')return '<div class="b2"><span class="tag">Muscle · série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p>'+commencer(x)+'</div>';
+  if(x.genre==='decouverte')return '<div class="b2"><span class="tag">Actionne et Imite</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p>'+commencer(x)+'</div>';
   return '<div class="b2"><span class="tag">Quiz · facultatif</span><h4>'+esc(x.titre)+'</h4><p class="small">Pour les mots et les raisons du geste.</p><span class="btn off">Faire le quiz</span></div>';}
 function lecon(l){var t=l.moment===1?'Tu reprends où tu t’étais arrêté·e.':(l.moment===2?l.series_faites+' série'+(l.series_faites>1?'s':'')+' faite'+(l.series_faites>1?'s':'')+' sur '+l.series_max+'.':(l.moment===3?'Ton Épate d’une semaine t’attend.':'Ton Épate du mois t’attend.'));
   return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment)+'<p class="small">'+esc(t)+'</p></div>';}
@@ -113,7 +116,7 @@ function vue(){
   if(d.lecons_ouvertes<d.lecons_max)h+='<div class="b2" style="border:1.5px dashed #b9ae9c;background:transparent;box-shadow:none"><p class="small" style="text-align:center;margin:0">Il reste une place : tu peux ouvrir une nouvelle leçon.</p></div>';
   if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock">'+E+' <b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Épate est ouvert.':'Épate possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
   h+='<p class="heures">Tes heures de main : '+heures(d.heures_de_main_min||0)+'</p>';
-  h+='<p class="note">Aucune chaîne de jours, aucune note. Cette page montre le programme ; le déroulé de la leçon vient à l’étape suivante.</p>';
+  h+='<p class="note">Aucune chaîne de jours, aucune note. La leçon « bâtons » est à essayer ; rien n’y est encore enregistré.</p>';
   var suite=REEL?'&reel=1':'';
   h+='<nav class="nav" aria-label="Navigation"><a class="on" href="aujourdhui-v3.html'+(REEL?'?reel=1':'')+'">Aujourd’hui</a><a href="mon-parcours-v2.html?vue=parcours'+suite+'">Mon parcours</a><a href="mon-parcours-v2.html?vue=coffre'+suite+'">Coffre-fort</a><a href="mon-parcours-v2.html?vue=therese'+suite+'">Thérèse</a></nav>';
   return h;}
