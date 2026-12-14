@@ -426,7 +426,8 @@ function menu(kind,id){
 }
 function mbtn(kind,id){return '<span class="mw"><button class="more" data-m="'+kind+'|'+esc(id)+'" aria-label="Actions">⋯</button>'+(S.menu&&S.menu.k===kind+'|'+id?menu(kind,id):'')+'</span>';}
 function nbtn(l){
-  var t=l.n===l.n2?'N'+l.n:'N'+l.n+'+',ouvert=S.menu&&S.menu.k==='nv|'+l.c;
+  if(l.n!==l.n2)return '<span class="nv" style="cursor:default" title="Sur deux niveaux : se change depuis la Production">N'+l.n+'+</span>';
+  var t='N'+l.n,ouvert=S.menu&&S.menu.k==='nv|'+l.c;
   return '<span class="mw"><button type="button" class="nv" data-niv="'+esc(l.c)+'" title="Changer le niveau">'+t+' ▾</button>'+(ouvert?menu('l',l.c):'')+'</span>';
 }
 /* un titre : dans « Arbre seul », on clique dessus pour le renommer */
