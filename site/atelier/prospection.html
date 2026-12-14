@@ -391,7 +391,7 @@ function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
 function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
 function listeBase(){
   const f = filtreBase, q = norm(f.q), col = COLONNES.find(c => c[0] === f.tri) || COLONNES[0];
-  return etat.prospects.filter(p => exclu0(p) === f.archive && (!q || norm([p.nom, p.activite, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
+  return etat.prospects.filter(p => exclu0(p) === f.archive && (!q || norm([p.nom, p.activite, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.notes_perso, p.id].join(' ')).includes(q))
     && (!f.cible || p.groupe_cible === f.cible)
     && (!f.region || (f.region === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === f.region))
     && (!f.statut || p.statut === f.statut)
@@ -486,6 +486,7 @@ async function lotAvecCoches(){
 }
 
 /* -------- fiche : modifier une ligne ou ajouter un prospect à la main -------- */
+const notesPersoPretes = () => etat.prospects.some(x => 'notes_perso' in x);
 function fenetreFiche(p, nouveau){
   fermerFiche();
   const c = (k, lib, type = 'text') => `<label class="f">${lib}<input type="${type}" id="fb_${k}" value="${esc(p[k])}"></label>`;
@@ -498,7 +499,8 @@ function fenetreFiche(p, nouveau){
     <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].filter(Boolean).map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
     <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
     <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
-    <label class="f" style="margin-top:8px">Notes<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
+    <div class="g2" style="margin-top:8px"><label class="f">Notes du vivier (automatiques)<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
+    <label class="f">Mes notes<textarea id="fb_notes_perso" ${notesPersoPretes() ? '' : 'disabled'} placeholder="${notesPersoPretes() ? 'Vos remarques : elles guident aussi l’IA' : 'Disponible après le petit script SQL 90'}">${esc(p.notes_perso)}</textarea></label></div>
     <div class="barre" style="justify-content:flex-end">${nouveau ? '' : `<span class="sous" style="margin:0 auto 0 0">${p.nb_mails ? `${p.nb_mails} mail(s), le dernier le ${dateFr(p.dernier_mail)}` : 'Jamais contacté'}${p.textes ? ' · textes prêts' : ''}</span>`}
     <button class="btn noir" id="fbOk">${nouveau ? 'Ajouter à la base' : 'Enregistrer'}</button></div></div>`;
   document.body.appendChild(v);
@@ -536,7 +538,8 @@ async function enregistrerFiche(id){
   if(!champs.nom) return toast('Le nom est obligatoire.', true);
   const colonneFonction = etat.prospects.some(x => 'fonction' in x);
   if(colonneFonction) champs.fonction = v('fonction');
-  else if(v('fonction') && v('fonction') !== fonctionSure(p)) toast('La fonction ne sera gardée qu’après le petit script SQL 89.', true);
+  else if(v('fonction') && v('fonction') !== fonctionSure(p)) toast('La fonction ne sera gardée qu’après le petit script SQL 90.', true);
+  if(notesPersoPretes()) champs.notes_perso = v('notes_perso');
   if(champs.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(champs.email)) return toast('Adresse e-mail non valide.', true);
   if(!id || !!v('enseigne_vivante') !== ouiProjet(p)) champs.enseigne_vivante = v('enseigne_vivante') || 'Non';
   if(!id || champs.dept !== p.dept) champs.zone = ZONES_BZH[champs.dept] || p.zone || 'France';
@@ -556,7 +559,7 @@ async function enregistrerFiche(id){
 }
 function exporterBase(){
   const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['activite', 'Activité'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Région'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
-    ['interlocuteur', 'Contact ciblé'], ['fonction', 'Fonction'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes']];
+    ['interlocuteur', 'Contact ciblé'], ['fonction', 'Fonction'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes du vivier'], ['notes_perso', 'Mes notes']];
   const cel = v => { let t = v === true ? 'oui' : v === false ? '' : String(v ?? ''); if(/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
   const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(c[0] === 'fonction' ? fonctionDe(p) : c[0] === 'interlocuteur' ? contactNom(p) : p[c[0]])).join(';'))].join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })), a = document.createElement('a');
@@ -605,6 +608,7 @@ function dessinerLot(){
   <div class="barre" style="margin:0 0 10px"><button class="btn" onclick="retour()">← Retour</button><button class="btn danger" onclick="abandonner()">Abandonner le lot</button></div>
   <h1>${esc(CIBLES[lot.cible] || lot.cible)} · ${actifs.length} prospect(s)</h1>
   <p style="margin:0;font-weight:600">Lot ${nomVideo(lot.video_choix)}</p>
+  <p style="margin:8px 0"><button class="btn noir" onclick="textesIALot()" ${iaEnCours.size ? 'disabled' : ''}>✨ Actualiser les textes de tout le lot avec l’IA</button></p>
   <p class="sous">Prévu le ${dateFr(lot.quand)} · ${actifs.filter(i => i.statut === 'valide' || i.statut === 'envoye').length} validé(s), ${actifs.filter(i => i.statut === 'envoye').length} envoyé(s). Tout est modifiable ; « Valider » crée la page Proposition avec son PDF.</p>
   ${blocOutlook()}
   ${etat.outlook.connecte && actifs.some(i => i.statut === 'valide' && i.contenu?.canal === 'mail' && !i.brouillon_le) ? '<p><button class="btn noir" onclick="tousLesBrouillons()">Créer les brouillons des fiches validées</button></p>' : ''}
@@ -623,6 +627,8 @@ function carte(i){
     ${i.statut === 'retire' ? `<button class="btn" onclick="remettre('${i.id}')">Remettre dans le lot</button></div>` : `
     ${verif ? `<div class="alerte">À vérifier avant envoi : ${esc(verif)}</div>` : ''}
     ${!p.textes ? '<div class="alerte">Pas de texte préparé pour ce prospect : les trois rubriques sont à écrire.</div>' : ''}
+    ${p.notes_perso ? `<div class="infos"><b>Mes notes :</b> ${esc(p.notes_perso)}</div>` : ''}
+    ${i.statut === 'envoye' ? '' : blocIA(i, c)}
     <div class="g3">${champ('contact', 'Contact', c.contact)}${champ('prenom', 'Prénom (mail)', c.prenom)}${champ('fonction', 'Fonction (couverture)', c.fonction)}
     ${insta ? champ('instagram', 'Instagram / Facebook', c.instagram) : champ('email', 'E-mail', c.email, 'email')}
     ${insta ? '' : `<label class="f">Source de l’e-mail<select data-item="${i.id}" data-champ="email_source">${[['vivier', 'Vivier'], ['site', 'Site officiel'], ['lusha', 'Lusha'], ['deduit', 'Adresse déduite, à vérifier']].map(o => `<option value="${o[0]}" ${c.email_source === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`}</div>
@@ -648,6 +654,66 @@ function carte(i){
   </div>`}`;
 }
 const item = id => etat.items.find(x => x.id === id);
+
+/* -------- textes sur mesure proposés par l'IA (recherche web), toujours à relire -------- */
+const iaEnCours = new Set();
+let iaDepense = null;
+function blocIA(i, c){
+  const tourne = iaEnCours.has(i.id), ia = c.ia;
+  return `<div class="barre" style="margin:8px 0 4px"><button class="btn noir" onclick="textesIA('${i.id}')" ${tourne ? 'disabled' : ''}>${tourne ? '⏳ L’IA se renseigne… (environ une minute)' : '✨ Actualiser les textes avec l’IA'}</button>
+    ${c.avant_ia && !tourne ? `<button class="btn" onclick="annulerIA('${i.id}')">↩ Revenir aux textes d’avant</button>` : ''}
+    ${ia && iaDepense ? `<span class="sous" style="margin:0">IA ce mois : ${iaDepense}</span>` : ''}</div>
+    ${ia && !tourne ? `${ia.a_verifier ? `<div class="alerte">À vérifier (IA) : ${esc(ia.a_verifier)}</div>` : ''}
+    ${ia.sources?.length ? `<p class="sous" style="margin:2px 0 6px">Sources : ${ia.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 45))}</a>`).join(' · ')}</p>` : ''}` : ''}`;
+}
+async function appelTextes(corps){
+  const { data:{ session } } = await sb.auth.getSession();
+  let r;
+  try{ r = await fetch(SUPABASE_URL + '/functions/v1/prospection-textes', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer ' + (session?.access_token || '') }, body:JSON.stringify(corps) }); }
+  catch(e){ throw new Error('la fonction « prospection-textes » ne répond pas (est-elle installée dans Supabase ?)'); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erreur || (r.status === 404 ? 'la fonction « prospection-textes » n’est pas encore installée dans Supabase' : j.message || 'erreur ' + r.status));
+  return j;
+}
+async function textesIA(id){
+  const i = item(id), p = i && prospect(i.prospect_id);
+  if(!p || i.statut === 'envoye' || iaEnCours.has(id)) return false;
+  iaEnCours.add(id); dessiner();
+  try{
+    const j = await appelTextes({ prospect_id:p.id, lot_id:i.lot_id }), t = j.textes, c = i.contenu;
+    c.avant_ia = c.avant_ia || JSON.parse(JSON.stringify({ objet:c.objet, phrase:c.phrase, valeurs:c.valeurs, lieu:c.lieu, actu:c.actu }));
+    c.objet = t.objet || c.objet; c.phrase = t.phrase || c.phrase;
+    if(p.groupe_cible !== 'cible2') Object.assign(c, { valeurs:[t.valeurs_constat, t.valeurs_apport], lieu:[t.lieu_constat, t.lieu_apport], actu:[t.actu_constat, t.actu_apport] });
+    c.ia = { le:aujourdhui(), a_verifier:t.a_verifier, sources:t.sources };
+    iaDepense = `${String(j.mois_eur).replace('.', ',')} € sur ${j.plafond_eur} €`;
+    await enregistrerIA(i);
+    return true;
+  }catch(e){ toast(p.nom + ' : ' + e.message, true); return false; }
+  finally{ iaEnCours.delete(id); dessiner(); if(etat.apercus[id]) apercu(id); }
+}
+// de nouveaux textes se relisent : une fiche déjà validée repasse « À relire »
+async function enregistrerIA(i){
+  const champs = { contenu:i.contenu, maj_le:new Date().toISOString() };
+  if(i.statut === 'valide'){ champs.statut = 'a_relire'; }
+  const r = await sb.from('pros_lot_items').update(champs).eq('id', i.id);
+  if(r.error) throw new Error('non enregistré : ' + r.error.message);
+  if(champs.statut){ i.statut = champs.statut; await majStatutLot(i.lot_id); }
+}
+async function annulerIA(id){
+  const i = item(id), c = i.contenu;
+  Object.assign(c, c.avant_ia); delete c.avant_ia; delete c.ia;
+  try{ await enregistrerIA(i); }catch(e){ toast(e.message, true); }
+  dessiner(); if(etat.apercus[id]) apercu(id);
+}
+async function textesIALot(){
+  const l = etat.items.filter(i => i.lot_id === etat.lot && i.statut !== 'retire' && i.statut !== 'envoye' && !i.contenu?.ia).sort((a, b) => a.ordre - b.ordre);
+  if(!l.length) return toast('Toutes les fiches de ce lot ont déjà leurs textes actualisés.');
+  const cout = (l.length * 0.2).toFixed(0);
+  if(!(await confirmer(`Actualiser ${l.length} fiche(s) avec l’IA ?\nComptez environ une minute par fiche et ${cout === '0' ? 'moins de 1' : 'environ ' + cout} € au total (plafond : 30 € par mois).\nGardez la page ouverte.`, 'Actualiser'))) return;
+  let faits = 0;
+  for(const i of l){ if(!(await textesIA(i.id))) break; faits++; toast(`${faits} / ${l.length} fiche(s) actualisée(s)`); }
+  if(faits === l.length) toast('Textes actualisés : relisez-les avant de valider.');
+}
 const minuteurs = {};
 function majContenu(el){
   const i = item(el.dataset.item); if(!i) return;

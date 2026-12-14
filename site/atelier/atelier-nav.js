@@ -31,6 +31,7 @@ function navAtelierHtml(estId, opts){
   opts = opts || {};
   const u = (page)=> page+'?est='+encodeURIComponent(estId);
   const cls = (cle)=> opts.actif===cle ? ' actif' : '';
+  setTimeout(navAtelierPresentations, 0);
   return `
     <a class="brand" href="${u('atelier-compte.html')}">Maurice</a>
     <button class="navToggle" onclick="document.querySelector('nav.topnav').classList.toggle('navOpen')" aria-label="Menu">☰</button>
@@ -39,6 +40,7 @@ function navAtelierHtml(estId, opts){
         <a href="${u('devis-interne.html')}">Devis</a>
         <a href="${u('devis-client.html')}">Formulaire client</a>
         <a href="https://estimation.etsgesret.fr" target="_blank" rel="noopener">Formulaire d'estimation public ↗</a>
+        <a class="navPres" href="dossier-presentation-v2.html" style="display:none">Présentations PDF</a>
         <a href="${u('stock-atelier.html')}">Stock &amp; commandes</a>
         <a class="ddSep" href="${u('atelier-compte.html')}&tab=equipe">Compte &amp; équipe</a>
         <a class="ddSep" href="${u('atelier-compte.html')}&tab=temps">Temps de travail</a>
@@ -53,6 +55,15 @@ function navAtelierHtml(estId, opts){
       <a class="topLink" href="federation-accueil.html">Site collectif</a>
       <button class="navLogout" onclick="navAtelierDeconnexion()">Déconnexion</button>
     </div>`;
+}
+
+// « Présentations PDF » : seulement les comptes autorisés (graphiste, admin, maître peintre) — table dossiers_droits
+async function navAtelierPresentations(){
+  try{
+    const { data:{ session } } = await sb.auth.getSession(); if(!session) return;
+    const d = await sb.from('dossiers_droits').select('user_id').eq('user_id', session.user.id).limit(1);
+    if(d.data && d.data.length) document.querySelectorAll('.navPres').forEach(a => a.style.display = '');
+  }catch(e){ console.error(e); }
 }
 
 async function navAtelierDeconnexion(){
