@@ -269,7 +269,7 @@ async function lireArbre(){
 }
 function lecon(m){
   var n=niv(m),code=m.code.replace(/@test$/,'');
-  return {c:m.code,code:code,t:String(m.titre).replace(/\s+avec Thérèse$/,''),n:n[0],n2:n[1],pr:SAVOIR.indexOf(' '+code+' ')<0,demo:!!m.demo,modele:m.modele_rituel,arch:!!m.archive_le,sur:m.essai_securise!==false};
+  return {c:m.code,code:code,t:String(m.titre).replace(/\s+avec Thérèse$/,''),n:n[0],n2:n[1],pr:SAVOIR.indexOf(' '+code+' ')<0,demo:/^DEMO-/.test(m.code),modele:m.modele_rituel,arch:!!m.archive_le,sur:m.essai_securise!==false};
 }
 function part(id){return parts.filter(function(p){return p.id===id;})[0];}
 function theme(c){return themes.filter(function(t){return t.c===c;})[0];}
