@@ -281,7 +281,7 @@ function dessinerAccueil(){
   <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
   ${blocOutlook()}
   ${vide ? `<div class="bloc"><h2>Importer le vivier (une seule fois)</h2><p class="sous">Choisissez le fichier <b>prospection-import.zip</b> : il contient les prospects, les textes déjà écrits et le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="alerte" style="min-height:20px"></p></div>` : `
-  <p style="margin:0 0 14px"><button class="btn noir" onclick="ouvrirBase()">📋 Voir la base des ${etat.prospects.length} prospects</button></p>
+  <p style="margin:0 0 14px"><button class="btn noir" onclick="ouvrirBase()">📋 Voir la base des ${etat.prospects.filter(p => !exclu0(p)).length} prospects</button></p>
   <div class="bloc"><h2>État par cible</h2><div class="g4">
     ${Object.keys(CIBLES).map(k => { const n = compteurs(k); return `<div class="etat"><b>${CIBLES[k]}</b>${n.a} à contacter · ${n.c} contacté(s) · ${n.r} réponse(s)<br>dont ${n.mail} avec e-mail${n.insta ? ', ' + n.insta + ' par Instagram seulement' : ''}</div>`; }).join('')}
     <div class="etat"><b>Convertis</b>${etat.prospects.filter(p => p.carte_id).length} fiche(s) prospect (lot 2)</div>
@@ -324,7 +324,7 @@ $('main').addEventListener('change', async e => {
 $('main').addEventListener('input', e => { if(e.target.dataset.champ && e.target.type !== 'checkbox') majContenu(e.target); });
 
 /* ------------------------------------------------------------ la base : voir, chercher, corriger, exporter ------------------------------------------------------------ */
-const filtreBase = { q:'', cible:'', region:'', statut:'', mail:'', contact:'', liste:'', tri:'nom', sens:1 };
+const filtreBase = { q:'', cible:'', region:'', statut:'', mail:'', contact:'', liste:'', tri:'nom', sens:1, archive:false };
 const STATUTS_P = ['Nouveau', 'À qualifier', 'Contact trouvé', 'Ok à contacter', 'Contacté', 'Réponse', 'Positif', 'Refus', 'Hors cible'];
 const COURT = { premium:'Premium', prescripteur:'Prescripteur', cible2:'Cible 2' };
 const region = p => String(p.zone || '').replace(/^Bretagne · /, 'Bzh · ').replace(/^France · /, '') || '';
@@ -387,7 +387,7 @@ function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
 function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
 function listeBase(){
   const f = filtreBase, q = norm(f.q), col = COLONNES.find(c => c[0] === f.tri) || COLONNES[0];
-  return etat.prospects.filter(p => (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
+  return etat.prospects.filter(p => exclu0(p) === f.archive && (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
     && (!f.cible || p.groupe_cible === f.cible)
     && (!f.region || (f.region === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === f.region))
     && (!f.statut || p.statut === f.statut)
@@ -399,8 +399,8 @@ function listeBase(){
 function dessinerBase(){
   const f = filtreBase, statuts = [...new Set([...STATUTS_P, ...etat.prospects.map(p => p.statut)])].filter(Boolean), zones = [...new Set(etat.prospects.map(p => p.zone).filter(Boolean))].sort();
   const sel = (k, opts) => `<select onchange="filtrerBase('${k}', this.value)">${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
-  $('main').innerHTML = `<div class="barre" style="margin:0"><button class="btn" onclick="fermerBase()">← Retour</button><h1 style="margin:0 6px">La base des prospects</h1><span class="sous" style="margin:0" id="baseNb"></span>
-    <span style="margin-left:auto"></span><button class="btn noir" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn" onclick="exporterBase()">Exporter en Excel</button></div>
+  $('main').innerHTML = `<div class="barre" style="margin:0"><button class="btn" onclick="fermerBase()">← Retour</button><h1 style="margin:0 6px">${f.archive ? 'Archive' : 'La base des prospects'}</h1><span class="sous" style="margin:0" id="baseNb"></span>
+    <span style="margin-left:auto"></span><button class="btn noir" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn" onclick="voirArchive()" title="Hors cible, refus, STOP">${f.archive ? '← Revenir à la base' : '🗄 Archive (' + etat.prospects.filter(exclu0).length + ')'}</button><button class="btn" onclick="exporterBase()">Exporter en Excel</button></div>
   <div class="filtres"><input type="text" placeholder="Chercher un nom, une ville, un dirigeant, un e-mail…" value="${esc(f.q)}" oninput="filtrerBase('q', this.value)">
     ${sel('cible', [['', 'Toutes les cibles'], ...Object.entries(CIBLES)])}${sel('region', [['', 'Toutes les régions'], ['Bretagne', 'Toute la Bretagne'], ...zones.map(z => [z, z])])}
     ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
@@ -413,10 +413,11 @@ function dessinerBase(){
 function dessinerListeBase(){
   const z = $('baseListe'); if(!z) return;
   const l = listeBase(), f = filtreBase, haut = z.scrollTop, gauche = z.scrollLeft;
-  $('baseNb').textContent = l.length + ' prospect(s)';
+  const ailleurs = f.q ? etat.prospects.filter(p => exclu0(p) !== f.archive && norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.id].join(' ')).includes(norm(f.q))).length : 0;
+  $('baseNb').textContent = l.length + ' prospect(s)' + (ailleurs ? ` · ${ailleurs} autre(s) ${f.archive ? 'dans la base' : 'dans l’archive'}` : '');
   z.innerHTML = `<table class="base"><colgroup><col style="width:30px">${COLONNES.map(c => `<col style="width:${c[2]}">`).join('')}</colgroup>
     <thead><tr><th title="Cocher pour préparer un lot">✓</th>${COLONNES.map(c => `<th onclick="trierBase('${c[0]}')" title="Trier par ${esc(c[1])}">${esc(c[1])}${f.tri === c[0] ? (f.sens > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-    <tbody>${l.map(p => { const x = exclu0(p); return `<tr class="${x ? 'exclu' : ''}${coches.has(p.id) ? ' coche' : ''}" data-id="${esc(p.id)}"><td><input type="checkbox" ${coches.has(p.id) ? 'checked' : ''} ${x ? 'disabled' : ''}></td>${COLONNES.map(c => { const v = c[5] ? c[5](p) : esc(c[3](p)); return `<td class="${c[4] ? c[4](p) : ''}" title="${esc(c[5] ? '' : c[3](p))}">${v}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
+    <tbody>${l.map(p => { const x = exclu0(p); return `<tr class="${coches.has(p.id) ? ' coche' : ''}" data-id="${esc(p.id)}"><td><input type="checkbox" ${coches.has(p.id) ? 'checked' : ''} ${x ? 'disabled' : ''}></td>${COLONNES.map(c => { const v = c[5] ? c[5](p) : esc(c[3](p)); return `<td class="${c[4] ? c[4](p) : ''}" title="${esc(c[5] ? '' : c[3](p))}">${v}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
   z.scrollTop = haut; z.scrollLeft = gauche;
   z.onclick = e => {
     const tr = e.target.closest('tbody tr'); if(!tr) return;
@@ -428,6 +429,7 @@ function dessinerListeBase(){
   };
   dessinerBarreChoix();
 }
+function voirArchive(){ Object.assign(filtreBase, { archive:!filtreBase.archive, statut:'', liste:'' }); dessinerBase(); }
 function trierBase(k){ const f = filtreBase; f.sens = f.tri === k ? -f.sens : 1; f.tri = k; dessinerListeBase(); }
 function filtrerBase(k, v){ filtreBase[k] = v; const z = $('baseListe'); if(z) z.scrollTop = 0; dessinerListeBase(); }
 function cocher(id, oui){
@@ -441,8 +443,18 @@ function dessinerBarreChoix(){
   const sel = (k, opts) => `<select style="width:auto" onchange="choix['${k}']=this.value">${opts.map(o => `<option value="${o[0]}" ${choix[k] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`;
   z.innerHTML = `<div style="height:90px"></div><div class="bloc" style="position:fixed;left:14px;right:14px;bottom:8px;z-index:100;box-shadow:0 8px 28px rgba(0,0,0,.3);margin:0;padding:10px 14px">
     <div class="barre" style="margin:0"><b>${coches.size} coché(s) pour l’envoi</b>${cible2seul ? '<span class="sous" style="margin:0">sans vidéo (cible 2)</span>' : sel('video', VIDEOS)}${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}
-    <button class="btn noir" onclick="lotAvecCoches()">Préparer le lot avec ces prospects</button><button class="btn" onclick="coches.clear(); dessinerListeBase()">Tout décocher</button></div>
+    <button class="btn noir" onclick="lotAvecCoches()">Préparer le lot avec ces prospects</button><button class="btn" onclick="coches.clear(); dessinerListeBase()">Tout décocher</button><button class="btn" style="margin-left:auto" onclick="archiverCoches()">🗄 Mettre à l’archive (hors cible)</button></div>
     <div class="sous" style="margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.map(p => p.nom).join(', '))}</div></div>`;
+}
+async function archiverCoches(){
+  const ids = [...coches]; if(!ids.length) return;
+  const noms = ids.map(prospect).filter(Boolean).map(p => '· ' + p.nom).join('\n');
+  if(!(await confirmer(`Mettre ${ids.length} prospect(s) à l’archive, comme « Hors cible » ?\n${noms}\n\nRien n’est supprimé : on les retrouve dans « Archive ».`, 'Archiver'))) return;
+  const champs = { statut:'Hors cible', maj_le:new Date().toISOString() };
+  const rep = await sb.from('pros_prospects').update(champs).in('id', ids);
+  if(rep.error) return toast('Non archivé : ' + rep.error.message, true);
+  ids.forEach(i => { const p = prospect(i); if(p) Object.assign(p, champs); });
+  coches.clear(); dessinerBase(); toast('Mis à l’archive');
 }
 // lot choisi à la main : vos choix priment, les points d'attention sont signalés avant de créer
 async function lotAvecCoches(){
