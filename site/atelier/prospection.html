@@ -234,6 +234,8 @@
   .logoL{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
   .logoV{background:#c7b08a;border-radius:6px;padding:4px 10px;display:inline-flex}
   .logoV img{height:34px;max-width:180px;object-fit:contain}
+  .pied .ligneP{flex-basis:100%;display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center}
+  .pied .envoi{margin:0}
 </style>
 </head>
 <body>
@@ -908,7 +910,7 @@ function dessinerFiche(){
       : etat.outlook.connecte
         ? `<button class="btn noir" onclick="creerBrouillon('${i.id}')">${i.brouillon_le ? 'Refaire le brouillon' : 'Créer le brouillon dans Outlook'}</button>${i.brouillon_le ? '<a class="btn" href="https://outlook.office.com/mail/drafts" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Ouvrir les brouillons ↗</a>' : ''}`
         : `<button class="btn noir" onclick="copierMail('${i.id}')">1 · Copier le mail</button><button class="btn" onclick="ouvrirOutlook('${i.id}')">2 · Ouvrir dans Outlook</button>`}
-    ${envoye ? '' : `<button class="btn" onclick="marquerEnvoye('${i.id}')">Marquer envoyé</button>`}</div>`;
+    ${envoye ? '' : `<button class="btn" onclick="marquerEnvoye('${i.id}')" title="À cliquer quand le message est parti">Marquer envoyé</button>`}</div>`;
   z.innerHTML = tete + `<div class="afaire" id="afaire">${etapes(i)}</div>
   <div class="fCorps${apercuCache() ? ' seul' : ''}"><div class="fGauche" id="it-${i.id}">
     ${p.notes_perso ? `<p class="sous" style="margin:0 0 8px"><b>Mes notes :</b> ${esc(p.notes_perso)}</p>` : ''}
@@ -922,12 +924,14 @@ function dessinerFiche(){
     <div style="margin:4px 0 6px"><span style="font-size:11px;color:var(--muted)">Première phrase</span>${zone(i, 'phrase', c.phrase, 'La phrase qui ouvre le mail')}</div>
     ${p.groupe_cible !== 'cible2' ? rubrique('valeurs', 'Nos valeurs communes') + rubrique('lieu', 'Notre territoire') + rubrique('actu', 'Votre actualité') : ''}
     ${i.lien ? `<p class="sous" style="margin:2px 0 8px">Page Proposition : <a href="${esc(i.lien)}" target="_blank" rel="noopener">ouvrir</a></p>` : ''}
-    ${envoi}
     <div style="margin-top:8px">${blocRemarques(p.id)}</div>
     <div class="pied">${envoye
-      ? `<button class="btn noir" id="principal" onclick="suivant(1)">Suivant →</button><span class="sous" style="margin:0">Envoyé le ${dateFr(i.envoye_le)}</span>`
-      : `<button class="btn noir" id="principal" onclick="validerEtSuivant('${i.id}', this)">${pret(i) ? 'Revalider et suivant →' : 'Valider et suivant →'}</button>
-        <button class="lienb" onclick="statutItem('${i.id}','a_corriger')">${pret(i) ? 'Annuler la validation' : 'À revoir plus tard'}</button><button class="lienb" onclick="retirerEtSuivant('${i.id}')">Retirer du lot</button><button class="lienb" onclick="remplacer('${i.id}')">Remplacer</button>`}
+      ? `${envoi}<button class="btn" id="principal" onclick="suivant(1)">Suivant →</button><span class="sous" style="margin:0">Envoyé le ${dateFr(i.envoye_le)}</span>`
+      : pret(i)
+      ? `<div class="ligneP"><button class="lienb" onclick="validerEtSuivant('${i.id}', this)" title="À faire si vous avez modifié la fiche">Revalider</button><button class="lienb" onclick="statutItem('${i.id}','a_corriger')">Annuler la validation</button><button class="lienb" onclick="retirerEtSuivant('${i.id}')">Retirer du lot</button><button class="lienb" onclick="remplacer('${i.id}')">Remplacer</button></div>
+        <div class="ligneP">${envoi}<button class="lienb" id="principal" onclick="suivant(1, true)">Suivant →</button></div>`
+      : `<button class="btn noir" id="principal" onclick="validerEtSuivant('${i.id}', this)">Valider et suivant →</button>
+        <button class="lienb" onclick="statutItem('${i.id}','a_corriger')">À revoir plus tard</button><button class="lienb" onclick="retirerEtSuivant('${i.id}')">Retirer du lot</button><button class="lienb" onclick="remplacer('${i.id}')">Remplacer</button>`}
       <small>↑ ↓ changer · Ctrl+Entrée valider</small></div>
   </div><div class="fDroite">
     <div class="aTete"><b>${avecPdf(i) ? 'Aperçu du PDF' : insta ? 'Aperçu du message' : 'Aperçu du mail'}</b><button class="lienb" onclick="apercuVisible(false)">Masquer</button></div>
