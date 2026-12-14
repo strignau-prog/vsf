@@ -294,6 +294,7 @@ async function demarrer(){
     C=rc.data.map(function(c){return {type:c.type,moment:c.moment,delai:c.delai,briques:rb.data.filter(function(b){return b.contenu_id===c.id;}).map(function(b){b.champs=b.champs||{};return b;})};});
     var chemins=rb.data.map(function(b){return b.fichier;}).filter(Boolean);
     if(chemins.length){try{var u=await sb.storage.from('vsf-contenus').createSignedUrls(chemins,3600);(u.data||[]).forEach(function(o){if(o.signedUrl)URLS[o.path]=o.signedUrl;});}catch(e){}}
+    if(!un('ce_qu_on_attend','carte').length&&!un('poste','carte').length)return erreur('Les écrans de cette leçon ne sont pas encore écrits. Pour essayer, ouvrez la leçon « Peindre des bâtons d’aplomb ».');
   }catch(e){return erreur('Lecture impossible : '+((e&&e.message)||e));}
   reprendre();
   if(!securise()&&ecranCourant()[1]===0&&S.e!=='poste'){S.e='video';S.max=Math.max(S.max,1);}

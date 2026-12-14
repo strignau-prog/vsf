@@ -739,7 +739,7 @@ function panel(){
   }).join('')+'</div>';
   var cs=contenus(l.c,m.k);
   h+='<div class="scrhd" id="ecrans"><h3>'+m.L+' · '+m.w+' : ce que voit l’apprenant</h3><span class="hint">Touchez un texte pour le corriger. L’ancienne version est gardée.</span></div>';
-  h+='<div class="vues"><a class="pill" style="text-decoration:none" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.code)+'">Parcourir la leçon ↗</a> Voir comme l’apprenant <span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
+  h+='<div class="vues">'+(contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';})?'<a class="pill" style="text-decoration:none" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.code)+'">Parcourir la leçon ↗</a> ':'')+'Voir comme l’apprenant <span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
   var seule=videosDe(l,m.k)[0];
   if(seule&&!cs.some(function(c){return c.type==='capsule_video';}))h+='<div style="max-width:520px;margin:0 0 14px">'+lecteur(seule)+'</div>';
   if(cs.length)h+='<div class="phones'+(S.vue==='ord'?' ord':'')+'">'+cs.map(function(c){return ecran(l,c,S.cs);}).join('')+'</div>';
