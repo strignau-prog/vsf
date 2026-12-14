@@ -172,8 +172,38 @@
   .remL button{margin-left:6px;border:1px solid #185fa5;color:#185fa5;background:#fff;border-radius:999px;padding:0 9px;font-size:12px;cursor:pointer}
   .remAj{display:flex;gap:8px;align-items:flex-start}
   .remAj textarea{min-height:0;height:34px;resize:vertical;padding:6px 9px;font-size:13.5px}
-  .remAccueil .ligneLot{justify-content:flex-start;flex-wrap:wrap}
+  .remAccueil .ligneLot{justify-content:flex-start;flex-wrap:wrap;padding:5px 0;font-size:13.5px}
   @media (max-width:950px){ .main.pleinLot{height:auto} .lot{grid-template-columns:1fr} #lotListe{max-height:230px} .fCorps{grid-template-columns:1fr} .fDroite{border-left:0} }
+  /* accueil en tableau de bord */
+  .tbTete{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .tbTete h1{margin:0;font-size:24px}
+  .tbTete .sous{margin:0}
+  .tuiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .tuile{border:1px solid var(--line);border-radius:12px;padding:8px 14px 10px;background:#fff}
+  .tuile b{display:block;font:600 27px/1.25 Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
+  .tuile span{display:block;font-size:12.5px;color:var(--muted)}
+  .tuile.fort{border-color:var(--accent);background:#fdf6f2}
+  .tuile.fort b{color:var(--accent)}
+  .tb{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 12px;align-items:start}
+  .carreau{border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:12px;background:#fff;overflow-x:auto}
+  .carreau h2{font-size:16px;margin:0 0 7px}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .tbl th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:3px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .tbl td{padding:7px;border-bottom:1px solid #eceae4;white-space:nowrap}
+  .tbl tbody tr{cursor:pointer}
+  .tbl tbody tr:hover td{background:#f3efe7}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+  .jauge{height:6px;width:80px;background:#eceae4;border-radius:3px;overflow:hidden}
+  .jauge i{display:block;height:100%;background:var(--ok)}
+  .commande{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end}
+  .commande label.f{font-size:11.5px}
+  .commande label.f select,.commande label.f input[type=number],.commande label.f input[type=date]{width:auto;padding:5px 9px;font-size:13.5px}
+  .commande label.f input[type=number]{width:68px}
+  .vid{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #eceae4}
+  .vid>div{flex:1;min-width:170px}
+  .vid small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}
+  .vid .btn{font-size:12.5px;padding:4px 11px}
+  @media (max-width:1150px){ .tb{grid-template-columns:1fr} .tuiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
 </style>
 </head>
 <body>
@@ -283,7 +313,7 @@ function majRemarques(pid){
 }
 function remarquesAccueil(){
   const l = etat.remarques.filter(aLire); if(!l.length) return '';
-  return `<div class="bloc remAccueil" style="border-color:#185fa5"><h2>💬 ${l.length} remarque(s) à lire</h2>${l.map(r => { const p = prospect(r.prospect_id); return `<div class="ligneLot" onclick="ouvrirRemarque('${esc(r.prospect_id)}')"><b style="text-transform:uppercase">${esc(p ? p.nom : r.prospect_id)}</b><span style="flex:1">${esc(r.texte)}</span><span class="sous" style="margin:0">${esc(nomDe(r.auteur_email))}, ${dateFr(r.cree_le)}</span></div>`; }).join('')}<p class="sous" style="margin:8px 0 0">Cliquez sur une ligne pour ouvrir la fiche, puis « ✓ Pris en compte ».</p></div>`;
+  return `<div class="carreau remAccueil" style="border-color:#185fa5"><h2>💬 ${l.length} remarque(s) à lire</h2>${l.map(r => { const p = prospect(r.prospect_id); return `<div class="ligneLot" onclick="ouvrirRemarque('${esc(r.prospect_id)}')"><b style="text-transform:uppercase">${esc(p ? p.nom : r.prospect_id)}</b><span style="flex:1">${esc(r.texte)}</span><span class="sous" style="margin:0">${esc(nomDe(r.auteur_email))}, ${dateFr(r.cree_le)}</span></div>`; }).join('')}</div>`;
 }
 // ouvre la fiche là où elle se relit : dans son lot en cours, sinon dans la base
 function ouvrirRemarque(pid){
@@ -404,46 +434,73 @@ function compteurs(cible){
 function dessinerAccueil(){
   const c = etat.commande, zones = [...new Set(etat.prospects.map(p => p.zone).filter(Boolean))].sort();
   const sel = (k, opts) => `<select data-cmd="${k}">${opts.map(o => `<option value="${esc(o[0])}" ${String(c[k]) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
-  const vide = !etat.prospects.length;
-  const nbDispo = vide ? 0 : eligibles({ ...c, source: c.cible === 'premium' ? c.source : '' }).length;
+  if(!etat.prospects.length){
+    $('main').innerHTML = `<h1>Prospection</h1><div class="bloc"><h2>Importer le vivier (une seule fois)</h2><p class="sous">Choisissez le fichier <b>prospection-import.zip</b> : il contient les prospects, les textes déjà écrits et le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="alerte" style="min-height:20px"></p></div>`;
+    return;
+  }
+  const nbDispo = eligibles({ ...c, source: c.cible === 'premium' ? c.source : '' }).length;
   const s51 = etat.prospects.filter(p => p.shortlist === 'S51');
   const pagesVideo = etat.pages.filter(p => p.video_url || p.video_path);
-  const choixVideo = (cle, titre) => { const g = etat.reglages[cle] || {}, page = g.page && etat.pages.find(p => p.id === g.page), pret = !!(g.fichier || page);
-    return `<div class="etat"><b>${titre}</b>
-    <div style="margin:4px 0 8px;font-weight:600;color:${pret ? 'var(--ok)' : 'var(--red)'}">${g.fichier ? '✓ déposée : ' + esc(g.nom || '') : page ? '✓ reprise de la page « ' + esc(page.entreprise) + ' »' : 'pas encore déposée'}</div>
-    <label class="btn noir" style="display:inline-block">${pret ? 'Remplacer le fichier mp4' : 'Choisir le fichier mp4'}<input type="file" accept="video/mp4,video/quicktime" style="display:none" onchange="deposerVideo('${cle}', this.files[0])"></label>
-    ${pret ? `<button class="btn" onclick="voirVideo('${cle}')">▶ Voir</button>` : ''}
-    <details style="margin-top:8px"><summary style="font-weight:400;font-size:12px">ou reprendre celle d’une page déjà en ligne</summary><select data-video="${cle}" style="margin-top:6px"><option value="">—</option>${pagesVideo.map(p => `<option value="${p.id}" ${g.page === p.id ? 'selected' : ''}>${esc(p.entreprise)}</option>`).join('')}</select></details></div>`; };
+  const lots = etat.lots.filter(l => l.statut !== 'abandonne').map(l => {
+    const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'), v = it.filter(i => i.statut === 'valide');
+    const relire = it.filter(i => i.statut === 'a_relire' || i.statut === 'a_corriger').length, envoyes = it.filter(i => i.statut === 'envoye').length;
+    const brouillons = etat.outlook.connecte ? v.filter(i => i.contenu?.canal === 'mail' && !i.brouillon_le).length : 0;
+    const reste = relire ? `${relire} à relire` : brouillons ? `${brouillons} brouillon(s) à créer` : v.length ? `${v.length} à envoyer` : 'terminé';
+    return { l, n:it.length, relire, valides:v.length, envoyes, reste, remarques:it.filter(i => remarquesDe(i.prospect_id).some(aLire)).length, fait:it.length ? Math.round((it.length - relire) * 100 / it.length) : 0 };
+  });
+  const somme = k => lots.reduce((t, x) => t + x[k], 0);
+  const cibles = Object.keys(CIBLES).map(k => [k, compteurs(k)]);
+  const total = k => cibles.reduce((t, x) => t + x[1][k], 0);
+  const tuile = (n, lib, fort, id) => `<div class="tuile${fort ? ' fort' : ''}"><b ${id ? `id="${id}"` : ''}>${n}</b><span>${lib}</span></div>`;
+  const video = (cle, titre) => { const g = etat.reglages[cle] || {}, page = g.page && etat.pages.find(p => p.id === g.page), ok = !!(g.fichier || page);
+    const nom = g.fichier ? g.nom || 'fichier déposé' : page ? 'reprise de la page « ' + page.entreprise + ' »' : 'pas encore déposée';
+    return `<div class="vid"><div><b>${ok ? '✓' : '✕'} ${titre}</b><small title="${esc(nom)}" style="${ok ? '' : 'color:var(--red)'}">${esc(nom)}</small></div>
+      ${ok ? `<button class="btn" onclick="voirVideo('${cle}')">▶ Voir</button>` : ''}
+      <label class="btn">${ok ? 'Remplacer' : 'Choisir le mp4'}<input type="file" accept="video/mp4,video/quicktime" hidden onchange="deposerVideo('${cle}', this.files[0])"></label></div>`; };
+  const o = etat.outlook;
   $('main').innerHTML = `
-  <h1>Prospection</h1>
-  <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
-  ${blocOutlook()}
+  <div class="tbTete"><h1>Prospection</h1>
+    ${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}
+    <span style="margin-left:auto"></span><button class="btn" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn noir" onclick="ouvrirBase()">📋 Base des ${etat.prospects.filter(p => !exclu0(p)).length} prospects</button></div>
   <div id="remAccueil">${remarquesAccueil()}</div>
-  ${vide ? `<div class="bloc"><h2>Importer le vivier (une seule fois)</h2><p class="sous">Choisissez le fichier <b>prospection-import.zip</b> : il contient les prospects, les textes déjà écrits et le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="alerte" style="min-height:20px"></p></div>` : `
-  <p style="margin:0 0 14px"><button class="btn noir" onclick="ouvrirBase()">📋 Voir la base des ${etat.prospects.filter(p => !exclu0(p)).length} prospects</button></p>
-  <div class="bloc"><h2>État par cible</h2><div class="g4">
-    ${Object.keys(CIBLES).map(k => { const n = compteurs(k); return `<div class="etat"><b>${CIBLES[k]}</b>${n.a} à contacter · ${n.c} contacté(s) · ${n.r} réponse(s)<br>dont ${n.mail} avec e-mail${n.insta ? ', ' + n.insta + ' par Instagram seulement' : ''}</div>`; }).join('')}
-    <div class="etat"><b>Convertis</b>${etat.prospects.filter(p => p.carte_id).length} fiche(s) prospect (lot 2)</div>
-  </div></div>
-  <div class="bloc"><h2>Les deux vidéos</h2><p class="sous">À déposer une seule fois.</p><div class="g2">${choixVideo('video_fiers', 'Vidéo AVEC Fiers de lettres')}${choixVideo('video_generique', 'Vidéo SANS Fiers de lettres')}</div></div>
-  <div class="bloc"><h2>Commander un lot</h2><div class="g3">
-    <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
-    <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
-    <label class="f">À partir de${c.cible === 'premium' ? sel('source', [['S51', `Shortlist cible 3 S51 (${s51.length})`], ['', 'Tout le vivier']]) : '<select disabled><option>Tout le vivier</option></select>'}</label>
-    <label class="f">Nombre (15 au maximum)<input type="number" min="1" max="15" value="${c.nombre}" data-cmd="nombre"></label>
-    <label class="f">Zone${sel('zone', [['', 'Toutes'], ['Bretagne', 'Bretagne'], ...zones.map(z => [z, z])])}</label>
-    <label class="f">Quand (vide = maintenant)<input type="date" value="${c.quand}" data-cmd="quand"></label>
-    <label class="f">PDF joint${sel('pdf', [['dossier', 'Dossier selon la cible'], ['aucun', 'Aucun']])}</label>
-    <label class="f">Vidéo (la même pour tout le lot, en lien)${c.cible === 'cible2' ? '<select disabled><option>Aucune pour la cible 2</option></select>' : sel('video', VIDEOS)}</label>
-    <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="btn noir" onclick="preparerLot()">Préparer le lot</button></div>
-  </div><p class="sous" style="margin:8px 0 0">${nbDispo} prospect(s) disponible(s) avec ce choix (jamais contactés, ${c.canal === 'mail' ? 'avec un e-mail' : 'avec un compte Instagram'}${c.cible === 'cible2' ? '' : c.video === 'fiers' ? ', « Enseigne Vivante » = Oui' : ', « Enseigne Vivante » = Non ou vide'}).</p></div>
-  <div class="bloc"><h2>Lots en cours</h2>${etat.lots.filter(l => l.statut !== 'abandonne').map(l => { const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'); return `<div class="ligneLot" onclick="ouvrirLot('${l.id}')"><span>${esc(CIBLES[l.cible] || l.cible)} · ${nomVideo(l.video_choix)} · ${it.length} prospect(s) · prévu le ${dateFr(l.quand)} · ${it.filter(i => i.statut === 'envoye').length} envoyé(s)</span><span class="pastille p-${l.statut}">${STATUTS_LOT[l.statut]}</span></div>`; }).join('') || '<p class="sous">Aucun lot pour le moment.</p>'}</div>
-  <div class="bloc"><h2>Ajouter un prospect</h2><div class="g3">
-    <label class="f">Entreprise<input type="text" id="ajNom" placeholder="Biscuiterie La Trinitaine"></label>
-    <label class="f">Dirigeant (facultatif)<input type="text" id="ajDir"></label>
-    <div style="display:flex;align-items:flex-end"><button class="btn" onclick="chercherEntreprise()">Chercher</button></div></div><div id="ajRes"></div></div>
-  <div class="bloc"><details ${etat.reglagesOuverts ? 'open' : ''} ontoggle="etat.reglagesOuverts = this.open"><summary>Réglages : recharger le paquet d’import</summary>
-    <p class="sous" style="margin:12px 0 4px">Recharger le paquet d’import ajoute seulement les prospects absents et remplace le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="sous"></p></details></div>`}`;
+  <div class="tuiles">
+    ${tuile(somme('relire'), 'fiches à relire', somme('relire') > 0)}
+    ${tuile(somme('valides'), 'validées, à envoyer', somme('valides') > 0)}
+    ${tuile(total('mail'), 'à contacter avec e-mail')}
+    ${tuile(total('c'), 'contactés')}
+    ${tuile(total('r'), 'réponses · ' + etat.prospects.filter(p => p.carte_id).length + ' converti(s)')}
+    ${tuile('…', 'IA ce mois, sur 30 €', false, 'tuileIA')}
+  </div>
+  <div class="tb"><div>
+    <section class="carreau"><h2>Lots en cours</h2>${lots.length ? `<table class="tbl"><thead><tr><th>Lot du</th><th>Cible</th><th>Vidéo</th><th class="num">Fiches</th><th class="num">Validées</th><th class="num">Envoyées</th><th>Relecture</th><th>À faire</th><th></th></tr></thead><tbody>
+      ${lots.map(x => `<tr onclick="ouvrirLot('${x.l.id}')"><td><b>${dateFr(x.l.quand)}</b></td><td>${esc(COURT[x.l.cible] || x.l.cible)}</td><td>${{ fiers:'avec Fiers', generique:'sans Fiers' }[x.l.video_choix] || 'aucune'}</td><td class="num">${x.n}</td><td class="num">${x.valides + x.envoyes}</td><td class="num">${x.envoyes}</td><td><div class="jauge" title="${x.fait} % relu"><i style="width:${x.fait}%"></i></div></td><td><b>${x.reste}</b>${x.remarques ? ` <span class="bulle">💬 ${x.remarques}</span>` : ''}</td><td>Ouvrir →</td></tr>`).join('')}</tbody></table>` : '<p class="sous" style="margin:0">Aucun lot pour le moment.</p>'}</section>
+    <section class="carreau"><h2>Nouveau lot</h2><div class="commande">
+      <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
+      <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
+      <label class="f">À partir de${c.cible === 'premium' ? sel('source', [['S51', `Shortlist S51 (${s51.length})`], ['', 'Tout le vivier']]) : '<select disabled><option>Tout le vivier</option></select>'}</label>
+      <label class="f">Nombre<input type="number" min="1" max="15" value="${c.nombre}" data-cmd="nombre"></label>
+      <label class="f">Zone${sel('zone', [['', 'Toutes'], ['Bretagne', 'Bretagne'], ...zones.map(z => [z, z])])}</label>
+      <label class="f">Quand<input type="date" value="${c.quand}" data-cmd="quand"></label>
+      <label class="f">PDF joint${sel('pdf', [['dossier', 'Dossier selon la cible'], ['aucun', 'Aucun']])}</label>
+      <label class="f">Vidéo${c.cible === 'cible2' ? '<select disabled><option>Aucune</option></select>' : sel('video', VIDEOS)}</label>
+      <button class="btn noir" onclick="preparerLot()">Préparer le lot</button>
+    </div><p class="sous" style="margin:7px 0 0">${nbDispo} disponible(s) : jamais contactés, ${c.canal === 'mail' ? 'avec e-mail' : 'avec Instagram'}${c.cible === 'cible2' ? '' : c.video === 'fiers' ? ', « Enseigne Vivante » = Oui' : ', « Enseigne Vivante » = Non'}.</p></section>
+  </div><div>
+    <section class="carreau"><h2>Par cible</h2><table class="tbl"><thead><tr><th>Cible</th><th class="num">À contacter</th><th class="num">E-mail</th><th class="num" title="Instagram sans e-mail">Insta seul</th><th class="num">Contactés</th><th class="num">Réponses</th></tr></thead><tbody>
+      ${cibles.map(([k, n]) => `<tr onclick="voirCible('${k}')" title="Voir ces prospects dans la base"><td><b>${COURT[k]}</b></td><td class="num">${n.a}</td><td class="num">${n.mail}</td><td class="num">${n.insta}</td><td class="num">${n.c}</td><td class="num">${n.r}</td></tr>`).join('')}</tbody></table></section>
+    <section class="carreau"><h2>Vidéos</h2>${video('video_fiers', 'Avec Fiers de lettres')}${video('video_generique', 'Sans Fiers de lettres')}</section>
+    <section class="carreau"><details ${etat.reglagesOuverts ? 'open' : ''} ontoggle="etat.reglagesOuverts = this.open"><summary style="font-size:13.5px">Réglages</summary>
+      <p class="sous" style="margin:10px 0 4px">Reprendre la vidéo d’une page déjà en ligne :</p>
+      <div class="commande">${[['video_fiers', 'Avec Fiers'], ['video_generique', 'Sans Fiers']].map(([cle, lib]) => `<label class="f">${lib}<select data-video="${cle}"><option value="">—</option>${pagesVideo.map(p => `<option value="${p.id}" ${etat.reglages[cle]?.page === p.id ? 'selected' : ''}>${esc(p.entreprise)}</option>`).join('')}</select></label>`).join('')}</div>
+      <p class="sous" style="margin:12px 0 4px">Recharger le paquet d’import (ajoute les prospects absents, remplace le modèle du dossier) :</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="sous"></p></details></section>
+  </div></div>`;
+  chargerMois();
+}
+function voirCible(k){ Object.assign(filtreBase, { cible:k, q:'', region:'', statut:'', mail:'', contact:'', liste:'', archive:false }); ouvrirBase(); }
+async function chargerMois(){
+  const debut = new Date(); debut.setUTCDate(1); debut.setUTCHours(0, 0, 0, 0);
+  const r = await sb.from('pros_ia_usage').select('cout_eur').gte('le', debut.toISOString());
+  const z = $('tuileIA'); if(z) z.textContent = r.error ? '—' : euro((r.data || []).reduce((t, l) => t + Number(l.cout_eur), 0));
 }
 $('main').addEventListener('change', async e => {
   const t = e.target;
@@ -730,37 +787,6 @@ function exporterBase(){
   const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(c[0] === 'fonction' ? fonctionDe(p) : c[0] === 'interlocuteur' ? contactNom(p) : p[c[0]])).join(';'))].join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })), a = document.createElement('a');
   a.href = url; a.download = 'prospects_' + aujourdhui() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
-/* ------------------------------------------------------------ ajouter un prospect ------------------------------------------------------------ */
-let trouvees = [];
-async function chercherEntreprise(){
-  const nom = $('ajNom').value.trim(), dir = $('ajDir').value.trim(), z = $('ajRes');
-  if(!nom) return;
-  z.innerHTML = '<p class="sous">Recherche…</p>';
-  try{
-    const r = await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=8&q=' + encodeURIComponent((nom + ' ' + dir).trim()));
-    if(!r.ok) throw new Error('service indisponible');
-    trouvees = (await r.json()).results || [];
-    z.innerHTML = trouvees.map((x, i) => {
-      const s = x.siege || {}, doublon = etat.prospects.find(p => p.id === s.siret || norm(p.nom) === norm(x.nom_complet) || (p.raison && norm(p.raison) === norm(x.nom_raison_sociale)));
-      const naf = s.activite_principale || x.activite_principale || '';
-      const devine = /^(71\.11|74\.10|73\.11)/.test(naf) ? 'prescripteur' : /^(47|56|96)/.test(naf) ? 'cible2' : 'premium';
-      return `<div class="ligneLot" style="cursor:default"><div><b>${esc(x.nom_complet)}</b><div class="sous" style="margin:0">${esc([x.siren, naf, s.adresse, (x.dirigeants || []).slice(0, 2).map(d => [d.prenoms, d.nom].filter(Boolean).join(' ') || d.denomination).join(', ')].filter(Boolean).join(' · '))}</div>${doublon ? `<div class="alerte">Déjà en base : ${esc(doublon.nom)} (${esc(doublon.statut)})</div>` : ''}</div>
-        <div class="barre" style="margin:0"><select id="ajCible${i}">${Object.entries(CIBLES).map(([k, v]) => `<option value="${k}" ${k === devine ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn" ${doublon ? 'disabled' : ''} onclick="ajouterProspect(${i})">Ajouter</button></div></div>`;
-    }).join('') || '<p class="sous">Aucune entreprise trouvée.</p>';
-  }catch(e){ z.innerHTML = '<p class="alerte ko">Recherche impossible : ' + esc(e.message) + '</p>'; }
-}
-async function ajouterProspect(i){
-  const x = trouvees[i], s = x.siege || {}, groupe = $('ajCible' + i).value, d = (x.dirigeants || []).find(d => d.nom);
-  const dep = s.departement || '';
-  const zone = ({ '22':"Bretagne · 22 Côtes-d'Armor", '29':'Bretagne · 29 Finistère', '35':'Bretagne · 35 Ille-et-Vilaine', '56':'Bretagne · 56 Morbihan', '44':'Bretagne · 44 Loire-Atlantique' })[dep] || 'France';
-  const ligne = { id:s.siret || x.siren, canal: groupe === 'cible2' ? 'Cible 2 · mail semi-perso' : 'Premium', groupe_cible:groupe, cible_num: groupe === 'cible2' ? 2 : groupe === 'prescripteur' ? 7 : 3, nom:x.nom_complet, raison:x.nom_raison_sociale || null,
-    commune:s.libelle_commune || null, dept:dep || null, zone, activite:s.activite_principale || null, adresse:s.adresse || null, dirigeant: d ? [d.prenoms, d.nom].filter(Boolean).join(' ') + (d.qualite ? ' (' + d.qualite + ')' : '') : ($('ajDir').value.trim() || null),
-    statut:'Nouveau', ajoute_le:aujourdhui() };
-  const r = await sb.from('pros_prospects').insert(ligne);
-  if(r.error) return toast(r.error.message, true);
-  toast('Prospect ajouté'); await recharger();
 }
 
 /* ------------------------------------------------------------ relecture d'un lot ------------------------------------------------------------ */
