@@ -183,7 +183,31 @@ button{font:inherit;color:inherit}
   .seul .pt{margin-left:6px}.seul .ls{padding:6px 4px 6px 22px}.seul .ls::before{left:10px}
   .seul .ls .tt,.seul .pt .tt,.seul .th .tt{white-space:normal}.seul .ls .tt{flex:1 1 0}
   .ouvrir span{display:none}
+  .seul .ls{flex-wrap:wrap}.seul .sit{order:9;width:100%;min-width:0;padding-left:17px}
 }
+/* situations de travail */
+.sits{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.sf{border:1.5px solid #ddd;border-radius:999px;background:#fff;padding:5px 13px;font:700 13px Inter,Arial,sans-serif;cursor:pointer;color:#111}
+.sf b{margin-left:5px;font-size:15px;font-weight:900}.sf.on{background:#111;border-color:#111;color:#fff}
+.sf.al{border-color:#A60000;color:#A60000}.sf.al.on{background:#A60000;color:#fff}
+.sit{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:190px}
+.s{border:1.5px solid transparent;border-radius:999px;background:#efe8dc;color:#111;padding:1px 11px;font:700 12.5px Inter,Arial,sans-serif;white-space:nowrap}
+button.s{cursor:pointer}button.s:hover{border-color:#111}
+.s.ch{background:#fff;border:1.5px dashed #A60000;color:#A60000}.s.tr{background:#111;color:#fff}
+.plus{font-size:12px;font-weight:800;color:#6b5d4a}
+.seul .ls .tt{flex:0 0 min(520px,44%)}
+.seul .ls .nvz{display:inline-flex;min-width:56px;flex:none}
+.ql{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8a7a62;margin:14px 0 6px}
+.rd{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;text-align:left;padding:6px 10px;border-radius:9px;font:600 14px Inter,Arial,sans-serif;cursor:pointer;color:#111}
+.rd u{width:14px;height:14px;border-radius:50%;border:2px solid #aaa;text-decoration:none;flex:none}
+.rd.on{background:#111;color:#fff}.rd.on u{background:#fff;border-color:#fff}
+.cs2{display:flex;flex-wrap:wrap;gap:6px}
+.co{border:1.5px solid #ccc;border-radius:999px;background:#fff;padding:4px 11px;font:700 12.5px Inter,Arial,sans-serif;cursor:pointer;color:#111}
+.co.on{background:#efe8dc;border-color:#C4AE8F}
+.bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.bts button{border:1.5px solid #ccc;border-radius:999px;background:#fff;padding:8px 18px;font:800 14px Inter,Arial,sans-serif;cursor:pointer;color:#111}
+.bts button.f{background:#111;border-color:#111;color:#fff}.bts button:disabled{opacity:.4;cursor:default}
+
 /* leçon ouverte */
 .titre{cursor:text;border-radius:6px}.titre:hover{background:#fff7d6}
 .pen{border:0;background:none;cursor:pointer;color:#A60000;font-size:17px;vertical-align:middle}
@@ -231,7 +255,7 @@ button{font:inherit;color:inherit}
   <div class="guide"><span><b>1</b>Choisissez une leçon</span><span><b>2</b>Ouvrez un des 4 moments</span><span><b>3</b>Corrigez, commentez, ou dites « C'est bon »</span></div>
   <div class="todo" id="todo"></div>
   <div class="cols" id="cols">
-    <div class="tree" id="tree"><input class="search" id="q" placeholder="Chercher une leçon…"><div class="zoom" id="zoom" hidden>Déplier jusqu'à <span class="seg"><button data-prof="1">Thèmes</button><button data-prof="2">Parties</button><button class="on" data-prof="3">Leçons</button></span></div><div id="tr"></div></div>
+    <div class="tree" id="tree"><input class="search" id="q" placeholder="Chercher une leçon…"><div class="zoom" id="zoom" hidden>Déplier jusqu'à <span class="seg"><button data-prof="1">Thèmes</button><button data-prof="2">Parties</button><button class="on" data-prof="3">Leçons</button></span></div><div class="sits" id="sits" hidden></div><div id="tr"></div></div>
     <div class="droite"><button class="pill retour" id="retour">← Revenir à l'arbre</button><div id="panel"><div class="empty">Chargement…</div></div></div>
   </div>
   <p class="foot">Titres provisoires, sans noms propres. Les illustrations de la démonstration sont provisoires.</p>
@@ -277,7 +301,7 @@ var PIC={pinceau:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" strok
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var Q=new URLSearchParams(location.search);
-var S={mode:'n',role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),ouvert:{},entr:false,vue:'tel',filtre:null,prof:3,renT:null,mm:null};
+var S={mode:'n',sit:null,role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),ouvert:{},entr:false,vue:'tel',filtre:null,prof:3,renT:null,mm:null};
 var themes=[],parts=[],lecons=[],byCode={},C={},B={},URLS={},CH=null;
 var notes={},chg={},deps={},demandes={},file=Promise.resolve();
 var seq=0;
@@ -375,6 +399,125 @@ async function lireArbre(){
   });
   var e=rm.data.filter(function(m){return m.code===ENTRAINEMENT;})[0];
   if(e){var x=lecon(e);x.p=null;x.entr=true;byCode[ENTRAINEMENT]=x;}
+  await lireSituations();
+}
+/* les situations de travail du référentiel métier, et le lien de chaque leçon avec elles.
+   Une lecture qui échoue laisse l'arbre tel quel, sans les pastilles. */
+var SIT=[],LIENS={};
+async function lireSituations(){
+  try{
+    var codes=lecons.map(function(l){return l.c;});if(!codes.length)return;
+    var r=await VSF.sb.from('vsf_form_module_situations').select('module_code,situation_code,niveau,role').in('module_code',codes);
+    if(r.error)throw r.error;
+    LIENS={};r.data.forEach(function(x){(LIENS[x.module_code]=LIENS[x.module_code]||[]).push(x);});
+    if(!SIT.length&&r.data.length){
+      var rs=await VSF.sb.from('vsf_fiche_situations').select('situation_code,nom,intitule').like('situation_code',r.data[0].situation_code.split(':')[0]+':%');
+      if(rs.error)throw rs.error;
+      var vus={};
+      SIT=rs.data.filter(function(x){return !vus[x.situation_code]&&(vus[x.situation_code]=true);}).sort(function(a,b){return a.situation_code.localeCompare(b.situation_code,'fr',{numeric:true});})
+        .map(function(x){var nom=x.nom||x.intitule||x.situation_code;return {c:x.situation_code,nom:nom,court:nom.split(/[\s,]+/)[0]};});
+    }
+  }catch(e){SIT=[];LIENS={};}
+}
+function uniques(t){return t.filter(function(v,i){return t.indexOf(v)===i;}).sort();}
+/* t : 'ch' à choisir, 'tr' transversale, 'p' avec une situation principale */
+function sitDe(code){
+  var l=LIENS[code]||[];if(!l.length)return {t:'ch',p:[],a:[]};
+  var p=uniques(l.filter(function(x){return x.role==='principal';}).map(function(x){return x.situation_code;}));
+  var a=uniques(l.map(function(x){return x.situation_code;})).filter(function(v){return p.indexOf(v)<0;});
+  return {t:p.length?'p':'tr',p:p,a:a};
+}
+function sitUne(c){return SIT.filter(function(x){return x.c===c;})[0]||{c:c,nom:c,court:c};}
+function sitTexte(code){var s=sitDe(code);return s.t==='ch'?'à choisir':s.t==='tr'?'Transversale':s.p.map(function(c){return sitUne(c).court;}).join(' + ');}
+function dansSit(l,f){var s=sitDe(l.c);return f==='ch'?s.t==='ch'&&!l.demo:f==='tr'?s.t==='tr':s.p.indexOf(f)>=0;}
+function pastille(l){
+  if(!SIT.length)return '';
+  if(l.demo&&!LIENS[l.c])return '<span class="sit"></span>';
+  var s=sitDe(l.c),noms=function(t){return t.map(function(c){return sitUne(c).nom;}).join(', ');};
+  var titre=s.t==='ch'?'Aucune situation de travail':s.t==='tr'?'Sert à toutes les situations':noms(s.p)+(s.a.length?' · aussi : '+noms(s.a):'');
+  var cl='s'+(s.t==='ch'?' ch':s.t==='tr'?' tr':''),texte=s.t==='ch'?'Situation à choisir':sitTexte(l.c);
+  return '<span class="sit">'+(S.role==='a'?'<button type="button" class="'+cl+'" data-sit="'+esc(l.c)+'" title="'+esc(titre)+'">'+esc(texte)+'</button>':'<span class="'+cl+'" title="'+esc(titre)+'">'+esc(texte)+'</span>')+
+    (s.t==='p'&&s.a.length?'<span class="plus" title="'+esc('Aussi : '+noms(s.a))+'">+'+s.a.length+'</span>':'')+'</span>';
+}
+function filtresSit(){
+  var z=$('sits');z.hidden=S.mode!=='a'||!SIT.length;if(z.hidden){z.innerHTML='';return;}
+  var ls=actives(),n=function(f){return ls.filter(function(l){return dansSit(l,f);}).length;};
+  var bt=function(f,t,nb,al){return '<button type="button" class="sf'+(al?' al':'')+((S.sit||'')===f?' on':'')+'" data-sf="'+esc(f)+'">'+esc(t)+(nb==null?'':'<b>'+nb+'</b>')+'</button>';};
+  var h=bt('','Toutes',null)+SIT.map(function(x){return bt(x.c,x.court,n(x.c));}).join(''),tr=n('tr'),ch=n('ch');
+  if(tr||S.sit==='tr')h+=bt('tr','Transversales',tr);
+  if(ch||S.sit==='ch')h+=bt('ch','À choisir',ch,true);
+  z.innerHTML=h;
+}
+/* écrire les liens d'une leçon : on ajoute d'abord, on retire ensuite, pour ne jamais la laisser sans lien en cas de panne */
+async function poserLiens(code,lignes){
+  var avant=(LIENS[code]||[]).slice();
+  if(lignes.length){
+    var u=await VSF.sb.from('vsf_form_module_situations').upsert(lignes.map(function(x){return {module_code:code,situation_code:x.situation_code,niveau:x.niveau,role:x.role};}),{onConflict:'module_code,situation_code,niveau'});
+    if(u.error)throw u.error;
+  }
+  var trop={};
+  avant.forEach(function(a){if(!lignes.some(function(x){return x.situation_code===a.situation_code&&x.niveau===a.niveau;}))(trop[a.situation_code]=trop[a.situation_code]||[]).push(a.niveau);});
+  for(var sc in trop){var d=await VSF.sb.from('vsf_form_module_situations').delete().eq('module_code',code).eq('situation_code',sc).in('niveau',trop[sc]);if(d.error)throw d.error;}
+}
+/* pr : la situation principale, ou 'tr' ; aussi : les autres */
+function lignesPour(code,pr,aussi){
+  var l=byCode[code],anciens=LIENS[code]||[];
+  var tous=uniques(anciens.map(function(x){return x.niveau;}));
+  if(!tous.length)for(var n=l.n;n<=l.n2;n++)tous.push(n);
+  var niveaux=function(sc,role){var d=uniques(anciens.filter(function(x){return x.situation_code===sc&&(role!=='principal'||x.role===role);}).map(function(x){return x.niveau;}));return d.length?d:tous;};
+  var out=[],mettre=function(sc,role){niveaux(sc,role).forEach(function(n){out.push({situation_code:sc,niveau:n,role:role});});};
+  if(pr==='tr')SIT.forEach(function(x){mettre(x.c,'aussi');});
+  else{mettre(pr,'principal');aussi.forEach(function(sc){if(sc!==pr)mettre(sc,'aussi');});}
+  return out;
+}
+async function enregistrerSituation(code,lignes,texte,annulable){
+  var avant=(LIENS[code]||[]).slice();
+  try{
+    await poserLiens(code,lignes);await lireSituations();
+    toast(texte||'Situation enregistrée.',annulable===false?null:function(){enregistrerSituation(code,avant,'Annulé.',false);});
+  }catch(e){await lireSituations();toast(e&&e.message||'La situation n’a pas été enregistrée.');}
+  draw();
+}
+/* la fenêtre : un clic sur la pastille */
+function choisirSituation(code){
+  if(S.role!=='a'||!SIT.length||!byCode[code])return;
+  var s=sitDe(code),pr=s.t==='p'?s.p[0]:s.t==='tr'?'tr':null,aussi=s.t==='p'?s.a.concat(s.p.slice(1)):[];
+  var corps=function(){
+    return '<h3>'+esc(byCode[code].t)+'</h3><p class="ql">Situation principale</p>'+
+      SIT.map(function(x){return '<button type="button" class="rd'+(pr===x.c?' on':'')+'" data-pr="'+esc(x.c)+'"><u></u>'+esc(x.nom)+'</button>';}).join('')+
+      '<button type="button" class="rd'+(pr==='tr'?' on':'')+'" data-pr="tr"><u></u>Transversale : sert à toutes</button>'+
+      (pr==='tr'?'':'<p class="ql">Aussi utile pour</p><div class="cs2">'+SIT.filter(function(x){return x.c!==pr;}).map(function(x){var on=aussi.indexOf(x.c)>=0;return '<button type="button" class="co'+(on?' on':'')+'" data-au="'+esc(x.c)+'">'+(on?'✓ ':'')+esc(x.court)+'</button>';}).join('')+'</div>')+
+      '<div class="bts"><button type="button" class="f" data-ok'+(pr?'':' disabled')+'>Enregistrer</button><button type="button" data-x>Annuler</button></div>';
+  };
+  modale(corps(),function(v){
+    v.addEventListener('click',function(e){
+      var r=e.target.closest('[data-pr]'),a=e.target.closest('[data-au]'),ok=e.target.closest('[data-ok]');
+      if(r)pr=r.dataset.pr;
+      else if(a){var i=aussi.indexOf(a.dataset.au);if(i<0)aussi.push(a.dataset.au);else aussi.splice(i,1);}
+      else if(ok){fermer();enregistrerSituation(code,lignesPour(code,pr,aussi));return;}
+      else return;
+      v.firstChild.innerHTML=corps();
+    });
+  });
+}
+/* une nouvelle leçon : la question avant de l'ajouter ; fermer la fenêtre vaut « plus tard » */
+function demanderSituation(titre,ajouter){
+  var pr=null,fait=false;
+  var finir=function(choix){if(fait)return;fait=true;fermer();ajouter(choix);};
+  var corps=function(){
+    return '<h3>Nouvelle leçon</h3><p><b>'+esc(titre)+'</b></p><p class="ql">Elle sert à quelle situation ?</p><div class="cs2">'+
+      SIT.concat([{c:'tr',court:'Transversale'}]).map(function(x){return '<button type="button" class="co'+(pr===x.c?' on':'')+'" data-pr="'+esc(x.c)+'">'+(pr===x.c?'✓ ':'')+esc(x.court)+'</button>';}).join('')+
+      '</div><div class="bts"><button type="button" class="f" data-ok'+(pr?'':' disabled')+'>Ajouter</button><button type="button" data-tard>Choisir plus tard</button></div>';
+  };
+  modale(corps(),function(v){
+    var fermeture=v.onclick;
+    v.onclick=function(e){
+      var r=e.target.closest('[data-pr]');
+      if(r){pr=r.dataset.pr;v.firstChild.innerHTML=corps();return;}
+      if(e.target.closest('[data-ok]'))finir(pr);
+      else if(e.target===v||e.target.closest('[data-tard]'))finir(null);
+    };
+  });
 }
 function lecon(m){
   var n=niv(m),code=m.code.replace(/@test$/,'');
@@ -390,7 +533,7 @@ function etat(l){
   return MO.every(function(m,i){return estBon(l,m.k)||(i===0&&!l.sur&&!contenus(l.c,m.k).length);})?'relue':'brouillon';
 }
 function actives(){return lecons.filter(function(l){var p=part(l.p);return !l.arch&&p&&!p.arch&&!theme(p.thc).arch;});}
-function visibles(){return actives().filter(function(l){return (!S.q||l.t.toLowerCase().indexOf(S.q)>=0)&&(!S.filtre||A_FAIRE.filter(function(a){return a[0]===S.filtre;})[0][2](l));});}
+function visibles(){return actives().filter(function(l){return (!S.q||l.t.toLowerCase().indexOf(S.q)>=0)&&(!S.filtre||A_FAIRE.filter(function(a){return a[0]===S.filtre;})[0][2](l))&&(!triSit()||dansSit(l,S.sit));});}
 /* ce qu'il manque au maître : la photo du beau et les ratés (leçon pratique), la note vocale (leçon de savoir). La vidéo n'est pas comptée tant qu'elle n'est pas gardée. */
 function manque(l){
   return (l.pr?['beau','rates']:['vocal']).some(function(id){
@@ -412,6 +555,7 @@ function resteAFaire(){
 }
 
 /* ---------- arbre ---------- */
+function triSit(){return S.mode==='a'&&S.sit&&SIT.length?S.sit:null;}
 function dot(l){var e=etat(l);return '<span class="dot '+(e==='brouillon'?'b':e==='relue'?'r':'')+'" title="'+e+'"></span>';}
 function meter(ls){var o=ls.filter(function(l){return etat(l)!=='à écrire';}).length;return '<span class="meter">'+o+' / '+ls.length+' rédigées<i><s style="width:'+(ls.length?Math.round(o/ls.length*100):0)+'%"></s></i></span>';}
 function menuItem(a,t,x){return '<div data-a="'+a+'"'+(x?' class="x"':'')+'>'+esc(t)+'</div>';}
@@ -437,10 +581,10 @@ function tt(k,texte,classe){var seul=S.mode==='a',c=(classe||'')+(seul?' tt':'')
 function champ(k,v){return S.ren===k?'<input class="ren" data-ren="'+esc(k)+'" value="'+esc(v)+'">':null;}
 function ligne(l){
   var seul=S.mode==='a';
-  return '<div class="ls'+(l.c===S.sel&&!seul?' sel':'')+'" data-c="'+esc(l.c)+'" draggable="true">'+dot(l)+(champ('l|'+l.c,l.t)||tt('l|'+l.c,l.t,'t'))+(seul?nbtn(l):'')+(l.demo?'<span class="tag">démo</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+mbtn('l',l.c)+(seul?'<button type="button" class="ouvrir" data-ouvrir="'+esc(l.c)+'" aria-label="Ouvrir la leçon"><span>Ouvrir </span>→</button>':'')+'</div>';
+  return '<div class="ls'+(l.c===S.sel&&!seul?' sel':'')+'" data-c="'+esc(l.c)+'" draggable="true">'+dot(l)+(champ('l|'+l.c,l.t)||tt('l|'+l.c,l.t,'t'))+(seul?'<span class="nvz">'+nbtn(l)+'</span>'+pastille(l):'')+(l.demo?'<span class="tag">démo</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+mbtn('l',l.c)+(seul?'<button type="button" class="ouvrir" data-ouvrir="'+esc(l.c)+'" aria-label="Ouvrir la leçon"><span>Ouvrir </span>→</button>':'')+'</div>';
 }
 function arbreThemes(list,key){
-  var h='',global_=key==='t'||key==='a',tri=!!(S.q||S.filtre);
+  var h='',global_=key==='t'||key==='a',tri=!!(S.q||S.filtre||triSit());
   themes.filter(function(t){return !t.arch;}).forEach(function(t){
     var ps=parts.filter(function(p){return p.thc===t.c&&!p.arch;});
     var ls=list.filter(function(l){return part(l.p).thc===t.c;});
@@ -472,11 +616,12 @@ function draw(){
     h=arbreThemes(list,S.mode);
     h+=S.ren==='newt'?'<div class="th"><input class="ren" data-ren="newt" placeholder="Nom du nouveau thème"></div>':'<div class="add th0"><button type="button" data-newt>+ Ajouter un thème</button></div>';
   }
-  if((S.q||S.filtre)&&!list.length)h='<p class="hint" style="padding:8px">'+(S.q?'Aucune leçon ne contient « '+esc(S.q)+' ».':'Plus rien à faire ici.')+'</p>';
+  if((S.q||S.filtre||triSit())&&!list.length)h='<p class="hint" style="padding:8px">'+(S.q?'Aucune leçon ne contient « '+esc(S.q)+' ».':S.filtre?'Plus rien à faire ici.':'Aucune leçon ici.')+'</p>';
   var box=$('tree'),y=box.scrollTop;$('tr').innerHTML=h;box.scrollTop=y;
   $('arch').textContent='Archives ('+nbArch()+')';
   var r=$('tr').querySelector('.ren');if(r){r.focus();r.select();}
   var mn=$('tr').querySelector('.menu');if(mn&&mn.getBoundingClientRect().right>box.getBoundingClientRect().right-4)mn.classList.add('dr');
+  filtresSit();
   resteAFaire();
 }
 /* aux archives : ce qui a été archivé, sans répéter tout le contenu d'un thème ou d'une partie archivés */
@@ -491,7 +636,7 @@ function nbArch(){return archives_liste().length;}
 /* ---------- gestes dans l'arbre (enregistrés dans le parcours de test) ---------- */
 async function rpc(nom,args){var r=await VSF.sb.rpc(nom,args);if(r.error)throw r.error;return r.data;}
 /* un geste : la base l'applique ou le refuse, puis on relit l'arbre ; « Annuler » défait la ligne du journal qu'il vient d'écrire */
-async function geste(txt,nom,args,apres,sans){
+async function geste(txt,nom,args,apres,sans,extra){
   if(occupe){toast('Un instant : le geste précédent s’enregistre.');return;}
   occupe=true;
   try{
@@ -499,14 +644,17 @@ async function geste(txt,nom,args,apres,sans){
     await lireArbre();
     if(apres)await apres(d);
     if(!sans){var j=await VSF.sb.from('vsf_form_arbre_journal').select('id').eq('auteur',UID).order('cree_le',{ascending:false}).limit(1);jid=j.data&&j.data[0]&&j.data[0].id;}
-    toast(txt,jid);
+    toast(txt,jid,extra);
   }catch(e){toast(e&&e.message||'Le geste n’a pas été enregistré. Vérifiez votre connexion.');}
   occupe=false;draw();panel();
 }
-function toast(t,jid){
-  $('toast').innerHTML='<div class="toast"><span>'+esc(t)+'</span>'+(jid?'<button type="button" id="undo">Annuler</button>':'')+'</div>';
+/* jid : une ligne du journal de l'arbre, ou une fonction qui défait ; extra : un second bouton */
+function toast(t,jid,extra){
+  $('toast').innerHTML='<div class="toast"><span>'+esc(t)+'</span>'+(extra?'<button type="button" id="plusun">'+esc(extra.t)+'</button>':'')+(jid?'<button type="button" id="undo">Annuler</button>':'')+'</div>';
+  if(extra)$('plusun').onclick=function(){$('toast').innerHTML='';extra.f();};
   if(jid)$('undo').onclick=async function(){
     $('toast').innerHTML='';
+    if(typeof jid==='function'){jid();return;}
     try{await rpc('vsf_form_arbre_annuler',{p_journal:jid});await lireArbre();toast('Annulé.');}catch(e){toast(e.message);}
     draw();panel();
   };
@@ -534,7 +682,9 @@ function deplacer(l,pid,avant){
   var freres=lecons.filter(function(x){return x.p===pid&&!x.arch&&x!==l;});
   var pos=avant?freres.indexOf(avant):freres.length;if(pos<0)pos=freres.length;
   if(l.p===pid&&lecons.filter(function(x){return x.p===pid&&!x.arch;}).indexOf(l)===pos){draw();return;}
-  geste('Leçon déplacée.','vsf_form_arbre_deplacer',{p_type:'module',p_ref:l.c,p_parent:pid,p_position:pos});
+  var change=l.p!==pid&&SIT.length&&!(l.demo&&!LIENS[l.c]);
+  geste(change?'Leçon déplacée · situation '+(sitDe(l.c).t==='ch'?'à choisir':'gardée : '+sitTexte(l.c)):'Leçon déplacée.','vsf_form_arbre_deplacer',{p_type:'module',p_ref:l.c,p_parent:pid,p_position:pos},null,false,
+    change&&S.role==='a'?{t:'Changer',f:function(){choisirSituation(l.c);}}:null);
 }
 function valider(inp){
   var k=inp.dataset.ren,v=inp.value.trim(),p=k.split('|');S.ren=null;
@@ -545,7 +695,14 @@ function valider(inp){
     if(v!==ancien)geste(p[0]==='l'?'Leçon renommée.':p[0]==='p'?'Partie renommée.':'Thème renommé.','vsf_form_arbre_renommer',{p_type:p[0]==='l'?'module':p[0]==='p'?'chapitre':'axe',p_ref:p[0]==='l'?o.c:o.id,p_titre:v});
     return;}
   draw();
-  if(p[0]==='new')geste('Leçon ajoutée.','vsf_form_arbre_ajouter',{p_type:'module',p_parent:p[1],p_titre:v,p_niveau:1},function(d){S.sel=d.ref;S.cs=0;url();});
+  if(p[0]==='new'){
+    var ajouter=async function(choix){
+      var code=null;
+      await geste('Leçon ajoutée.','vsf_form_arbre_ajouter',{p_type:'module',p_parent:p[1],p_titre:v,p_niveau:1},function(d){code=d.ref;S.sel=d.ref;S.cs=0;url();});
+      if(code&&choix&&byCode[code])enregistrerSituation(code,lignesPour(code,choix,[]),'Leçon ajoutée · '+(choix==='tr'?'Transversale':sitUne(choix).court),false);
+    };
+    if(S.role==='a'&&SIT.length)demanderSituation(v,ajouter);else ajouter(null);
+  }
   else if(p[0]==='newp'){S.mode='t';boutons();S.closed.delete('t'+p[1]);geste('Partie ajoutée.','vsf_form_arbre_ajouter',{p_type:'chapitre',p_parent:theme(p[1]).id,p_titre:v});}
   else if(k==='newt')geste('Thème ajouté.','vsf_form_arbre_ajouter',{p_type:'axe',p_parent:PID,p_titre:v});
 }
@@ -1004,6 +1161,8 @@ $('tr').addEventListener('click',function(e){
   var nv=e.target.closest('[data-niv]');
   if(nv){e.stopPropagation();var k='nv|'+nv.dataset.niv;S.menu=S.menu&&S.menu.k===k?null:{k:k,sub:'niv'};draw();return;}
   if(e.target.closest('.ren'))return;
+  var si=e.target.closest('[data-sit]');
+  if(si){e.stopPropagation();S.menu=null;draw();choisirSituation(si.dataset.sit);return;}
   var o=e.target.closest('[data-ouvrir]');
   if(o){e.stopPropagation();ouvrirLecon(o.dataset.ouvrir);return;}
   var aj=e.target.closest('[data-addl],[data-addp]');
@@ -1032,6 +1191,7 @@ document.addEventListener('click',function(e){
   if(S.mm&&!e.target.closest('.meta .mw')){S.mm=null;panel();}
 });
 $('todo').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b)return;S.filtre=b.dataset.f&&S.filtre!==b.dataset.f?b.dataset.f:null;draw();});
+$('sits').addEventListener('click',function(e){var b=e.target.closest('[data-sf]');if(!b)return;S.sit=b.dataset.sf&&S.sit!==b.dataset.sf?b.dataset.sf:null;draw();});
 $('zoom').addEventListener('click',function(e){
   var b=e.target.closest('[data-prof]');if(!b)return;S.prof=+b.dataset.prof;
   var key=S.mode==='a'?'a':'t';
