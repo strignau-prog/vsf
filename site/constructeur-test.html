@@ -320,6 +320,7 @@ async function charger(){
   PID=pt.data[0].id;
   var su=await sb.rpc('vsf_est_super');SUPER=su.data===true;
   if(!SUPER){document.querySelector('.who').hidden=true;S.role='m';}
+  else{try{if(localStorage.getItem('vsf-constructeur-vue')==='a')S.role='a';}catch(e){}boutons();}   /* la vue choisie est gardée d'une visite à l'autre */
   try{await lireArbre();}catch(e){return erreur('Lecture impossible : '+e.message);}
   if(!lecons.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   var codes=lecons.map(function(l){return l.c;}).concat(byCode[ENTRAINEMENT]?[ENTRAINEMENT]:[]);
@@ -1204,8 +1205,8 @@ $('vA').onclick=function(){S.mode='a';S.menu=null;S.ren=null;boutons();draw();};
 $('q').oninput=function(e){S.q=e.target.value.toLowerCase();draw();};
 $('vN').onclick=function(){S.mode='n';boutons();draw();};
 $('vT').onclick=function(){S.mode='t';themes.forEach(function(t){if(t.c!=='B1')S.closed.add('t'+t.c);});boutons();draw();};
-$('rM').onclick=function(){S.role='m';S.menu=null;boutons();draw();panel();};
-$('rA').onclick=function(){S.role='a';S.menu=null;boutons();draw();panel();};
+$('rM').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','m');}catch(e){}S.role='m';S.menu=null;boutons();draw();panel();};
+$('rA').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','a');}catch(e){}S.role='a';S.menu=null;boutons();draw();panel();};
 $('arch').onclick=archives;
 $('aide').onclick=aide;
 $('retour').onclick=function(){$('tree').scrollIntoView({behavior:'smooth'});};
