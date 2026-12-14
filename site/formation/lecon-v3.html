@@ -105,6 +105,11 @@ function image(b,leg){var u=url(b),t=leg||b.champs.legende||'';
 function video(b,txt){var u=url(b);if(!b)return '';
   return '<div class="video"><b>▶ '+x(b,'titre')+'</b>'+(u?'<video controls preload="metadata" src="'+esc(u)+'"></video>':esc(txt||'Vidéo à venir'))+'</div>';}
 function pictos(b){return '<div class="pic">'+(b.champs.items||[]).map(function(it){return '<div>'+(it.picto?'<img src="pictos/'+encodeURIComponent(it.picto)+'.svg" alt="">':'')+esc(it.titre)+(it.detail?'<small>'+esc(it.detail)+'</small>':'')+'</div>';}).join('')+'</div>';}
+/* une question à choix, où qu'elle soit */
+function choix(b){var r=b.champs.reponses||[],s=S.quizSur[b.id];
+  return '<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('rep:'+b.id+':'+i,esc(o.texte),'o'+(s===i?' on':''));}).join('')+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>';}
+function exo(b){return '<div class="b fiche">'+(b.champs.titre?'<h3>'+x(b,'titre')+'</h3>':'')+'<p>'+x(b,'consigne')+'</p></div>';}
+function constatQ(){return un('constat','question').filter(function(b){return b.champs.format==='constat';});}
 function btn(a,texte,cls,off){return '<button type="button" class="btn '+(cls||'')+'" data-a="'+a+'"'+(off?' disabled':'')+'>'+texte+'</button>';}
 function pied(h){return '<div class="pied">'+h+'</div>';}
 function fiches(){return briques('fiches_astuces').filter(function(b){return b.type==='fiche_astuce';});}
@@ -128,25 +133,28 @@ poste:function(){var h='';briques('poste').forEach(function(b,i){
   return h+pied(btn('vers:'+(securise()?'essai':'video'),'Je suis prêt'));},
 essai:function(){var h='';briques('consigne_essai').forEach(function(b){
     if(b.type==='carte')h+=carte(b);
+    else if(b.type==='image')h+=image(b);
+    else if(b.type==='exercice')h+=exo(b);
     else if(b.type==='depot')h+=zonePhoto('essai',b.champs.consigne)+'<p class="k" style="text-align:center">Cette photo reste pour toi seul</p>';
-    else if(b.type==='question'){var r=b.champs.reponses||[];h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('pari:'+i,esc(o.texte),'o'+(S.pari===i?' on':''));}).join('')+(S.pari!=null&&r[S.pari]?'<p class="retour">'+esc(r[S.pari].retour)+'</p>':'')+'</div>';}});
+    else if(b.type==='question')h+=choix(b);});
   return h+pied(btn('vers:constat','Faire mon constat','',!S.essai));},
-constat:function(){var h='',q=[];briques('constat').forEach(function(b){if(b.type==='question')q.push(b);});
+constat:function(){var h='',q=constatQ();
   var intro=un('constat','carte')[0];if(intro)h+=carte(intro);
   if(S.essai&&un('constat','outil_fil_a_plomb').length)h+='<div class="b"><div class="plomb"><img src="'+S.essai+'" alt="ta photo"><i id="trait"></i></div><input type="range" class="plombr" min="0" max="100" value="50" id="plomb" aria-label="Déplacer le fil à plomb"><p class="k">Fais glisser le fil à plomb contre chaque bâton</p></div>';
   q.forEach(function(b,i){var v=S.constat[i];h+='<div class="b"><p><b>'+x(b,'question')+'</b></p><div class="yn"><button type="button" data-a="oui:'+i+'" class="'+(v===true?'on':'')+'">Oui</button><button type="button" data-a="non:'+i+'" class="'+(v===false?'on':'')+'">Non</button></div></div>';if(v===false)h+=lienFiche(b.champs.si_non_fiche);});
+  un('constat','question').forEach(function(b){if(b.champs.format!=='constat')h+=choix(b);});
   return h+pied(btn('vers:point','Suivant','',Object.keys(S.constat).length<q.length));},
-point:function(){var non=[],q=un('constat','question');q.forEach(function(b,i){if(S.constat[i]===false)non.push(b.champs.si_non_fiche);});
+point:function(){var non=[],q=constatQ();q.forEach(function(b,i){if(S.constat[i]===false)non.push(b.champs.si_non_fiche);});
   if(!non.length)return '<div class="b"><h3>Ton essai est déjà juste</h3><p>Tu peux regarder le maître, ou aller directement prouver.</p></div>'+pied(btn('vers:video','Regarder quand même')+btn('saut','Passer les séries','o'));
   var cartes=un('constat','carte'),h=cartes[1]?carte(cartes[1]):'';
   h+='<div class="grille">'+un('constat','image').map(function(b){return image(b);}).join('')+'</div>';
-  if(cartes[2])h+=carte(cartes[2]);
+  cartes.slice(2).forEach(function(b){h+=carte(b);});
   h+=non.map(function(n){var f=ficheNo(n);return f?btn('point:'+n,x(f,'titre'),'o'+(String(S.point)===String(n)?' on':'')):'';}).join('');
   return h+pied(btn('vers:video','Regarder le maître','',S.point==null));},
 video:function(){var h=securise()?'':'<div class="b"><p><b>Pas d’essai seul ici.</b> On regarde d’abord le maître artisan à l’œuvre.</p></div>';
   briques('capsule_video').forEach(function(b){
     if(b.type==='video')h+=video(b,'Vidéo du maître artisan · à venir');
-    else if(b.type==='question'){var r=b.champs.reponses||[],s=S.quizSur.video;h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('rep:video:'+i,esc(o.texte),'o'+(s===i?' on':''));}).join('')+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>';}});
+    else if(b.type==='question')h+=choix(b);});
   return h+pied(btn('vers:planche','Suivant'));},
 planche:function(){return '<div class="grille">'+un('planche_geste','image').map(function(b){return image(b);}).join('')+'</div>'+pied(btn('vers:comme','Suivant'));},
 comme:function(){var h='';briques('fiche_geste').forEach(function(b){
@@ -156,10 +164,12 @@ comme:function(){var h='';briques('fiche_geste').forEach(function(b){
   var v=un('capsule_video','video')[0];if(v)h+=video(v,'Relance la vidéo et peins avec lui');
   return h+pied(btn('vers:serie','C’est fait'));},
 serie:function(){var ex=un('series_guidees','exercice'),n=Math.min(S.series.length+1,ex.length),e=ex[n-1];if(!e)return '<div class="b"><p>Pas encore de série écrite.</p></div>';
-  var h='<p class="nm">'+x(e,'serie')+(S.rattrapage?' · pour retenter':'')+'</p>';
+  var h='<p class="nm">'+(x(e,'serie')||'Série '+n)+(S.rattrapage?' · pour retenter':'')+'</p>';
   var i=un('series_guidees','image')[0];if(i)h+=image(i);
   var v=un('series_guidees','video')[0];if(v)h+=video(v,'Le geste en boucle, sans le son · à venir');
   h+='<div class="b"><p><b>'+x(e,'consigne')+'</b></p>'+(e.champs.repere?'<p class="k">Repère</p><p>'+x(e,'repere')+'</p>':'')+'</div>';
+  un('series_guidees','carte').forEach(function(b){h+=carte(b);});
+  un('series_guidees','image').slice(1).forEach(function(b){h+=image(b);});
   if(S.point!=null)h+=lienFiche(S.point);
   return h+pied(btn('vers:ressenti','Série finie')+(S.series.length>=REG.min&&!S.rattrapage?btn('fini','J’ai fini','o'):''));},
 ressenti:function(){var n=S.series.length+1;
@@ -186,6 +196,7 @@ vocal:function(){var br=briques('exerce','1 semaine'),c=br.filter(function(b){re
   h+='<div class="b">'+btn('rec',rec?'Arrêter · '+recSec+' s':(S.vocal?'✓ Vocal enregistré · '+S.vocal+' s · refaire':'Enregistrer mon vocal'),rec?'':'o')+'<p class="k" style="text-align:center">Ce vocal reste à toi</p></div>';
   return h+pied(btn('envoyer','Envoyer au correcteur','v',!!rec));},
 envoye:function(){var h='<div class="b"><h3>C’est parti</h3><p>Ton correcteur va te répondre avec un seul point.</p></div><div class="b"><p>En attendant, avance sur une autre leçon.</p></div>';
+  if(S.n===1)briques('exerce','1 semaine').filter(function(b){return b.type==='carte';}).slice(2).forEach(function(b){h+=carte(b);});
   if(S.envois>2)h+='<div class="b E_"><p>2 dépôts corrigés sont compris dans la leçon. Celui-ci sera payant (prix à fixer).</p></div>';
   return h+pied(btn('retour','Retour à aujourd’hui','o'));},
 reponse:function(){
@@ -194,7 +205,7 @@ reponse:function(){
   var h='<div class="b"><span class="tag">Réussi</span><h3>Belle main.</h3><p>« Rien à reprendre sur l’aplomb. »</p><p class="k">Réponse d’exemple</p></div>';
   return h+'<div class="b E_"><p><em class="E">É</em> <b>Rendez-vous le '+dateApres(30)+'</b> pour épater encore.</p></div>'+pied(btn('mois','Voir mon prochain rendez-vous'));},
 acquis:function(){var c=un('exerce','carte','1 mois')[1],a=S.essai,z=S.photos.e2;
-  return '<div class="b E_"><span class="tag">Acquis</span><h3>'+esc(L.titre)+'</h3></div>'+(a||z?'<div class="b"><div class="av"><div>'+(a?'<img src="'+a+'" alt="premier essai">':'<div class="vide">—</div>')+'<p>Ton premier essai</p></div><div>'+(z?'<img src="'+z+'" alt="aujourd’hui">':'<div class="vide">—</div>')+'<p>Aujourd’hui</p></div></div></div>':'')+(c?carte(c):'')+pied(btn('coffre','Voir mon coffre-fort','v'));}
+  return '<div class="b E_"><span class="tag">Acquis</span><h3>'+esc(L.titre)+'</h3></div>'+(a||z?'<div class="b"><div class="av"><div>'+(a?'<img src="'+a+'" alt="premier essai">':'<div class="vide">—</div>')+'<p>Ton premier essai</p></div><div>'+(z?'<img src="'+z+'" alt="aujourd’hui">':'<div class="vide">—</div>')+'<p>Aujourd’hui</p></div></div></div>':'')+(c?carte(c):'')+un('exerce','carte','1 mois').slice(2).map(function(b){return carte(b);}).join('')+pied(btn('coffre','Voir mon coffre-fort','v'));}
 };
 
 /* ====================== dessin ====================== */
@@ -232,7 +243,7 @@ function agir(a){
   var p=a.split(':'),k=p[0],v=p[1];
   if(k==='vers'){aller(v);return;}
   if(k==='pari'){S.pari=+v;}
-  else if(k==='oui'||k==='non'){S.constat[v]=k==='oui';var q=un('constat','question')[v];if(k==='oui'&&q&&String(q.champs.si_non_fiche)===String(S.point))S.point=null;}
+  else if(k==='oui'||k==='non'){S.constat[v]=k==='oui';var q=constatQ()[v];if(k==='oui'&&q&&String(q.champs.si_non_fiche)===String(S.point))S.point=null;}
   else if(k==='point'){S.point=v;}
   else if(k==='rep'){S.quizSur[v]=+p[2];}
   else if(k==='qrep'){S.qrep=+v;}

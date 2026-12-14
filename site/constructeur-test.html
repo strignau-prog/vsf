@@ -269,7 +269,7 @@ button.s{cursor:pointer}button.s:hover{border-color:#111}
 'use strict';
 /* l'arbre et le travail du maître viennent du parcours de TEST dans la base */
 var ENTRAINEMENT='DEMO-ENTRAINEMENT';
-var PID=null,UID=null,SUPER=false,occupe=false;
+var PID=null,UID=null,SUPER=false,PEUT=false,occupe=false;
 var LV=['Niveau 1 · Comprendre','Niveau 2 · Faire avec repères','Niveau 3 · Réaliser seul·e','Niveau 4 · Maîtriser et transmettre'];
 var MO=[{L:'A',k:'actionne',w:'Actionne'},{L:'I',k:'imite',w:'Imite'},{L:'M',k:'muscle',w:'Muscle'},{L:'É',k:'exerce',w:'Épate'}];
 /* pour celui qui construit : [en quelques mots, le but, les écrans de l'apprenant, est-il évalué ?] — leçon pratique, puis leçon de savoir */
@@ -286,13 +286,6 @@ var EXPLI=[
 var DU_MOMENT={actionne:['ce_qu_on_attend','poste','consigne_essai','constat'],imite:['capsule_video','planche_geste','fiche_geste'],muscle:['series_guidees','quiz_deux_versions'],exerce:['exerce']};
 var PERMIS={ce_qu_on_attend:['carte','image'],poste:['carte'],consigne_essai:['carte','image','question','exercice'],constat:['carte','question','image'],capsule_video:['video','question'],planche_geste:['image'],fiche_geste:['carte','image'],series_guidees:['exercice','carte','image'],quiz_deux_versions:['question'],exerce:['carte','image']};
 var QUOI=[['carte','Un texte'],['question','Une question (quiz)'],['image','Une image'],['video','Une vidéo'],['exercice','Un exercice']];
-var OBLIG=['ce_qu_on_attend','poste','consigne_essai','constat','fiches_astuces','fiche_geste','capsule_video','series_guidees','exerce'];
-var NEUF={
-  carte:function(){return {titre:'Titre de l’écran',texte:'Écris ici 2 ou 3 phrases.'};},
-  question:function(){return {format:'choix',question:'Ta question ?',reponses:[{texte:'La bonne réponse',bonne:true,retour:'Oui.'},{texte:'Une réponse fausse',bonne:false,retour:'Pas tout à fait.'},{texte:'Une autre réponse fausse',bonne:false,retour:'Regarde encore.'}]};},
-  image:function(){return {legende:'Légende',consigne:'Photo à prendre.',emplacement:'photo à prendre'};},
-  video:function(){return {titre:'Titre de la vidéo',emplacement:'vidéo à venir'};},
-  exercice:function(){return {consigne:'La consigne, en une phrase.'};}};
 var ORDRE=['ce_qu_on_attend','poste','consigne_essai','constat','fiches_astuces','fiche','capsule','video_mere','capsule_video','planche','planche_geste','audio','fiche_geste','series_guidees','exercice','exercice_chronometre','exercice_depot','grille_mesure','photo_erreur_type','auto_test','quiz','quiz_deux_versions','masterclass','consigne_depot','critere_j30','exerce'];
 var NOMS={ce_qu_on_attend:'Ce qu’on attend',poste:'Ton poste',consigne_essai:'Ton essai',constat:'Ton constat',fiches_astuces:'Les fiches astuces',fiche:'La fiche',capsule:'La capsule',video_mere:'La vidéo',capsule_video:'Le maître à l’œuvre',planche:'La planche',planche_geste:'Le geste, image par image',audio:'À écouter',fiche_geste:'À toi, comme lui',series_guidees:'Les séries',exercice:'L’exercice',exercice_chronometre:'L’exercice chronométré',exercice_depot:'L’exercice à déposer',grille_mesure:'La grille',photo_erreur_type:'Les erreurs fréquentes',auto_test:'Teste-toi',quiz:'Le quiz',quiz_deux_versions:'Le quiz',masterclass:'La masterclass',consigne_depot:'Ton dépôt',critere_j30:'Le repère'};
 var BS={performance:'Performance',autonomie:'Autonomie',plaisir:'Plaisir',collectif:'Collectif'};
@@ -319,6 +312,7 @@ async function charger(){
   if(pt.error||!pt.data.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   PID=pt.data[0].id;
   var su=await sb.rpc('vsf_est_super');SUPER=su.data===true;
+  var ro=await sb.rpc('vsf_form_role_arbre',{p_parcours:PID});PEUT=!!ro.data;   /* le maître du métier et l'administrateur : ajouter, retirer, photos, situations */
   if(!SUPER){document.querySelector('.who').hidden=true;S.role='m';}
   else{try{if(localStorage.getItem('vsf-constructeur-vue')==='a')S.role='a';}catch(e){}boutons();}   /* la vue choisie est gardée d'une visite à l'autre */
   try{await lireArbre();}catch(e){return erreur('Lecture impossible : '+e.message);}
@@ -437,7 +431,7 @@ function pastille(l){
   var s=sitDe(l.c),noms=function(t){return t.map(function(c){return sitUne(c).nom;}).join(', ');};
   var titre=s.t==='ch'?'Aucune situation de travail':s.t==='tr'?'Sert à toutes les situations':noms(s.p)+(s.a.length?' · aussi : '+noms(s.a):'');
   var cl='s'+(s.t==='ch'?' ch':s.t==='tr'?' tr':''),texte=s.t==='ch'?'Situation à choisir':sitTexte(l.c);
-  return '<span class="sit">'+(S.role==='a'?'<button type="button" class="'+cl+'" data-sit="'+esc(l.c)+'" title="'+esc(titre)+'">'+esc(texte)+'</button>':'<span class="'+cl+'" title="'+esc(titre)+'">'+esc(texte)+'</span>')+
+  return '<span class="sit">'+(PEUT?'<button type="button" class="'+cl+'" data-sit="'+esc(l.c)+'" title="'+esc(titre)+'">'+esc(texte)+'</button>':'<span class="'+cl+'" title="'+esc(titre)+'">'+esc(texte)+'</span>')+
     (s.t==='p'&&s.a.length?'<span class="plus" title="'+esc('Aussi : '+noms(s.a))+'">+'+s.a.length+'</span>':'')+'</span>';
 }
 function filtresSit(){
@@ -449,16 +443,9 @@ function filtresSit(){
   if(ch||S.sit==='ch')h+=bt('ch','À choisir',ch,true);
   z.innerHTML=h;
 }
-/* écrire les liens d'une leçon : on ajoute d'abord, on retire ensuite, pour ne jamais la laisser sans lien en cas de panne */
+/* écrire les liens d'une leçon : la base remplace l'ancienne liste d'un seul coup */
 async function poserLiens(code,lignes){
-  var avant=(LIENS[code]||[]).slice();
-  if(lignes.length){
-    var u=await VSF.sb.from('vsf_form_module_situations').upsert(lignes.map(function(x){return {module_code:code,situation_code:x.situation_code,niveau:x.niveau,role:x.role};}),{onConflict:'module_code,situation_code,niveau'});
-    if(u.error)throw u.error;
-  }
-  var trop={};
-  avant.forEach(function(a){if(!lignes.some(function(x){return x.situation_code===a.situation_code&&x.niveau===a.niveau;}))(trop[a.situation_code]=trop[a.situation_code]||[]).push(a.niveau);});
-  for(var sc in trop){var d=await VSF.sb.from('vsf_form_module_situations').delete().eq('module_code',code).eq('situation_code',sc).in('niveau',trop[sc]);if(d.error)throw d.error;}
+  await rpc('vsf_form_maitre_situation',{p_module:code,p_lignes:lignes.map(function(x){return {situation_code:x.situation_code,niveau:x.niveau,role:x.role};})});
 }
 /* pr : la situation principale, ou 'tr' ; aussi : les autres */
 function lignesPour(code,pr,aussi){
@@ -481,7 +468,7 @@ async function enregistrerSituation(code,lignes,texte,annulable){
 }
 /* la fenêtre : un clic sur la pastille */
 function choisirSituation(code){
-  if(S.role!=='a'||!SIT.length||!byCode[code])return;
+  if(!PEUT||!SIT.length||!byCode[code])return;
   var s=sitDe(code),pr=s.t==='p'?s.p[0]:s.t==='tr'?'tr':null,aussi=s.t==='p'?s.a.concat(s.p.slice(1)):[];
   var corps=function(){
     return '<h3>'+esc(byCode[code].t)+'</h3><p class="ql">Situation principale</p>'+
@@ -685,7 +672,7 @@ function deplacer(l,pid,avant){
   if(l.p===pid&&lecons.filter(function(x){return x.p===pid&&!x.arch;}).indexOf(l)===pos){draw();return;}
   var change=l.p!==pid&&SIT.length&&!(l.demo&&!LIENS[l.c]);
   geste(change?'Leçon déplacée · situation '+(sitDe(l.c).t==='ch'?'à choisir':'gardée : '+sitTexte(l.c)):'Leçon déplacée.','vsf_form_arbre_deplacer',{p_type:'module',p_ref:l.c,p_parent:pid,p_position:pos},null,false,
-    change&&S.role==='a'?{t:'Changer',f:function(){choisirSituation(l.c);}}:null);
+    change&&PEUT?{t:'Changer',f:function(){choisirSituation(l.c);}}:null);
 }
 function valider(inp){
   var k=inp.dataset.ren,v=inp.value.trim(),p=k.split('|');S.ren=null;
@@ -702,7 +689,7 @@ function valider(inp){
       await geste('Leçon ajoutée.','vsf_form_arbre_ajouter',{p_type:'module',p_parent:p[1],p_titre:v,p_niveau:1},function(d){code=d.ref;S.sel=d.ref;S.cs=0;url();});
       if(code&&choix&&byCode[code])enregistrerSituation(code,lignesPour(code,choix,[]),'Leçon ajoutée · '+(choix==='tr'?'Transversale':sitUne(choix).court),false);
     };
-    if(S.role==='a'&&SIT.length)demanderSituation(v,ajouter);else ajouter(null);
+    if(PEUT&&SIT.length)demanderSituation(v,ajouter);else ajouter(null);
   }
   else if(p[0]==='newp'){S.mode='t';boutons();S.closed.delete('t'+p[1]);geste('Partie ajoutée.','vsf_form_arbre_ajouter',{p_type:'chapitre',p_parent:theme(p[1]).id,p_titre:v});}
   else if(k==='newt')geste('Thème ajouté.','vsf_form_arbre_ajouter',{p_type:'axe',p_parent:PID,p_titre:v});
@@ -840,7 +827,7 @@ function brique(ctx,l,c,b){
     case 'question':
       if(x.format==='constat')return '<div class="b q"><p>'+T(ctx,b,'question')+'</p><div class="yn"><span>Oui</span><span>Non'+(x.si_non_fiche?' → fiche '+esc(x.si_non_fiche):'')+'</span></div></div>';
       return '<div class="b q"><p><b>'+T(ctx,b,'question')+'</b></p>'+(x.reponses||[]).map(function(r,i){
-        var c_='';if(!imprime&&x.format==='choix')c_=S.role==='a'?'<button type="button" class="coche" data-juste="'+b.id+'|'+i+'" title="Bonne réponse (invisible pour l’apprenant)">'+(r.bonne?'✓':'○')+'</button>':(r.bonne?'<i class="coche" title="Bonne réponse (invisible pour l’apprenant)">✓</i>':'');
+        var c_='';if(!imprime&&x.format==='choix')c_=PEUT?'<button type="button" class="coche" data-juste="'+b.id+'|'+i+'" title="Bonne réponse (invisible pour l’apprenant)">'+(r.bonne?'✓':'○')+'</button>':(r.bonne?'<i class="coche" title="Bonne réponse (invisible pour l’apprenant)">✓</i>':'');
         return '<span class="r">'+c_+T(ctx,b,'reponses.'+i+'.texte')+'</span>';}).join('')+'</div>';
     case 'depot':return '<div class="dep"><b>'+({vocal:'Ton vocal',video:'Ta vidéo',fichier:'Ton fichier'}[x.genre]||'Ta photo')+'</b> · '+(x.destinataire==='correcteur'?'envoyée au correcteur':x.destinataire==='toi seul'?'pour toi seul':x.destinataire==='exerce_du_mois'?'au correcteur':'à déposer')+'<br>'+T(ctx,b,'consigne')+'</div>';
     case 'outil_fil_a_plomb':return '<div class="b"><p><b>Le fil à plomb</b> : un trait rouge à faire glisser sur ta photo, bâton par bâton.</p></div>';
@@ -862,7 +849,7 @@ function brique(ctx,l,c,b){
 var imprime=false;
 function ecran(l,c,i){
   var ctx=cle(l,MO[i].k),bs=B[c.id]||[],nom=c.type==='exerce'?(c.delai==='1 mois'?'Épate · un mois après':'Épate · une semaine après'):(NOMS[c.type]||'Écran');
-  var adm=S.role==='a'&&!imprime;
+  var adm=PEUT&&!imprime;
   var coupe=(c.type==='fiches_astuces'||c.type==='quiz_deux_versions')&&!imprime?2:0,h='';
   function un(b){
     var x=brique(ctx,l,c,b);
@@ -909,7 +896,7 @@ function panel(){
   if(demandes[l.c])h+='<p class="hint">Brouillon demandé le '+esc(demandes[l.c])+(adm?' <button type="button" class="pill" id="traite">Marquer comme préparé</button>':' : l’équipe le voit.')+'</p>';
   h+='<div class="acts"><button class="pill g" id="okb"'+(cs.length?'':' disabled')+'>'+(estBon(l,m.k)?'Retirer « C’est bon »':'C’est bon pour '+m.w)+'</button><button class="pill" id="nb">Commentaire pour l’équipe</button>'+
     (e==='à écrire'&&!demandes[l.c]?'<button class="pill" id="prep">Préparer le brouillon</button>':'')+
-    (adm?'<button type="button" class="pill r" id="ajout">+ Ajouter un écran : texte, image, vidéo, question</button><a class="pill lock" href="constructeur.html" target="_blank" rel="noopener">Mode avancé : durées, réglages</a><button class="pill p" disabled title="Aucune publication depuis la copie de test">Publier aux apprenants</button>':'')+'</div></div>';
+    (PEUT?'<button type="button" class="pill r" id="ajout">+ Ajouter un écran : texte, image, vidéo, question</button>':'')+(adm?'<a class="pill lock" href="constructeur.html" target="_blank" rel="noopener">Mode avancé : durées, réglages</a><button class="pill p" disabled title="Aucune publication depuis la copie de test">Publier aux apprenants</button>':'')+'</div></div>';
   var y=window.scrollY;P.innerHTML=h;window.scrollTo(0,y);
   brancher(l,m,ctx);
   suivre(l);chargerVideos(l);
@@ -920,7 +907,6 @@ function ouvrirLecon(code){
   url();boutons();draw();panel();window.scrollTo(0,0);
 }
 /* ---------- écrans : écritures directes, réservées au super admin (la base le vérifie) ---------- */
-async function marquerBrouillon(cid){await VSF.sb.from('vsf_form_contenus').update({relecture:'brouillon',maj_par:UID,maj_le:new Date().toISOString()}).eq('id',cid);}
 function blocDe(id){var t=trouve(id+'~x');return t.b;}
 async function ecrire(l,faire,message){
   if(occupe){toast('Un instant : le geste précédent s’enregistre.');return;}
@@ -949,39 +935,29 @@ function ou(l,m,type){
 }
 function poserBloc(l,m,type,cible){
   ecrire(l,async function(){
-    var sb=VSF.sb,cid=cible.id;
-    if(!cid){
-      var q=sb.from('vsf_form_contenus').select('id').eq('module_code',l.c).eq('type',cible.type);
-      if(cible.delai)q=q.eq('delai',cible.delai);
-      var deja=await q;if(deja.error)throw deja.error;
-      cid=deja.data.length?deja.data[0].id:verifie(await sb.from('vsf_form_contenus').insert({module_code:l.c,moment:m.k,type:cible.type,delai:cible.delai,quantite:1,etat:'ecr',obligatoire:OBLIG.indexOf(cible.type)>=0,relecture:'brouillon',maj_par:UID}).select('id').single()).id;
-    }
-    var rangs=await sb.from('vsf_form_briques').select('rang').eq('contenu_id',cid);if(rangs.error)throw rangs.error;
-    var rang=rangs.data.reduce(function(a,b){return Math.max(a,b.rang);},0)+1;
-    verifie(await sb.from('vsf_form_briques').insert({contenu_id:cid,rang:rang,type:type,champs:NEUF[type](),emplacement:type==='image'||type==='video'}).select('id').single());
-    await marquerBrouillon(cid);S.ouvert[cid]=1;
+    var d=await rpc('vsf_form_maitre_ajouter_bloc',{p_module:l.c,p_moment:m.k,p_ecran:cible.type,p_delai:cible.delai||null,p_type:type});
+    S.ouvert[d.contenu]=1;
   },'Ajouté. Touchez les textes pour les écrire.');
 }
 function retirerBloc(l,id){
-  var b=blocDe(id);if(!b)return;
-  modale('<h3>Retirer ce bloc ?</h3><p>Il disparaît de l’écran. <b>Cela ne s’annule pas.</b></p><p><button class="pill" data-x>Annuler</button> <button class="pill p" data-oui>Retirer</button></p>',function(v){
-    v.querySelector('[data-oui]').onclick=function(){fermer();ecrire(l,async function(){
-      verifie(await VSF.sb.from('vsf_form_briques').delete().eq('id',id).select('id'));await marquerBrouillon(b.contenu_id);
-    },'Bloc retiré.');};
+  if(!blocDe(id))return;
+  modale('<h3>Retirer ce bloc ?</h3><p>Il disparaît de l’écran. Vous pourrez l’annuler juste après.</p><p><button class="pill" data-x>Annuler</button> <button class="pill p" data-oui>Retirer</button></p>',function(v){
+    v.querySelector('[data-oui]').onclick=function(){fermer();var j=null;
+      ecrire(l,async function(){j=await rpc('vsf_form_maitre_retirer_bloc',{p_brique:id});},'Bloc retiré.').then(function(){
+        if(j)toast('Bloc retiré.',function(){ecrire(l,async function(){await rpc('vsf_form_maitre_remettre_bloc',{p_journal:j});},'Bloc remis.');});
+      });
+    };
   });
 }
 function bonneReponse(l,cle_){
-  var p=cle_.split('|'),b=blocDe(p[0]),i=+p[1];if(!b)return;
-  var champs=JSON.parse(JSON.stringify(b.champs));champs.reponses.forEach(function(r,j){r.bonne=j===i;});
-  ecrire(l,async function(){
-    verifie(await VSF.sb.from('vsf_form_briques').update({champs:champs,maj_le:new Date().toISOString()}).eq('id',b.id).select('id'));await marquerBrouillon(b.contenu_id);
-  },'Bonne réponse enregistrée.');
+  var p=cle_.split('|');
+  ecrire(l,async function(){await rpc('vsf_form_maitre_bonne_reponse',{p_brique:p[0],p_index:+p[1]});},'Bonne réponse enregistrée.');
 }
 function choisirPhoto(l,id,f){
-  var b=blocDe(id);if(!b)return;
+  if(!blocDe(id))return;
   ecrire(l,async function(){
     var chemin=await televerser(l,await reduire(f),f.name);
-    verifie(await VSF.sb.from('vsf_form_briques').update({fichier:chemin,provisoire:false,emplacement:false,maj_le:new Date().toISOString()}).eq('id',id).select('id'));await marquerBrouillon(b.contenu_id);
+    await rpc('vsf_form_maitre_photo',{p_brique:id,p_fichier:chemin});
   },'Photo enregistrée.');
 }
 /* ---------- impression : les 4 moments, puis le corrigé ---------- */
@@ -1147,7 +1123,7 @@ function boutons(){$('vN').classList.toggle('on',S.mode==='n');$('vT').classList
 
 /* ---------- prise en main ---------- */
 function aide(){
-  modale('<h3>Prise en main</h3><ol><li><b>Choisissez une leçon</b> dans l’arbre. Le point gris veut dire « à écrire », jaune « brouillon », vert « relue ».</li><li><b>Ouvrez un des 4 moments</b> : Actionne, Imite, Muscle, Épate. Vous voyez les écrans comme l’apprenant.</li><li><b>Touchez un texte pour le corriger.</b> Ce que vous avez changé reste surligné jusqu’à « C’est bon ».</li><li><b>De vous</b> : la photo du beau, la vidéo d’une traite, les ratés. Le bouton « Déposer » suffit.</li><li><b>Arbre seul</b> : cliquez un titre pour le renommer. Les points ⋯ renomment, déplacent, ajoutent ou archivent. Un geste s’annule juste après ; ce qui est archivé se retrouve dans « Archives ».</li></ol><p><button class="pill" data-x>Fermer</button> '+(byCode[ENTRAINEMENT]?'<button class="pill p" id="entr">Essayer sur la leçon d’entraînement</button>':'')+'</p>',function(){
+  modale('<h3>Prise en main</h3><ol><li><b>Choisissez une leçon</b> dans l’arbre. Le point gris veut dire « à écrire », jaune « brouillon », vert « relue ».</li><li><b>Ouvrez un des 4 moments</b> : Actionne, Imite, Muscle, Épate. Vous voyez les écrans comme l’apprenant.</li><li><b>Touchez un texte pour le corriger.</b> Ce que vous avez changé reste surligné jusqu’à « C’est bon ».</li><li><b>Ajouter</b> : en bas de la leçon, « + Ajouter un écran ». La croix retire un bloc.</li><li><b>De vous</b> : la photo du beau, la vidéo d’une traite, les ratés. Le bouton « Déposer » suffit.</li><li><b>Arbre seul</b> : cliquez un titre pour le renommer. Les points ⋯ renomment, déplacent, ajoutent ou archivent. Un geste s’annule juste après ; ce qui est archivé se retrouve dans « Archives ».</li></ol><p><button class="pill" data-x>Fermer</button> '+(byCode[ENTRAINEMENT]?'<button class="pill p" id="entr">Essayer sur la leçon d’entraînement</button>':'')+'</p>',function(){
     var b=$('entr');if(b)b.onclick=function(){fermer();S.sel=ENTRAINEMENT;S.cs=0;draw();panel();$('panel').scrollIntoView();};
   });
 }
