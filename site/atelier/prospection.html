@@ -76,6 +76,26 @@
   .dlg{background:#fff;border-radius:14px;padding:18px 20px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
   .dlg p{margin:0 0 14px;white-space:pre-line}
   details summary{cursor:pointer;font-weight:600}
+  .main.large{max-width:none;padding:12px 14px 20px}
+  .main.large h1{font-size:20px}
+  .filtres{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .filtres input,.filtres select{width:auto;padding:5px 9px;font-size:13px}
+  .filtres input{flex:1;min-width:180px}
+  .cadre{overflow:auto;border:1px solid #d9d5cc;border-radius:10px;max-height:calc(100vh - 215px)}
+  table.base{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed;font-size:12.5px;line-height:1.3}
+  table.base th{position:sticky;top:0;z-index:2;background:#1c1a17;color:#fff;font-weight:600;font-size:12px;text-align:left;padding:6px 5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
+  table.base td{padding:3px 6px;border-bottom:1px solid #eceae4;border-right:1px solid #f2f0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:25px}
+  table.base tbody tr{cursor:pointer}
+  table.base tbody tr:hover td{background-color:#f3efe7}
+  table.base tr.coche td{background-color:#fff6d6}
+  table.base tr.exclu td{color:#9a958c;text-decoration:line-through}
+  table.base td.ok{background:#e7f3e3}
+  table.base td.manque{background:#fdecea;color:#8f2d1d}
+  table.base td.faible{background:#fff4e0;color:#7a4a0a}
+  table.base td.fait{background:#e6f1fb;color:#185fa5;font-weight:600}
+  table.base input[type=checkbox]{width:15px;height:15px;vertical-align:middle}
+  .legende{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0 0}
+  .legende i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -135,7 +155,7 @@ async function recharger(){
     dessiner();
   }catch(e){ $('main').innerHTML = '<h1>Prospection</h1><p class="alerte ko">Chargement impossible : ' + esc(e.message) + '</p>'; }
 }
-function dessiner(){ etat.lot ? dessinerLot() : etat.base ? dessinerBase() : dessinerAccueil(); }
+function dessiner(){ $('main').classList.toggle('large', !!etat.base && !etat.lot); etat.lot ? dessinerLot() : etat.base ? dessinerBase() : dessinerAccueil(); }
 
 /* ------------------------------------------------------------ import ------------------------------------------------------------ */
 async function chargerLib(src, nom){ if(window[nom]) return; await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('bibliothèque injoignable : ' + nom)); document.head.appendChild(s); }); }
@@ -302,53 +322,81 @@ $('main').addEventListener('change', async e => {
 $('main').addEventListener('input', e => { if(e.target.dataset.champ && e.target.type !== 'checkbox') majContenu(e.target); });
 
 /* ------------------------------------------------------------ la base : voir, chercher, corriger, exporter ------------------------------------------------------------ */
-const filtreBase = { q:'', cible:'', statut:'', manque:'', page:0, ouvert:'' };
+const filtreBase = { q:'', cible:'', region:'', statut:'', mail:'', contact:'', liste:'', tri:'nom', sens:1 };
 const STATUTS_P = ['Nouveau', 'À qualifier', 'Contact trouvé', 'Ok à contacter', 'Contacté', 'Réponse', 'Positif', 'Refus', 'Hors cible'];
-function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
-function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
-function listeBase(){
-  const f = filtreBase, q = norm(f.q);
-  return etat.prospects.filter(p => (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.id].join(' ')).includes(q))
-    && (!f.cible || p.groupe_cible === f.cible) && (!f.statut || p.statut === f.statut)
-    && (f.manque !== 'sans_mail' || !p.email) && (f.manque !== 'avec_mail' || p.email) && (f.manque !== 's51' || p.shortlist === 'S51') && (f.manque !== 's51_sans' || (p.shortlist === 'S51' && !p.email)))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-}
-function dessinerBase(){
-  const f = filtreBase, statuts = [...new Set([...STATUTS_P, ...etat.prospects.map(p => p.statut)])].filter(Boolean);
-  const sel = (k, opts) => `<select onchange="filtrerBase('${k}', this.value)">${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
-  $('main').innerHTML = `<div class="barre" style="margin:0 0 10px"><button class="btn" onclick="fermerBase()">← Retour</button><button class="btn" onclick="exporterBase()">Exporter en Excel</button></div>
-  <h1>La base des prospects</h1>
-  <div class="g2" style="margin:8px 0"><input type="text" placeholder="Chercher un nom, une ville, un e-mail…" value="${esc(f.q)}" oninput="filtrerBase('q', this.value)">
-    <div class="g3">${sel('cible', [['', 'Toutes les cibles'], ...Object.entries(CIBLES)])}${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('manque', [['', 'Tout'], ['avec_mail', 'Avec e-mail'], ['sans_mail', 'Sans e-mail'], ['s51', 'Shortlist S51'], ['s51_sans', 'S51 sans e-mail']])}</div></div>
-  <p class="sous" style="margin:0 0 6px">Cochez des prospects pour préparer un lot avec votre propre choix (15 au maximum).</p>
-  <div id="baseListe"></div><div id="choixBarre"></div>`;
-  dessinerListeBase();
-}
-function dessinerListeBase(){
-  const l = listeBase(), f = filtreBase, PAR = 50;
-  f.page = Math.min(f.page, Math.max(0, Math.ceil(l.length / PAR) - 1));
-  $('baseListe').innerHTML = `<p class="sous">${l.length} prospect(s)</p>` + l.slice(f.page * PAR, (f.page + 1) * PAR).map(p => `<div class="bloc" style="padding:10px 14px;margin-bottom:8px">
-    <div class="ligneLot" style="border:0;padding:0" onclick="ouvrirFiche('${esc(p.id)}')"><input type="checkbox" style="width:19px;height:19px;flex:none" onclick="event.stopPropagation()" onchange="cocher('${esc(p.id)}', this.checked)" ${coches.has(p.id) ? 'checked' : ''} ${exclu0(p) ? 'disabled title="STOP, refus ou hors cible : ne sera pas contacté"' : ''}><div style="flex:1"><b>${esc(p.nom)}</b><div class="sous" style="margin:0">${esc([p.commune, CIBLES[p.groupe_cible], p.email || 'sans e-mail'].filter(Boolean).join(' · '))}</div></div><span class="pastille">${esc(p.statut)}</span></div>
-    ${f.ouvert === p.id ? ficheBase(p) : ''}</div>`).join('')
-    + (l.length > PAR ? `<div class="barre"><button class="btn" ${f.page ? '' : 'disabled'} onclick="filtreBase.page--;dessinerListeBase()">← Précédents</button><span class="sous" style="margin:0">page ${f.page + 1} / ${Math.ceil(l.length / PAR)}</span><button class="btn" ${(f.page + 1) * PAR < l.length ? '' : 'disabled'} onclick="filtreBase.page++;dessinerListeBase()">Suivants →</button></div>` : '');
-  dessinerBarreChoix();
-}
-function ficheBase(p){
-  const c = (k, lib, type = 'text') => `<label class="f">${lib}<input type="${type}" id="fb_${k}" value="${esc(p[k])}"></label>`;
-  return `<div style="margin-top:10px"><div class="infos">${esc([p.id, p.activite, p.dirigeant, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>
-    <div class="g3">${c('email', 'E-mail', 'email')}${c('interlocuteur', 'Contact')}${c('prenom', 'Prénom (mail)')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
-    <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
-    <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
-    <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
-    <label class="f" style="margin-top:8px">Notes<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
-    <div class="barre"><button class="btn noir" onclick="enregistrerFiche('${esc(p.id)}')">Enregistrer</button>
-    <span class="sous" style="margin:0">${p.nb_mails ? `${p.nb_mails} mail(s), le dernier le ${dateFr(p.dernier_mail)}` : 'Jamais contacté'}${p.textes ? ' · textes prêts' : ''}</span></div></div>`;
-}
+const COURT = { premium:'Premium', prescripteur:'Prescripteur', cible2:'Cible 2' };
+const region = p => String(p.zone || '').replace(/^Bretagne · /, 'Bzh · ').replace(/^France · /, '') || '';
+const nomDirigeant = p => String(p.dirigeant || '').replace(/\s*\([^)]*\)/g, '').trim();
+const contacte = p => p.nb_mails > 0 || /contacté/i.test(p.statut || '');
 const exclu0 = p => p.stop || /hors cible|refus/i.test(p.statut || '');
 const coches = new Set();
 const choix = { video:'fiers', canal:'mail' };
+const court = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + '/' + String(d).slice(2, 4) : '';
+// colonnes : clé de tri, titre, largeur, valeur, classe (couleur), contenu affiché
+const COLONNES = [
+  ['nom', 'Nom', '15%', p => p.nom],
+  ['commune', 'Commune', '8.5%', p => p.commune || ''],
+  ['zone', 'Région', '9%', p => region(p), p => region(p) ? '' : 'faible'],
+  ['cible', 'Cible', '7.5%', p => COURT[p.groupe_cible], () => '', p => `<span title="${esc(p.cible_lib || '')}">${COURT[p.groupe_cible]}${p.priorite && p.groupe_cible === 'cible2' ? ' · ' + esc(p.priorite) : ''}</span>`],
+  ['dirigeant', 'Dirigeant', '10%', nomDirigeant, p => nomDirigeant(p) && !/propri|direction|équipe|gérant$/i.test(nomDirigeant(p)) ? '' : 'faible'],
+  ['email', 'E-mail', '15%', p => p.email || '', p => p.email ? 'ok' : 'manque', p => esc(p.email || 'manquant')],
+  ['insta', 'Insta', '4.5%', p => p.instagram ? 1 : 0, p => p.instagram ? 'ok' : 'manque', p => p.instagram ? '✓' : '—'],
+  ['tel', 'Tél', '3.5%', p => p.telephone ? 1 : 0, p => p.telephone ? 'ok' : 'manque', p => p.telephone ? '✓' : '—'],
+  ['vivante', 'Fiers', '4%', p => ouiProjet(p) ? 1 : 0, () => '', p => ouiProjet(p) ? 'Oui' : 'Non'],
+  ['textes', 'Texte', '4.5%', p => p.textes ? 1 : 0, p => p.textes ? 'ok' : (p.groupe_cible === 'cible2' ? '' : 'manque'), p => p.textes ? '✓' : (p.groupe_cible === 'cible2' ? '' : '—')],
+  ['statut', 'Statut', '8%', p => p.statut || '', p => /ok à contacter/i.test(p.statut) ? 'ok' : contacte(p) ? 'fait' : ''],
+  ['contacte', 'Contacté', '7%', p => p.dernier_mail || (contacte(p) ? '1' : ''), p => contacte(p) ? 'fait' : '', p => p.dernier_mail ? court(p.dernier_mail) : contacte(p) ? 'oui' : 'non'],
+  ['ajoute', 'Ajouté', '6.5%', p => p.ajoute_le || '', () => '', p => court(p.ajoute_le)]
+];
+function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
+function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
+function listeBase(){
+  const f = filtreBase, q = norm(f.q), col = COLONNES.find(c => c[0] === f.tri) || COLONNES[0];
+  return etat.prospects.filter(p => (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.id].join(' ')).includes(q))
+    && (!f.cible || p.groupe_cible === f.cible)
+    && (!f.region || (f.region === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === f.region))
+    && (!f.statut || p.statut === f.statut)
+    && (!f.mail || (f.mail === 'oui' ? !!p.email : !p.email))
+    && (!f.contact || (f.contact === 'oui' ? contacte(p) : !contacte(p)))
+    && (f.liste !== 's51' || p.shortlist === 'S51') && (f.liste !== 'coches' || coches.has(p.id)))
+    .sort((a, b) => { const x = col[3](a), y = col[3](b); if(x === y) return a.nom.localeCompare(b.nom, 'fr'); if(x === '') return 1; if(y === '') return -1; return String(x).localeCompare(String(y), 'fr', { numeric:true }) * f.sens; });
+}
+function dessinerBase(){
+  const f = filtreBase, statuts = [...new Set([...STATUTS_P, ...etat.prospects.map(p => p.statut)])].filter(Boolean), zones = [...new Set(etat.prospects.map(p => p.zone).filter(Boolean))].sort();
+  const sel = (k, opts) => `<select onchange="filtrerBase('${k}', this.value)">${opts.map(o => `<option value="${esc(o[0])}" ${f[k] === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  $('main').innerHTML = `<div class="barre" style="margin:0"><button class="btn" onclick="fermerBase()">← Retour</button><h1 style="margin:0 6px">La base des prospects</h1><span class="sous" style="margin:0" id="baseNb"></span>
+    <span style="margin-left:auto"></span><button class="btn noir" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn" onclick="exporterBase()">Exporter en Excel</button></div>
+  <div class="filtres"><input type="text" placeholder="Chercher un nom, une ville, un dirigeant, un e-mail…" value="${esc(f.q)}" oninput="filtrerBase('q', this.value)">
+    ${sel('cible', [['', 'Toutes les cibles'], ...Object.entries(CIBLES)])}${sel('region', [['', 'Toutes les régions'], ['Bretagne', 'Toute la Bretagne'], ...zones.map(z => [z, z])])}
+    ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
+    ${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('liste', [['', 'Toute la base'], ['s51', 'Shortlist S51'], ['coches', 'Seulement les cochés']])}</div>
+  <div class="cadre" id="baseListe"></div>
+  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#fff4e0"></i>à préciser</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
+  <div id="choixBarre"></div>`;
+  dessinerListeBase();
+}
+function dessinerListeBase(){
+  const z = $('baseListe'); if(!z) return;
+  const l = listeBase(), f = filtreBase, haut = z.scrollTop, gauche = z.scrollLeft;
+  $('baseNb').textContent = l.length + ' prospect(s)';
+  z.innerHTML = `<table class="base"><colgroup><col style="width:30px">${COLONNES.map(c => `<col style="width:${c[2]}">`).join('')}</colgroup>
+    <thead><tr><th title="Cocher pour préparer un lot">✓</th>${COLONNES.map(c => `<th onclick="trierBase('${c[0]}')" title="Trier par ${esc(c[1])}">${esc(c[1])}${f.tri === c[0] ? (f.sens > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
+    <tbody>${l.map(p => { const x = exclu0(p); return `<tr class="${x ? 'exclu' : ''}${coches.has(p.id) ? ' coche' : ''}" data-id="${esc(p.id)}"><td><input type="checkbox" ${coches.has(p.id) ? 'checked' : ''} ${x ? 'disabled' : ''}></td>${COLONNES.map(c => { const v = c[5] ? c[5](p) : esc(c[3](p)); return `<td class="${c[4] ? c[4](p) : ''}" title="${esc(c[5] ? '' : c[3](p))}">${v}</td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`;
+  z.scrollTop = haut; z.scrollLeft = gauche;
+  z.onclick = e => {
+    const tr = e.target.closest('tbody tr'); if(!tr) return;
+    const case_ = e.target.closest('td') === tr.firstElementChild;
+    if(!case_) return modifierFiche(tr.dataset.id);
+    const c = tr.querySelector('input'); if(c.disabled) return;
+    if(e.target !== c) c.checked = !c.checked;
+    cocher(tr.dataset.id, c.checked); c.checked = coches.has(tr.dataset.id); tr.classList.toggle('coche', c.checked);
+  };
+  dessinerBarreChoix();
+}
+function trierBase(k){ const f = filtreBase; f.sens = f.tri === k ? -f.sens : 1; f.tri = k; dessinerListeBase(); }
+function filtrerBase(k, v){ filtreBase[k] = v; const z = $('baseListe'); if(z) z.scrollTop = 0; dessinerListeBase(); }
 function cocher(id, oui){
-  if(oui && coches.size >= 15){ toast('15 prospects au maximum par lot.', true); dessinerListeBase(); return; }
+  if(oui && coches.size >= 15) return toast('15 prospects au maximum par lot.', true);
   oui ? coches.add(id) : coches.delete(id); dessinerBarreChoix();
 }
 function dessinerBarreChoix(){
@@ -356,10 +404,10 @@ function dessinerBarreChoix(){
   if(!coches.size){ z.innerHTML = ''; return; }
   const l = [...coches].map(prospect).filter(Boolean), cible2seul = l.every(p => p.groupe_cible === 'cible2');
   const sel = (k, opts) => `<select style="width:auto" onchange="choix['${k}']=this.value">${opts.map(o => `<option value="${o[0]}" ${choix[k] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>`;
-  z.innerHTML = `<div class="bloc" style="position:sticky;bottom:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:10px">
-    <b>${coches.size} coché(s)</b> <span class="sous">${esc(l.map(p => p.nom).join(', '))}</span>
-    <div class="barre">${cible2seul ? '<span class="sous" style="margin:0">Sans vidéo (cible 2)</span>' : sel('video', VIDEOS)}${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}
-    <button class="btn noir" onclick="lotAvecCoches()">Préparer le lot avec ces prospects</button><button class="btn" onclick="coches.clear(); dessinerListeBase()">Tout décocher</button></div></div>`;
+  z.innerHTML = `<div style="height:90px"></div><div class="bloc" style="position:fixed;left:14px;right:14px;bottom:8px;z-index:100;box-shadow:0 8px 28px rgba(0,0,0,.3);margin:0;padding:10px 14px">
+    <div class="barre" style="margin:0"><b>${coches.size} coché(s) pour l’envoi</b>${cible2seul ? '<span class="sous" style="margin:0">sans vidéo (cible 2)</span>' : sel('video', VIDEOS)}${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}
+    <button class="btn noir" onclick="lotAvecCoches()">Préparer le lot avec ces prospects</button><button class="btn" onclick="coches.clear(); dessinerListeBase()">Tout décocher</button></div>
+    <div class="sous" style="margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.map(p => p.nom).join(', '))}</div></div>`;
 }
 // lot choisi à la main : vos choix priment, les points d'attention sont signalés avant de créer
 async function lotAvecCoches(){
@@ -371,7 +419,7 @@ async function lotAvecCoches(){
   if(!ok.length) return toast(canal === 'mail' ? 'Aucun prospect coché n’a d’e-mail : ajoutez-le sur la fiche.' : 'Aucun prospect coché n’a de compte Instagram.', true);
   const notes = [];
   if(sans.length) notes.push(`Laissés de côté (${canal === 'mail' ? 'pas d’e-mail' : 'pas d’Instagram'}) : ${sans.map(p => p.nom).join(', ')}`);
-  const deja = ok.filter(p => p.nb_mails || /contacté/i.test(p.statut)); if(deja.length) notes.push(`⚠ Déjà contactés : ${deja.map(p => p.nom).join(', ')}`);
+  const deja = ok.filter(contacte); if(deja.length) notes.push(`⚠ Déjà contactés : ${deja.map(p => p.nom).join(', ')}`);
   const pris = dejaPris(), ailleurs = ok.filter(p => pris.has(p.id)); if(ailleurs.length) notes.push(`⚠ Déjà dans un autre lot : ${ailleurs.map(p => p.nom).join(', ')}`);
   if(cible !== 'cible2'){ const diff = ok.filter(p => ouiProjet(p) !== (video === 'fiers')); if(diff.length) notes.push(`⚠ « Enseigne Vivante » ne correspond pas au lot ${nomVideo(video)} : ${diff.map(p => p.nom).join(', ')}`); }
   const vus = new Map(), doublons = [];
@@ -385,22 +433,77 @@ async function lotAvecCoches(){
     coches.clear(); etat.base = false; etat.lot = lot.id; await recharger(); window.scrollTo(0, 0);
   }catch(e){ toast('Lot non créé : ' + e.message, true); }
 }
-function filtrerBase(k, v){ filtreBase[k] = v; filtreBase.page = 0; dessinerListeBase(); }
-function ouvrirFiche(id){ filtreBase.ouvert = filtreBase.ouvert === id ? '' : id; dessinerListeBase(); }
+
+/* -------- fiche : modifier une ligne ou ajouter un prospect à la main -------- */
+function fenetreFiche(p, nouveau){
+  fermerFiche();
+  const c = (k, lib, type = 'text') => `<label class="f">${lib}<input type="${type}" id="fb_${k}" value="${esc(p[k])}"></label>`;
+  const v = document.createElement('div'); v.className = 'voile'; v.id = 'fenFiche';
+  v.innerHTML = `<div class="dlg" style="max-width:860px"><div class="barre" style="margin:0 0 8px;justify-content:space-between"><h2 style="margin:0">${nouveau ? 'Ajouter un prospect' : esc(p.nom)}</h2><button class="btn" onclick="fermerFiche()">Fermer</button></div>
+    ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.activite, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
+    <div class="g3">${c('nom', 'Nom *')}${c('commune', 'Commune')}${c('dept', 'Département')}
+    <label class="f">Type de cible<select id="fb_groupe_cible">${Object.entries(CIBLES).map(([k, l]) => `<option value="${k}" ${p.groupe_cible === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${c('dirigeant', 'Dirigeant')}${c('interlocuteur', 'Contact (destinataire)')}${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
+    <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].filter(Boolean).map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
+    <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
+    <label class="f" style="margin-top:8px">Notes<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
+    <div class="barre" style="justify-content:flex-end">${nouveau ? '' : `<span class="sous" style="margin:0 auto 0 0">${p.nb_mails ? `${p.nb_mails} mail(s), le dernier le ${dateFr(p.dernier_mail)}` : 'Jamais contacté'}${p.textes ? ' · textes prêts' : ''}</span>`}
+    <button class="btn noir" id="fbOk">${nouveau ? 'Ajouter à la base' : 'Enregistrer'}</button></div></div>`;
+  document.body.appendChild(v);
+  v.querySelector('#fbOk').onclick = () => enregistrerFiche(nouveau ? null : p.id);
+  if(nouveau) v.querySelector('#fb_nom').focus();
+}
+function fermerFiche(){ const v = $('fenFiche'); if(v) v.remove(); }
+const modifierFiche = id => { const p = prospect(id); if(p) fenetreFiche(p, false); };
+let annuaire = {};
+function nouvelleFiche(){ annuaire = {}; fenetreFiche({ groupe_cible:filtreBase.cible || 'premium', statut:'Nouveau' }, true); }
+async function preremplir(){
+  const nom = $('fb_nom').value.trim(), z = $('fbTrouve'); if(!nom) return toast('Tapez d’abord le nom.', true);
+  z.innerHTML = '<p class="sous">Recherche…</p>';
+  try{
+    const rep = await fetch('https://recherche-entreprises.api.gouv.fr/search?per_page=6&q=' + encodeURIComponent((nom + ' ' + $('fb_commune').value).trim()));
+    if(!rep.ok) throw new Error('service indisponible');
+    const l = (await rep.json()).results || [];
+    z.innerHTML = l.map((x, i) => `<div class="ligneLot" data-i="${i}"><span><b>${esc(x.nom_complet)}</b> · ${esc(x.siege?.adresse || '')}</span><span class="pastille">choisir</span></div>`).join('') || '<p class="sous">Rien trouvé : remplissez à la main.</p>';
+    z.onclick = e => {
+      const lg = e.target.closest('[data-i]'); if(!lg) return;
+      const x = l[+lg.dataset.i], siege = x.siege || {}, d = (x.dirigeants || []).find(d => d.nom);
+      annuaire = { id:siege.siret || x.siren, raison:x.nom_raison_sociale || null, adresse:siege.adresse || null, activite:siege.activite_principale || null };
+      $('fb_nom').value = x.nom_complet; $('fb_commune').value = siege.libelle_commune || ''; $('fb_dept').value = siege.departement || '';
+      if(d) $('fb_dirigeant').value = [d.prenoms, d.nom].filter(Boolean).join(' ');
+      z.innerHTML = '<p class="sous">✓ informations reprises de l’annuaire.</p>';
+    };
+  }catch(e){ z.innerHTML = '<p class="alerte ko">Recherche impossible : ' + esc(e.message) + '</p>'; }
+}
+const ZONES_BZH = { '22':"Bretagne · 22 Côtes-d'Armor", '29':'Bretagne · 29 Finistère', '35':'Bretagne · 35 Ille-et-Vilaine', '56':'Bretagne · 56 Morbihan', '44':'Bretagne · 44 Loire-Atlantique' };
 async function enregistrerFiche(id){
-  const p = prospect(id), v = k => $('fb_' + k).value.trim() || null;
-  const champs = { email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'), instagram:v('instagram'), telephone:v('telephone'), site:v('site'), statut:v('statut') || 'Nouveau', stop:!!v('stop'), notes:v('notes'), maj_le:new Date().toISOString() };
-  if(!!v('enseigne_vivante') !== ouiProjet(p)) champs.enseigne_vivante = v('enseigne_vivante') || 'Non';
+  const p = id ? prospect(id) : {}, v = k => $('fb_' + k).value.trim() || null;
+  const champs = { nom:v('nom'), commune:v('commune'), dept:v('dept'), groupe_cible:v('groupe_cible'), dirigeant:v('dirigeant'), email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'),
+    instagram:v('instagram'), telephone:v('telephone'), site:v('site'), statut:v('statut') || 'Nouveau', stop:!!v('stop'), notes:v('notes'), maj_le:new Date().toISOString() };
+  if(!champs.nom) return toast('Le nom est obligatoire.', true);
   if(champs.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(champs.email)) return toast('Adresse e-mail non valide.', true);
-  const r = await sb.from('pros_prospects').update(champs).eq('id', id);
+  if(!id || !!v('enseigne_vivante') !== ouiProjet(p)) champs.enseigne_vivante = v('enseigne_vivante') || 'Non';
+  if(!id || champs.dept !== p.dept) champs.zone = ZONES_BZH[champs.dept] || p.zone || 'France';
+  let r;
+  if(id) r = await sb.from('pros_prospects').update(champs).eq('id', id);
+  else {
+    const doublon = etat.prospects.find(x => (annuaire.id && x.id === annuaire.id) || (norm(x.nom) === norm(champs.nom) && norm(x.commune) === norm(champs.commune)));
+    if(doublon) return toast('Déjà dans la base : ' + doublon.nom + (doublon.commune ? ' (' + doublon.commune + ')' : ''), true);
+    const num = champs.groupe_cible === 'cible2' ? 2 : champs.groupe_cible === 'prescripteur' ? 7 : 3;
+    Object.assign(champs, annuaire, { id:annuaire.id || 'MAN-' + Date.now(), cible_num:num, canal:champs.groupe_cible === 'cible2' ? 'Cible 2 · mail semi-perso' : 'Premium', ajoute_le:aujourdhui() });
+    r = await sb.from('pros_prospects').insert(champs);
+  }
   if(r.error) return toast('Non enregistré : ' + r.error.message, true);
-  Object.assign(p, champs); dessinerListeBase(); toast('Enregistré');
+  fermerFiche();
+  if(id){ Object.assign(p, champs); dessinerListeBase(); toast('Enregistré'); }
+  else { toast('Prospect ajouté'); filtreBase.tri = 'ajoute'; filtreBase.sens = -1; await recharger(); }
 }
 function exporterBase(){
-  const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Zone'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
-    ['interlocuteur', 'Interlocuteur'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['stop', 'STOP'], ['notes', 'Notes']];
+  const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Région'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
+    ['interlocuteur', 'Interlocuteur'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes']];
   const cel = v => { let t = v === true ? 'oui' : v === false ? '' : String(v ?? ''); if(/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const csv = '\ufeff' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(p[c[0]])).join(';'))].join('\r\n');
+  const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(p[c[0]])).join(';'))].join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })), a = document.createElement('a');
   a.href = url; a.download = 'prospects_' + aujourdhui() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
