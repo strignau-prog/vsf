@@ -459,9 +459,8 @@ function dessinerAccueil(){
       <label class="btn">${ok ? 'Remplacer' : 'Choisir le mp4'}<input type="file" accept="video/mp4,video/quicktime" hidden onchange="deposerVideo('${cle}', this.files[0])"></label></div>`; };
   const o = etat.outlook;
   $('main').innerHTML = `
-  <div class="tbTete"><h1>Prospection</h1>
-    ${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}
-    <span style="margin-left:auto"></span><button class="btn" onclick="nouvelleFiche()">+ Ajouter un prospect</button><button class="btn noir" onclick="ouvrirBase()">📋 Base des ${etat.prospects.filter(p => !exclu0(p)).length} prospects</button></div>
+  <div class="tbTete"><button class="btn noir" onclick="ouvrirBase()">📋 Base des ${etat.prospects.filter(p => !exclu0(p)).length} prospects</button><button class="btn" onclick="nouvelleFiche()">+ Ajouter un prospect</button>
+    <span style="margin-left:auto"></span>${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}</div>
   <div id="remAccueil">${remarquesAccueil()}</div>
   <div class="tuiles">
     ${tuile(somme('relire'), 'fiches à relire', somme('relire') > 0)}
@@ -818,8 +817,8 @@ function dessinerLot(){
   $('main').innerHTML = `
   <div class="lotTete"><button class="btn" onclick="retour()">← Retour</button><h1>Lot du ${dateFr(lot.quand)}</h1><span class="sous">${esc(CIBLES[lot.cible] || lot.cible)} · ${nomVideo(lot.video_choix)}</span>
     <span id="iaBarre" class="sous"></span><span style="margin-left:auto"></span>
-    ${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}
-    <button class="lienb danger" onclick="abandonner()">Abandonner le lot</button></div>
+    <button class="lienb danger" onclick="abandonner()">Abandonner le lot</button>
+    ${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}</div>
   <div class="lot"><aside id="lotListe"></aside><section id="lotFiche"></section></div>`;
   dessinerListeLot(); dessinerFiche(); majBarreIA();
   if(iaCouts.lot !== lot.id) chargerCouts(lot.id);
