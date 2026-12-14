@@ -608,24 +608,25 @@ function dessinerLot(){
   <div class="barre" style="margin:0 0 10px"><button class="btn" onclick="retour()">← Retour</button><button class="btn danger" onclick="abandonner()">Abandonner le lot</button></div>
   <h1>${esc(CIBLES[lot.cible] || lot.cible)} · ${actifs.length} prospect(s)</h1>
   <p style="margin:0;font-weight:600">Lot ${nomVideo(lot.video_choix)}</p>
-  <p style="margin:8px 0"><button class="btn noir" onclick="textesIALot()" ${iaEnCours.size ? 'disabled' : ''}>✨ Actualiser les textes de tout le lot avec l’IA</button></p>
+  <div id="iaBarre" class="bloc" style="position:sticky;top:52px;z-index:60;padding:10px 14px;margin:8px 0;box-shadow:0 6px 18px rgba(0,0,0,.12)"></div>
   <p class="sous">Prévu le ${dateFr(lot.quand)} · ${actifs.filter(i => i.statut === 'valide' || i.statut === 'envoye').length} validé(s), ${actifs.filter(i => i.statut === 'envoye').length} envoyé(s). Tout est modifiable ; « Valider » crée la page Proposition avec son PDF.</p>
   ${blocOutlook()}
   ${etat.outlook.connecte && actifs.some(i => i.statut === 'valide' && i.contenu?.canal === 'mail' && !i.brouillon_le) ? '<p><button class="btn noir" onclick="tousLesBrouillons()">Créer les brouillons des fiches validées</button></p>' : ''}
   ${items.map(carte).join('')}`;
+  majBarreIA();
+  if(iaCouts.lot !== lot.id) chargerCouts(lot.id);
 }
 function carte(i){
   const p = prospect(i.prospect_id), c = i.contenu || {}, insta = c.canal === 'instagram';
   if(!p) return '';
   const champ = (k, lib, val, type = 'text') => `<label class="f">${lib}<input type="${type}" value="${esc(val)}" data-item="${i.id}" data-champ="${k}"></label>`;
   const bloc = (k, lib) => `<div><div class="titreT">${lib}</div><textarea rows="3" spellcheck="true" data-item="${i.id}" data-champ="${k}.0" placeholder="Une phrase d’affirmation">${esc(c[k]?.[0])}</textarea><textarea rows="4" spellcheck="true" data-item="${i.id}" data-champ="${k}.1" placeholder="→ ce que nous apportons" style="margin-top:6px">${esc(c[k]?.[1])}</textarea></div>`;
-  const verif = p.textes?.verif, alt = p.textes?.email_alt && p.textes.email_alt.toLowerCase() !== String(c.email || '').toLowerCase() ? p.textes.email_alt : '';
+  const alt = p.textes?.email_alt && p.textes.email_alt.toLowerCase() !== String(c.email || '').toLowerCase() ? p.textes.email_alt : '';
   const pret = i.statut === 'valide' || i.statut === 'envoye';
   return `<div class="bloc fiche${i.statut === 'retire' ? ' retire' : ''}" id="it-${i.id}">
     <div class="tete"><h3>${i.ordre}. ${esc(p.nom)}${p.commune ? ' · ' + esc(p.commune) : ''}</h3><span class="pastille p-${i.statut}">${STATUTS_ITEM[i.statut]}</span></div>
     <div class="infos">${esc([p.activite, p.evenement, p.angle].filter(Boolean).join(' · '))}${p.site ? ` · <a href="${esc(String(p.site).split(' ')[0])}" target="_blank" rel="noopener">site</a>` : ''}</div>
     ${i.statut === 'retire' ? `<button class="btn" onclick="remettre('${i.id}')">Remettre dans le lot</button></div>` : `
-    ${verif ? `<div class="alerte">À vérifier avant envoi : ${esc(verif)}</div>` : ''}
     ${!p.textes ? '<div class="alerte">Pas de texte préparé pour ce prospect : les trois rubriques sont à écrire.</div>' : ''}
     ${p.notes_perso ? `<div class="infos"><b>Mes notes :</b> ${esc(p.notes_perso)}</div>` : ''}
     ${i.statut === 'envoye' ? '' : blocIA(i, c)}
@@ -657,14 +658,39 @@ const item = id => etat.items.find(x => x.id === id);
 
 /* -------- textes sur mesure proposés par l'IA (recherche web), toujours à relire -------- */
 const iaEnCours = new Set();
-let iaDepense = null;
+let iaCouts = { lot:null, total:0, mois:0 };   // l'IA ne part que fiche par fiche, à la demande
+const euro = n => Number(n || 0).toFixed(2).replace('.', ',') + ' €';
+async function chargerCouts(lot){
+  iaCouts = { ...iaCouts, lot };
+  const debut = new Date(); debut.setUTCDate(1); debut.setUTCHours(0, 0, 0, 0);
+  const somme = r => (r.data || []).reduce((t, l) => t + Number(l.cout_eur), 0);
+  const [a, b] = await Promise.all([sb.from('pros_ia_usage').select('cout_eur').eq('lot_id', lot), sb.from('pros_ia_usage').select('cout_eur').gte('le', debut.toISOString())]);
+  if(a.error || b.error) return;
+  iaCouts = { lot, total:somme(a), mois:somme(b) }; majBarreIA();
+}
+function majBarreIA(){
+  const z = $('iaBarre'); if(!z || !etat.lot) return;
+  const l = etat.items.filter(i => i.lot_id === etat.lot && i.statut !== 'retire' && (i.statut !== 'envoye' || i.contenu?.ia));
+  const faits = l.filter(i => i.contenu?.ia).length, reste = l.length - faits, pc = l.length ? Math.round(faits * 100 / l.length) : 0;
+  const tourne = iaEnCours.size > 0;
+  z.innerHTML = `<div class="barre" style="margin:0;gap:14px"><b>Textes IA : ${faits} / ${l.length} actualisé(s) · ${pc} %</b>
+    <span>Coût IA de ce lot : <b>${euro(iaCouts.total)}</b></span><span class="sous" style="margin:0">ce mois : ${euro(iaCouts.mois)} sur 30 €</span>
+    <span class="sous" style="margin:0">L’IA se lance fiche par fiche, avec le bouton de chaque fiche.</span></div>
+    <div style="height:6px;background:#eceae4;border-radius:3px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${pc}%;background:var(--ok)"></div></div>
+    ${tourne ? '<div class="sous" style="margin:6px 0 0">⏳ En cours, environ une minute par fiche. Gardez la page ouverte.</div>' : ''}`;
+}
+// on ne redessine que la fiche concernée : on peut continuer à relire les autres
+function redessinerFiche(i){
+  const n = $('it-' + i.id);
+  if(n && etat.lot === i.lot_id) n.outerHTML = carte(i);
+  majBarreIA();
+}
 function blocIA(i, c){
   const tourne = iaEnCours.has(i.id), ia = c.ia;
-  return `<div class="barre" style="margin:8px 0 4px"><button class="btn noir" onclick="textesIA('${i.id}')" ${tourne ? 'disabled' : ''}>${tourne ? '⏳ L’IA se renseigne… (environ une minute)' : '✨ Actualiser les textes avec l’IA'}</button>
+  return `<div class="barre" style="margin:8px 0 4px"><button class="btn noir" onclick="textesIA('${i.id}')" ${tourne ? 'disabled' : ''}>${tourne ? '⏳ L’IA se renseigne… (environ une minute)' : ia ? '✨ Actualiser à nouveau' : '✨ Actualiser les textes de cette fiche avec l’IA'}</button>
     ${c.avant_ia && !tourne ? `<button class="btn" onclick="annulerIA('${i.id}')">↩ Revenir aux textes d’avant</button>` : ''}
-    ${ia && iaDepense ? `<span class="sous" style="margin:0">IA ce mois : ${iaDepense}</span>` : ''}</div>
-    ${ia && !tourne ? `${ia.a_verifier ? `<div class="alerte">À vérifier (IA) : ${esc(ia.a_verifier)}</div>` : ''}
-    ${ia.sources?.length ? `<p class="sous" style="margin:2px 0 6px">Sources : ${ia.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 45))}</a>`).join(' · ')}</p>` : ''}` : ''}`;
+    </div>
+    ${ia?.sources?.length && !tourne ? `<p class="sous" style="margin:2px 0 6px">Sources : ${ia.sources.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/i, '').slice(0, 45))}</a>`).join(' · ')}</p>` : ''}`;
 }
 async function appelTextes(corps){
   const { data:{ session } } = await sb.auth.getSession();
@@ -678,18 +704,17 @@ async function appelTextes(corps){
 async function textesIA(id){
   const i = item(id), p = i && prospect(i.prospect_id);
   if(!p || i.statut === 'envoye' || iaEnCours.has(id)) return false;
-  iaEnCours.add(id); dessiner();
+  iaEnCours.add(id); redessinerFiche(i);
   try{
     const j = await appelTextes({ prospect_id:p.id, lot_id:i.lot_id }), t = j.textes, c = i.contenu;
     c.avant_ia = c.avant_ia || JSON.parse(JSON.stringify({ objet:c.objet, phrase:c.phrase, valeurs:c.valeurs, lieu:c.lieu, actu:c.actu }));
     c.objet = t.objet || c.objet; c.phrase = t.phrase || c.phrase;
     if(p.groupe_cible !== 'cible2') Object.assign(c, { valeurs:[t.valeurs_constat, t.valeurs_apport], lieu:[t.lieu_constat, t.lieu_apport], actu:[t.actu_constat, t.actu_apport] });
-    c.ia = { le:aujourdhui(), a_verifier:t.a_verifier, sources:t.sources };
-    iaDepense = `${String(j.mois_eur).replace('.', ',')} € sur ${j.plafond_eur} €`;
+    c.ia = { le:aujourdhui(), sources:t.sources, cout:j.cout_eur };
     await enregistrerIA(i);
     return true;
   }catch(e){ toast(p.nom + ' : ' + e.message, true); return false; }
-  finally{ iaEnCours.delete(id); dessiner(); if(etat.apercus[id]) apercu(id); }
+  finally{ iaEnCours.delete(id); redessinerFiche(i); chargerCouts(i.lot_id); if(etat.apercus[id]) apercu(id); }
 }
 // de nouveaux textes se relisent : une fiche déjà validée repasse « À relire »
 async function enregistrerIA(i){
@@ -705,60 +730,6 @@ async function annulerIA(id){
   try{ await enregistrerIA(i); }catch(e){ toast(e.message, true); }
   dessiner(); if(etat.apercus[id]) apercu(id);
 }
-async function textesIALot(){
-  const l = etat.items.filter(i => i.lot_id === etat.lot && i.statut !== 'retire' && i.statut !== 'envoye' && !i.contenu?.ia).sort((a, b) => a.ordre - b.ordre);
-  if(!l.length) return toast('Toutes les fiches de ce lot ont déjà leurs textes actualisés.');
-  const cout = (l.length * 0.2).toFixed(0);
-  if(!(await confirmer(`Actualiser ${l.length} fiche(s) avec l’IA ?\nComptez environ une minute par fiche et ${cout === '0' ? 'moins de 1' : 'environ ' + cout} € au total (plafond : 30 € par mois).\nGardez la page ouverte.`, 'Actualiser'))) return;
-  let faits = 0;
-  for(const i of l){ if(!(await textesIA(i.id))) break; faits++; toast(`${faits} / ${l.length} fiche(s) actualisée(s)`); }
-  if(faits === l.length) toast('Textes actualisés : relisez-les avant de valider.');
-}
-const minuteurs = {};
-function majContenu(el){
-  const i = item(el.dataset.item); if(!i) return;
-  const k = el.dataset.champ, c = i.contenu;
-  if(k.startsWith('page:')){ const n = k.slice(5); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === n ? el.checked : (c.pages || []).includes(x)); }
-  else if(k.includes('.')){ const [a, b] = k.split('.'); c[a] = c[a] || ['', '']; c[a][+b] = el.value; }
-  else c[k] = el.value;
-  clearTimeout(minuteurs[i.id]);
-  minuteurs[i.id] = setTimeout(async () => {
-    const r = await sb.from('pros_lot_items').update({ contenu:i.contenu, maj_le:new Date().toISOString() }).eq('id', i.id);
-    if(r.error) toast('Non enregistré : ' + r.error.message, true);
-    else if(etat.apercus[i.id]) apercu(i.id);
-  }, 900);
-}
-async function statutItem(id, statut){
-  const i = item(id), r = await sb.from('pros_lot_items').update({ statut, maj_le:new Date().toISOString() }).eq('id', id);
-  if(r.error) return toast(r.error.message, true);
-  i.statut = statut; await majStatutLot(i.lot_id); dessiner();
-}
-const retirer = id => statutItem(id, 'retire');
-const remettre = id => statutItem(id, 'a_relire');
-async function remplacer(id){
-  const i = item(id), lot = etat.lots.find(l => l.id === i.lot_id), p = prospect(i.prospect_id);
-  const autres = etat.items.filter(x => x.lot_id === lot.id && x.statut !== 'retire' && x.id !== id).map(x => prospect(x.prospect_id)).filter(Boolean);
-  const o = { cible:lot.cible, canal:i.contenu.canal, zone:lot.zone || '', quand:lot.quand, source:lot.source || '', video:lot.video_choix, pdf:lot.pdf_choix };
-  const n = choisir(o, 1, [...autres, p])[0];
-  if(!n) return toast('Aucun autre prospect disponible pour ce lot.', true);
-  if(!(await confirmer(`Remplacer « ${p.nom} » par « ${n.nom} » (${n.commune || ''}) ?`, 'Remplacer'))) return;
-  await statutItem(id, 'retire');
-  const r = await sb.from('pros_lot_items').insert({ lot_id:lot.id, prospect_id:n.id, ordre:i.ordre, contenu:contenuInitial(n, o) });
-  if(r.error) return toast(r.error.message, true);
-  await recharger();
-}
-async function abandonner(){
-  if(!(await confirmer('Abandonner ce lot ? Les pages Proposition déjà créées restent en ligne.', 'Abandonner'))) return;
-  const r = await sb.from('pros_lots').update({ statut:'abandonne' }).eq('id', etat.lot);
-  if(r.error) return toast(r.error.message, true);
-  etat.lot = null; await recharger();
-}
-async function majStatutLot(lotId){
-  const l = etat.lots.find(x => x.id === lotId), it = etat.items.filter(x => x.lot_id === lotId && x.statut !== 'retire');
-  const s = it.length && it.every(x => x.statut === 'envoye') ? 'envoye' : it.length && it.every(x => x.statut === 'valide' || x.statut === 'envoye') ? 'brouillons_prets' : 'a_relire';
-  if(l && l.statut !== s && l.statut !== 'abandonne'){ l.statut = s; await sb.from('pros_lots').update({ statut:s }).eq('id', lotId); }
-}
-
 /* ------------------------------------------------------------ PDF du dossier ------------------------------------------------------------ */
 let ressources = null;
 async function chargerModele(){
