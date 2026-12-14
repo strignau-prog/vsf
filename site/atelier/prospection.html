@@ -91,7 +91,7 @@ const CIBLES = { premium:'Premium', prescripteur:'Prescripteurs', cible2:'Cible 
 const PAGES_PDF = [['couverture','Couverture'],['trajectoire','La trajectoire du pinceau'],['reseau','Le réseau national'],['rapproche','Ce qui nous rapproche (3 textes)'],['deroule','Le déroulé d’un chantier'],['vivante','L’enseigne vivante'],['realisations','Quelques réalisations'],['maintenant','Et maintenant ?']];
 const STATUTS_ITEM = { a_relire:'À relire', a_corriger:'À corriger', valide:'Validé, prêt à envoyer', retire:'Retiré', envoye:'Envoyé' };
 const STATUTS_LOT = { a_relire:'À relire', brouillons_prets:'Prêt à envoyer', envoye:'Envoyé', abandonne:'Abandonné' };
-const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'auto' } };
+const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, apercus:{}, commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -181,14 +181,15 @@ function clesGroupe(p){
 }
 // « Bretagne (siège Concarneau) » compte comme Concarneau
 const ville = p => norm((String(p.commune || '').match(/si[eè]ge\s+([^),]+)/i) || [])[1] || p.commune);
-const exclu = p => p.stop || /hors cible|refus/i.test(p.statut || '');
+const exclu = p => p.stop || /hors cible|refus|contacté/i.test(p.statut || '');
 const joignable = (p, canal) => canal === 'instagram' ? !!p.instagram : !!p.email;
 function dejaPris(){ const actifs = new Set(etat.lots.filter(l => l.statut !== 'abandonne').map(l => l.id)); return new Set(etat.items.filter(i => actifs.has(i.lot_id) && i.statut !== 'retire').map(i => i.prospect_id)); }
 function eligibles(o){
   const pris = dejaPris();
   let l = etat.prospects.filter(p => p.groupe_cible === o.cible && !exclu(p) && !p.nb_mails && joignable(p, o.canal) && !pris.has(p.id)
     && (!o.zone || (o.zone === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === o.zone))
-    && (o.source !== 'S51' || p.shortlist === 'S51'));
+    && (o.source !== 'S51' || p.shortlist === 'S51')
+    && (o.cible === 'cible2' || ouiProjet(p) === (o.video === 'fiers')));   // « Enseigne Vivante » = Oui ↔ lot avec Fiers de lettres
   const bzh = p => String(p.zone || '').startsWith('Bretagne') ? 0 : 1;
   if(o.source === 'S51') l.sort((a, b) => (a.shortlist_rang ?? 999) - (b.shortlist_rang ?? 999));
   else if(o.cible === 'cible2') l.sort((a, b) => (o.canal === 'instagram' ? (!!a.email - !!b.email) : 0) || String(a.priorite || 'Z').localeCompare(String(b.priorite || 'Z')) || String(a.ajoute_le || '').localeCompare(String(b.ajoute_le || '')));
@@ -207,9 +208,10 @@ function choisir(o, combien, dejaDansLeLot){
 }
 // « Projet Fiers de lettres » : colonne « Enseigne Vivante » du vivier (Oui = vidéo avec le projet + page « L’enseigne vivante »)
 const ouiProjet = p => /^oui/i.test(p.enseigne_vivante || '');
-const videoDe = (p, o) => o.video === 'auto' || !o.video ? (ouiProjet(p) ? 'fiers' : 'generique') : o.video;
+const videoDe = (p, o) => o.cible === 'cible2' ? 'aucune' : o.video;   // un lot = une seule vidéo ; pas de vidéo pour la cible 2
 const avecProjet = (p, video) => video === 'fiers' || (video === 'aucune' && ouiProjet(p));
-const VIDEOS = [['fiers', 'Avec le projet Fiers de lettres'], ['generique', 'Sans le projet'], ['aucune', 'Aucune vidéo']];
+const VIDEOS = [['fiers', 'Avec Fiers de lettres'], ['generique', 'Sans Fiers de lettres']];
+const nomVideo = v => v === 'fiers' ? 'avec Fiers de lettres' : v === 'generique' ? 'sans Fiers de lettres' : 'sans vidéo';
 function contenuInitial(p, o){
   const t = p.textes || {}, couple = v => [v && v[0] || '', v && v[1] || ''];
   const fonction = (String(p.dirigeant || '').match(/\(([^)]+)\)/) || [])[1] || '';
@@ -246,10 +248,12 @@ function dessinerAccueil(){
   const nbDispo = vide ? 0 : eligibles({ ...c, source: c.cible === 'premium' ? c.source : '' }).length;
   const s51 = etat.prospects.filter(p => p.shortlist === 'S51');
   const pagesVideo = etat.pages.filter(p => p.video_url || p.video_path);
-  const choixVideo = (cle, titre) => { const g = etat.reglages[cle] || {}; return `<div class="etat"><b>${titre}</b>
-    <select data-video="${cle}"><option value="">${g.fichier ? 'le fichier déposé : ' + esc(g.nom || '') : 'à choisir'}</option>${pagesVideo.map(p => `<option value="${p.id}" ${g.page === p.id ? 'selected' : ''}>celle de la page « ${esc(p.entreprise)} »</option>`).join('')}</select>
-    <div class="barre"><button class="btn" onclick="voirVideo('${cle}')">▶ Voir</button></div>
-    <label class="f" style="margin-top:8px">… ou déposez le fichier mp4<input type="file" accept="video/mp4,video/quicktime" onchange="deposerVideo('${cle}', this.files[0])"></label></div>`; };
+  const choixVideo = (cle, titre) => { const g = etat.reglages[cle] || {}, page = g.page && etat.pages.find(p => p.id === g.page), pret = !!(g.fichier || page);
+    return `<div class="etat"><b>${titre}</b>
+    <div style="margin:4px 0 8px;font-weight:600;color:${pret ? 'var(--ok)' : 'var(--red)'}">${g.fichier ? '✓ déposée : ' + esc(g.nom || '') : page ? '✓ reprise de la page « ' + esc(page.entreprise) + ' »' : 'pas encore déposée'}</div>
+    <label class="btn noir" style="display:inline-block">${pret ? 'Remplacer le fichier mp4' : 'Choisir le fichier mp4'}<input type="file" accept="video/mp4,video/quicktime" style="display:none" onchange="deposerVideo('${cle}', this.files[0])"></label>
+    ${pret ? `<button class="btn" onclick="voirVideo('${cle}')">▶ Voir</button>` : ''}
+    <details style="margin-top:8px"><summary style="font-weight:400;font-size:12px">ou reprendre celle d’une page déjà en ligne</summary><select data-video="${cle}" style="margin-top:6px"><option value="">—</option>${pagesVideo.map(p => `<option value="${p.id}" ${g.page === p.id ? 'selected' : ''}>${esc(p.entreprise)}</option>`).join('')}</select></details></div>`; };
   $('main').innerHTML = `
   <h1>Prospection</h1>
   <p class="sous">Les prospects froids vivent ici. Un lot se prépare, se relit, puis part de la boîte de Tristan : rien n’est envoyé automatiquement.</p>
@@ -259,6 +263,7 @@ function dessinerAccueil(){
     ${Object.keys(CIBLES).map(k => { const n = compteurs(k); return `<div class="etat"><b>${CIBLES[k]}</b>${n.a} à contacter · ${n.c} contacté(s) · ${n.r} réponse(s)<br>dont ${n.mail} avec e-mail${n.insta ? ', ' + n.insta + ' par Instagram seulement' : ''}</div>`; }).join('')}
     <div class="etat"><b>Convertis</b>${etat.prospects.filter(p => p.carte_id).length} fiche(s) prospect (lot 2)</div>
   </div></div>
+  <div class="bloc"><h2>Les deux vidéos</h2><p class="sous">À déposer une seule fois.</p><div class="g2">${choixVideo('video_fiers', 'Vidéo AVEC Fiers de lettres')}${choixVideo('video_generique', 'Vidéo SANS Fiers de lettres')}</div></div>
   <div class="bloc"><h2>Commander un lot</h2><div class="g3">
     <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
     <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
@@ -267,16 +272,15 @@ function dessinerAccueil(){
     <label class="f">Zone${sel('zone', [['', 'Toutes'], ['Bretagne', 'Bretagne'], ...zones.map(z => [z, z])])}</label>
     <label class="f">Quand (vide = maintenant)<input type="date" value="${c.quand}" data-cmd="quand"></label>
     <label class="f">PDF joint${sel('pdf', [['dossier', 'Dossier selon la cible'], ['aucun', 'Aucun']])}</label>
-    <label class="f">Vidéo (en lien, jamais jointe)${sel('video', [['auto', 'Selon le prospect (Enseigne Vivante)'], ...VIDEOS])}</label>
+    <label class="f">Vidéo (la même pour tout le lot, en lien)${c.cible === 'cible2' ? '<select disabled><option>Aucune pour la cible 2</option></select>' : sel('video', VIDEOS)}</label>
     <div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="btn noir" onclick="preparerLot()">Préparer le lot</button></div>
-  </div><p class="sous" style="margin:8px 0 0">${nbDispo} prospect(s) disponible(s) avec ce choix (jamais contactés, ${c.canal === 'mail' ? 'avec un e-mail' : 'avec un compte Instagram'}).</p></div>
-  <div class="bloc"><h2>Lots en cours</h2>${etat.lots.filter(l => l.statut !== 'abandonne').map(l => { const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'); return `<div class="ligneLot" onclick="ouvrirLot('${l.id}')"><span>${esc(CIBLES[l.cible] || l.cible)} · ${it.length} prospect(s) · prévu le ${dateFr(l.quand)} · ${it.filter(i => i.statut === 'envoye').length} envoyé(s)</span><span class="pastille p-${l.statut}">${STATUTS_LOT[l.statut]}</span></div>`; }).join('') || '<p class="sous">Aucun lot pour le moment.</p>'}</div>
+  </div><p class="sous" style="margin:8px 0 0">${nbDispo} prospect(s) disponible(s) avec ce choix (jamais contactés, ${c.canal === 'mail' ? 'avec un e-mail' : 'avec un compte Instagram'}${c.cible === 'cible2' ? '' : c.video === 'fiers' ? ', « Enseigne Vivante » = Oui' : ', « Enseigne Vivante » = Non ou vide'}).</p></div>
+  <div class="bloc"><h2>Lots en cours</h2>${etat.lots.filter(l => l.statut !== 'abandonne').map(l => { const it = etat.items.filter(i => i.lot_id === l.id && i.statut !== 'retire'); return `<div class="ligneLot" onclick="ouvrirLot('${l.id}')"><span>${esc(CIBLES[l.cible] || l.cible)} · ${nomVideo(l.video_choix)} · ${it.length} prospect(s) · prévu le ${dateFr(l.quand)} · ${it.filter(i => i.statut === 'envoye').length} envoyé(s)</span><span class="pastille p-${l.statut}">${STATUTS_LOT[l.statut]}</span></div>`; }).join('') || '<p class="sous">Aucun lot pour le moment.</p>'}</div>
   <div class="bloc"><h2>Ajouter un prospect</h2><div class="g3">
     <label class="f">Entreprise<input type="text" id="ajNom" placeholder="Biscuiterie La Trinitaine"></label>
     <label class="f">Dirigeant (facultatif)<input type="text" id="ajDir"></label>
     <div style="display:flex;align-items:flex-end"><button class="btn" onclick="chercherEntreprise()">Chercher</button></div></div><div id="ajRes"></div></div>
-  <div class="bloc"><details ${etat.reglagesOuverts ? 'open' : ''} ontoggle="etat.reglagesOuverts = this.open"><summary>Réglages : vidéos et import</summary><div class="g2" style="margin-top:10px">
-    ${choixVideo('video_fiers', 'Vidéo AVEC le projet Fiers de lettres')}${choixVideo('video_generique', 'Vidéo SANS le projet')}</div>
+  <div class="bloc"><details ${etat.reglagesOuverts ? 'open' : ''} ontoggle="etat.reglagesOuverts = this.open"><summary>Réglages : recharger le paquet d’import</summary>
     <p class="sous" style="margin:12px 0 4px">Recharger le paquet d’import ajoute seulement les prospects absents et remplace le modèle du dossier.</p><input type="file" accept=".zip" onchange="importer(this.files[0])"><p id="impMsg" class="sous"></p></details></div>`}`;
 }
 $('main').addEventListener('change', async e => {
@@ -337,6 +341,7 @@ function dessinerLot(){
   $('main').innerHTML = `
   <div class="barre" style="margin:0 0 10px"><button class="btn" onclick="retour()">← Retour</button><button class="btn danger" onclick="abandonner()">Abandonner le lot</button></div>
   <h1>${esc(CIBLES[lot.cible] || lot.cible)} · ${actifs.length} prospect(s)</h1>
+  <p style="margin:0;font-weight:600">Lot ${nomVideo(lot.video_choix)}</p>
   <p class="sous">Prévu le ${dateFr(lot.quand)} · ${actifs.filter(i => i.statut === 'valide' || i.statut === 'envoye').length} validé(s), ${actifs.filter(i => i.statut === 'envoye').length} envoyé(s). Tout est modifiable ; « Valider » crée la page Proposition avec son PDF.</p>
   ${blocOutlook()}
   ${etat.outlook.connecte && actifs.some(i => i.statut === 'valide' && i.contenu?.canal === 'mail' && !i.brouillon_le) ? '<p><button class="btn noir" onclick="tousLesBrouillons()">Créer les brouillons des fiches validées</button></p>' : ''}
@@ -347,7 +352,6 @@ function carte(i){
   if(!p) return '';
   const champ = (k, lib, val, type = 'text') => `<label class="f">${lib}<input type="${type}" value="${esc(val)}" data-item="${i.id}" data-champ="${k}"></label>`;
   const bloc = (k, lib) => `<div><div class="titreT">${lib}</div><textarea rows="3" spellcheck="true" data-item="${i.id}" data-champ="${k}.0" placeholder="Une phrase d’affirmation">${esc(c[k]?.[0])}</textarea><textarea rows="4" spellcheck="true" data-item="${i.id}" data-champ="${k}.1" placeholder="→ ce que nous apportons" style="margin-top:6px">${esc(c[k]?.[1])}</textarea></div>`;
-  const video = `<label class="f">Vidéo<select data-item="${i.id}" data-champ="video">${VIDEOS.map(o => `<option value="${o[0]}" ${c.video === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
   const verif = p.textes?.verif, alt = p.textes?.email_alt && p.textes.email_alt.toLowerCase() !== String(c.email || '').toLowerCase() ? p.textes.email_alt : '';
   const pret = i.statut === 'valide' || i.statut === 'envoye';
   return `<div class="bloc fiche${i.statut === 'retire' ? ' retire' : ''}" id="it-${i.id}">
@@ -358,7 +362,7 @@ function carte(i){
     ${!p.textes ? '<div class="alerte">Pas de texte préparé pour ce prospect : les trois rubriques sont à écrire.</div>' : ''}
     <div class="g3">${champ('contact', 'Contact', c.contact)}${champ('prenom', 'Prénom (mail)', c.prenom)}${champ('fonction', 'Fonction (couverture)', c.fonction)}
     ${insta ? champ('instagram', 'Instagram / Facebook', c.instagram) : champ('email', 'E-mail', c.email, 'email')}
-    ${insta ? '' : `<label class="f">Source de l’e-mail<select data-item="${i.id}" data-champ="email_source">${[['vivier', 'Vivier'], ['site', 'Site officiel'], ['lusha', 'Lusha'], ['deduit', 'Adresse déduite, à vérifier']].map(o => `<option value="${o[0]}" ${c.email_source === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`}${video}</div>
+    ${insta ? '' : `<label class="f">Source de l’e-mail<select data-item="${i.id}" data-champ="email_source">${[['vivier', 'Vivier'], ['site', 'Site officiel'], ['lusha', 'Lusha'], ['deduit', 'Adresse déduite, à vérifier']].map(o => `<option value="${o[0]}" ${c.email_source === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`}</div>
     ${alt && !insta ? `<p class="sous" style="margin:4px 0">Autre adresse connue : ${esc(alt)}</p>` : ''}
     <div class="g2" style="margin-top:8px">${insta ? '' : champ('objet', 'Objet du mail', c.objet)}${champ('phrase', 'Première phrase', c.phrase)}</div>
     ${p.groupe_cible !== 'cible2' ? `<div class="g3" style="margin-top:10px">${bloc('valeurs', 'Nos valeurs communes')}${bloc('lieu', 'Notre territoire')}${bloc('actu', 'Votre actualité')}</div>
@@ -388,7 +392,6 @@ function majContenu(el){
   if(k.startsWith('page:')){ const n = k.slice(5); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === n ? el.checked : (c.pages || []).includes(x)); }
   else if(k.includes('.')){ const [a, b] = k.split('.'); c[a] = c[a] || ['', '']; c[a][+b] = el.value; }
   else c[k] = el.value;
-  if(k === 'video' && c.pages?.length){ const oui = avecProjet(prospect(i.prospect_id), c.video); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === 'vivante' ? oui : c.pages.includes(x)); setTimeout(dessiner, 0); }
   clearTimeout(minuteurs[i.id]);
   minuteurs[i.id] = setTimeout(async () => {
     const r = await sb.from('pros_lot_items').update({ contenu:i.contenu, maj_le:new Date().toISOString() }).eq('id', i.id);
@@ -520,7 +523,7 @@ function sourceVideo(choix){
 }
 async function deposerVideo(cle, f){
   if(!f) return;
-  if(f.size > 50 * 1024 * 1024) return toast('Vidéo trop lourde : 50 Mo au maximum.', true);
+  if(f.size > 50 * 1024 * 1024) return toast('Vidéo trop lourde (' + Math.round(f.size / 1048576) + ' Mo) : 50 Mo au maximum.', true);
   toast('Envoi de la vidéo… patientez');
   const chemin = `videos/${cle}-${Date.now()}.${f.name.split('.').pop().toLowerCase()}`;
   const up = await sb.storage.from('prospection').upload(chemin, f, { contentType:f.type || 'video/mp4', upsert:true });
