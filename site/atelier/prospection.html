@@ -121,10 +121,10 @@ const aujourdhui = () => { const d = new Date(), p = n => String(n).padStart(2, 
 const dateFr = s => s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR') : '';
 const prospect = id => etat.prospects.find(p => p.id === id);
 function toast(t, ko){ document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast' + (ko ? ' ko' : ''); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ko ? 7000 : 3000); }
-function confirmer(message, oui){
+function confirmer(message, oui, autre){
   return new Promise(ok => { const v = document.createElement('div'); v.className = 'voile';
-    v.innerHTML = `<div class="dlg"><p>${esc(message)}</p><div class="barre" style="justify-content:flex-end"><button class="btn" data-r="0">Annuler</button><button class="btn noir" data-r="1">${esc(oui || 'Oui')}</button></div></div>`;
-    v.addEventListener('click', e => { const b = e.target.closest('button'); if(b){ v.remove(); ok(b.dataset.r === '1'); } }); document.body.appendChild(v); });
+    v.innerHTML = `<div class="dlg"><p>${esc(message)}</p><div class="barre" style="justify-content:flex-end"><button class="btn" data-r="0">Annuler</button>${autre ? `<button class="btn" data-r="2">${esc(autre)}</button>` : ''}<button class="btn noir" data-r="1">${esc(oui || 'Oui')}</button></div></div>`;
+    v.addEventListener('click', e => { const b = e.target.closest('button'); if(b){ v.remove(); ok(b.dataset.r === '2' ? 'autre' : b.dataset.r === '1'); } }); document.body.appendChild(v); });
 }
 const verifier = r => { if(r.error) throw new Error(r.error.message); return r.data; };
 async function toutLire(table, ordre){
@@ -471,22 +471,49 @@ async function lotAvecCoches(){
   const notes = [];
   if(sans.length) notes.push(`Laissés de côté (${canal === 'mail' ? 'pas d’e-mail' : 'pas d’Instagram'}) : ${sans.map(p => p.nom).join(', ')}`);
   const deja = ok.filter(contacte); if(deja.length) notes.push(`⚠ Déjà contactés : ${deja.map(p => p.nom).join(', ')}`);
-  const pris = dejaPris(), ailleurs = ok.filter(p => pris.has(p.id)); if(ailleurs.length) notes.push(`⚠ Déjà dans un autre lot : ${ailleurs.map(p => p.nom).join(', ')}`);
+  // fiches encore à envoyer, dans les lots en cours, pour les prospects cochés
+  const actifs = new Map(etat.lots.filter(l => l.statut !== 'abandonne').map(l => [l.id, l]));
+  const anciennes = etat.items.filter(i => actifs.has(i.lot_id) && i.statut !== 'retire' && i.statut !== 'envoye' && ok.some(p => p.id === i.prospect_id));
+  if(anciennes.length) notes.push(`⚠ Déjà dans un autre lot : ${anciennes.map(i => `${prospect(i.prospect_id).nom} (lot prévu le ${dateFr(actifs.get(i.lot_id).quand)})`).join(', ')}`);
   if(cible !== 'cible2'){ const diff = ok.filter(p => ouiProjet(p) !== (video === 'fiers')); if(diff.length) notes.push(`⚠ « Enseigne Vivante » ne correspond pas au lot ${nomVideo(video)} : ${diff.map(p => p.nom).join(', ')}`); }
   const vus = new Map(), doublons = [];
   ok.forEach(p => clesGroupe(p).forEach(k => { if(vus.has(k)) doublons.push(vus.get(k) + ' et ' + p.nom); else vus.set(k, p.nom); }));
   if(doublons.length) notes.push(`⚠ Même commune ou même groupe : ${[...new Set(doublons)].join(' ; ')}`);
-  if(!(await confirmer(`Préparer un lot de ${ok.length} prospect(s), ${nomVideo(video)} ?\n${ok.map(p => '· ' + p.nom).join('\n')}${notes.length ? '\n\n' + notes.join('\n\n') : ''}`, 'Préparer'))) return;
+  const reponse = await confirmer(`Préparer un lot de ${ok.length} prospect(s), ${nomVideo(video)} ?\n${ok.map(p => '· ' + p.nom).join('\n')}${notes.length ? '\n\n' + notes.join('\n\n') : ''}`,
+    anciennes.length ? 'Préparer et retirer de l’ancien lot' : 'Préparer', anciennes.length ? 'Garder dans les deux' : '');
+  if(!reponse) return;
+  const deplacer = reponse === true && anciennes.length > 0;
   const o = { cible, canal, video, pdf:'dossier', source:'' };
   try{
     const lot = verifier(await sb.from('pros_lots').insert({ cible, nombre:ok.length, zone:null, quand:aujourdhui(), source:'choix', pdf_choix:'dossier', video_choix:video }).select().single());
-    verifier(await sb.from('pros_lot_items').insert(ok.map((p, i) => ({ lot_id:lot.id, prospect_id:p.id, ordre:i + 1, contenu:contenuInitial(p, o) }))));
+    verifier(await sb.from('pros_lot_items').insert(ok.map((p, i) => {
+      const ligne = { lot_id:lot.id, prospect_id:p.id, ordre:i + 1, contenu:contenuInitial(p, o) };
+      const a = deplacer && anciennes.filter(x => x.prospect_id === p.id).sort((x, y) => String(y.maj_le || '').localeCompare(String(x.maj_le || '')))[0];
+      return a ? { ...ligne, ...reprendre(a, ligne.contenu) } : ligne;
+    })));
+    if(deplacer) await retirerDesAnciens(anciennes);
     coches.clear(); etat.base = false; etat.lot = lot.id; await recharger(); window.scrollTo(0, 0);
   }catch(e){ toast('Lot non créé : ' + e.message, true); }
 }
 
+// une fiche qui change de lot garde ses textes, sa page Proposition et son brouillon
+function reprendre(a, contenu){
+  const c = { ...contenu };
+  ['contact', 'prenom', 'fonction', 'email', 'email_source', 'instagram', 'objet', 'phrase', 'valeurs', 'lieu', 'actu', 'ia', 'avant_ia'].forEach(k => {
+    const v = a.contenu?.[k]; if(v && (!Array.isArray(v) || v.some(Boolean))) c[k] = v;
+  });
+  return { contenu:c, proposition_id:a.proposition_id || null, lien:a.lien || null, ...(a.brouillon_id ? { brouillon_id:a.brouillon_id } : {}) };
+}
+async function retirerDesAnciens(anciennes){
+  verifier(await sb.from('pros_lot_items').update({ statut:'retire', maj_le:new Date().toISOString() }).in('id', anciennes.map(i => i.id)));
+  anciennes.forEach(i => i.statut = 'retire');
+  for(const id of new Set(anciennes.map(i => i.lot_id))){
+    if(etat.items.some(i => i.lot_id === id && i.statut !== 'retire')) await majStatutLot(id);
+    else verifier(await sb.from('pros_lots').update({ statut:'abandonne' }).eq('id', id));   // l'ancien lot est vide : il disparaît
+  }
+}
+
 /* -------- fiche : modifier une ligne ou ajouter un prospect à la main -------- */
-const notesPersoPretes = () => etat.prospects.some(x => 'notes_perso' in x);
 function fenetreFiche(p, nouveau){
   fermerFiche();
   const c = (k, lib, type = 'text') => `<label class="f">${lib}<input type="${type}" id="fb_${k}" value="${esc(p[k])}"></label>`;
@@ -500,7 +527,7 @@ function fenetreFiche(p, nouveau){
     <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
     <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
     <div class="g2" style="margin-top:8px"><label class="f">Notes du vivier (automatiques)<textarea id="fb_notes">${esc(p.notes)}</textarea></label>
-    <label class="f">Mes notes<textarea id="fb_notes_perso" ${notesPersoPretes() ? '' : 'disabled'} placeholder="${notesPersoPretes() ? 'Vos remarques : elles guident aussi l’IA' : 'Disponible après le petit script SQL 90'}">${esc(p.notes_perso)}</textarea></label></div>
+    <label class="f">Mes notes<textarea id="fb_notes_perso" placeholder="Vos remarques : elles guident aussi l’IA">${esc(p.notes_perso)}</textarea></label></div>
     <div class="barre" style="justify-content:flex-end">${nouveau ? '' : `<span class="sous" style="margin:0 auto 0 0">${p.nb_mails ? `${p.nb_mails} mail(s), le dernier le ${dateFr(p.dernier_mail)}` : 'Jamais contacté'}${p.textes ? ' · textes prêts' : ''}</span>`}
     <button class="btn noir" id="fbOk">${nouveau ? 'Ajouter à la base' : 'Enregistrer'}</button></div></div>`;
   document.body.appendChild(v);
@@ -536,15 +563,12 @@ async function enregistrerFiche(id){
   const champs = { nom:v('nom'), activite:v('activite'), commune:v('commune'), dept:v('dept'), groupe_cible:v('groupe_cible'), dirigeant:v('dirigeant'), email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'),
     instagram:v('instagram'), telephone:v('telephone'), site:v('site'), statut:v('statut') || 'Nouveau', stop:!!v('stop'), notes:v('notes'), maj_le:new Date().toISOString() };
   if(!champs.nom) return toast('Le nom est obligatoire.', true);
-  const colonneFonction = etat.prospects.some(x => 'fonction' in x);
-  if(colonneFonction) champs.fonction = v('fonction');
-  else if(v('fonction') && v('fonction') !== fonctionSure(p)) toast('La fonction ne sera gardée qu’après le petit script SQL 90.', true);
-  if(notesPersoPretes()) champs.notes_perso = v('notes_perso');
+  champs.fonction = v('fonction'); champs.notes_perso = v('notes_perso');
   if(champs.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(champs.email)) return toast('Adresse e-mail non valide.', true);
   if(!id || !!v('enseigne_vivante') !== ouiProjet(p)) champs.enseigne_vivante = v('enseigne_vivante') || 'Non';
   if(!id || champs.dept !== p.dept) champs.zone = ZONES_BZH[champs.dept] || p.zone || 'France';
   let r;
-  if(id) r = await sb.from('pros_prospects').update(champs).eq('id', id);
+  if(id){ r = await sb.from('pros_prospects').update(champs).eq('id', id).select('id'); if(!r.error && !r.data?.length) r = { error:{ message:'aucune ligne modifiée, rechargez la page' } }; }
   else {
     const doublon = etat.prospects.find(x => (annuaire.id && x.id === annuaire.id) || (norm(x.nom) === norm(champs.nom) && norm(x.commune) === norm(champs.commune)));
     if(doublon) return toast('Déjà dans la base : ' + doublon.nom + (doublon.commune ? ' (' + doublon.commune + ')' : ''), true);
@@ -598,7 +622,7 @@ async function ajouterProspect(i){
 }
 
 /* ------------------------------------------------------------ relecture d'un lot ------------------------------------------------------------ */
-function ouvrirLot(id){ etat.lot = id; etat.apercus = {}; dessiner(); window.scrollTo(0, 0); }
+function ouvrirLot(id){ etat.lot = id; etat.apercus = {}; apercusOuverts.clear(); dessiner(); window.scrollTo(0, 0); }
 function retour(){ etat.lot = null; dessiner(); window.scrollTo(0, 0); }
 function dessinerLot(){
   const lot = etat.lots.find(l => l.id === etat.lot); if(!lot){ etat.lot = null; return dessiner(); }
@@ -638,7 +662,7 @@ function carte(i){
     ${p.groupe_cible !== 'cible2' ? `<div class="g3" style="margin-top:10px">${bloc('valeurs', 'Nos valeurs communes')}${bloc('lieu', 'Notre territoire')}${bloc('actu', 'Votre actualité')}</div>
     ${c.pages?.length ? `<div class="pages">${PAGES_PDF.map(([k, v]) => `<label><input type="checkbox" data-item="${i.id}" data-champ="page:${k}" ${c.pages.includes(k) ? 'checked' : ''}> ${v}</label>`).join('')}</div>
     <div class="barre" style="margin:0"><label class="f" style="max-width:280px">Logo du prospect (facultatif)<input type="file" accept="image/png,image/jpeg" onchange="choisirLogo('${i.id}', this.files[0])"></label>
-    <button class="btn" onclick="apercu('${i.id}')">Aperçu du PDF</button><button class="btn" onclick="telecharger('${i.id}')">Télécharger le PDF</button></div>` : '<p class="sous">Sans PDF.</p>'}
+    <button class="btn" onclick="basculerApercu('${i.id}', this)">${apercusOuverts.has(i.id) ? 'Masquer l’aperçu' : 'Aperçu du PDF'}</button><button class="btn" onclick="telecharger('${i.id}')">Télécharger le PDF</button></div>` : '<p class="sous">Sans PDF.</p>'}
     <div id="ap-${i.id}">${etat.apercus[i.id] ? `<iframe class="apercu" src="${etat.apercus[i.id]}"></iframe>` : ''}</div>` : ''}
     ${i.lien ? `<p class="lien">Page : <a href="${esc(i.lien)}" target="_blank" rel="noopener">${esc(i.lien)}</a></p>` : ''}
     <div class="barre">
@@ -833,13 +857,22 @@ async function fabriquerPdf(i){
   }
   return doc.save();
 }
+const apercusOuverts = new Set();
+function basculerApercu(id, bouton){
+  if(!apercusOuverts.has(id)){ apercusOuverts.add(id); bouton.textContent = 'Masquer l’aperçu'; return apercu(id); }
+  apercusOuverts.delete(id); bouton.textContent = 'Aperçu du PDF';
+  if(etat.apercus[id]) URL.revokeObjectURL(etat.apercus[id]);
+  delete etat.apercus[id];
+  const z = $('ap-' + id); if(z) z.innerHTML = '';
+}
 async function apercu(id){
   try{
     const octets = await fabriquerPdf(item(id));
+    if(!apercusOuverts.has(id)) return;   // masqué pendant la fabrication
     if(etat.apercus[id]) URL.revokeObjectURL(etat.apercus[id]);
     etat.apercus[id] = URL.createObjectURL(new Blob([octets], { type:'application/pdf' }));
     const z = $('ap-' + id); if(z) z.innerHTML = `<iframe class="apercu" src="${etat.apercus[id]}"></iframe>`;
-  }catch(e){ toast('Aperçu impossible : ' + e.message, true); }
+  }catch(e){ apercusOuverts.delete(id); toast('Aperçu impossible : ' + e.message, true); }
 }
 async function telecharger(id){
   try{
