@@ -355,7 +355,8 @@ function fonctionSure(p){
 // pour le tableau : à défaut, le rôle visé noté dans le vivier (« Direction générale »…)
 const roleVise = p => (segments(p.dirigeant).concat(segments(p.interlocuteur)).find(x => ROLE.test(norm(x.nom))) || {}).nom || '';
 const fonctionDe = p => fonctionSure(p) || roleVise(p);
-const generique = e => /^(contacts?|info|infos|bonjour|accueil|hello|magasin|boutique|commercial|service|services|direction|commandes?|reservations?|resa|restaurant|hotel|boulangerie|atelier|cave|librairie|admin|secretariat)([._-]|@|\d)/i.test(String(e || ''));
+// vert seulement si l'adresse porte le prénom ou le nom de la personne ciblée
+const emailDeLaCible = p => { const avant = norm(String(p.email || '').split('@')[0]); return !!avant && contactNom(p).split(/[\s&-]+/).map(norm).some(m => m.length > 2 && avant.includes(m)); };
 const exclu0 = p => p.stop || /hors cible|refus/i.test(p.statut || '');
 const coches = new Set();
 const choix = { video:'fiers', canal:'mail' };
@@ -369,7 +370,7 @@ const COLONNES = [
   ['dirigeant', 'Dirigeant', '8.5%', nomDirigeant, p => nomDirigeant(p) ? '' : 'faible', p => `<span title="${esc(p.dirigeant || '')}">${esc(nomDirigeant(p) || '—')}</span>`],
   ['interlocuteur', 'Contact ciblé', '9.5%', contactNom, p => contactNom(p) ? 'ok' : 'manque', p => `<span title="${esc(p.interlocuteur || '')}">${esc(contactNom(p) || 'à trouver')}</span>`],
   ['fonction', 'Fonction', '8%', fonctionDe, p => fonctionSure(p) ? '' : 'faible'],
-  ['email', 'E-mail', '14%', p => p.email || '', p => !p.email ? 'manque' : generique(p.email) ? 'faible' : 'ok', p => p.email ? `<span title="${generique(p.email) ? 'Adresse générique, pas celle de la personne · ' : ''}${esc(p.email)}">${esc(p.email)}</span>` : 'manquant'],
+  ['email', 'E-mail', '14%', p => p.email || '', p => !p.email ? 'manque' : emailDeLaCible(p) ? 'ok' : 'faible', p => p.email ? `<span title="${emailDeLaCible(p) ? 'Au nom du contact · ' : 'Pas au nom du contact · '}${esc(p.email)}">${esc(p.email)}</span>` : 'manquant'],
   ['insta', 'IG', '3%', p => p.instagram ? 1 : 0, p => p.instagram ? 'ok' : 'manque', p => p.instagram ? '✓' : '—'],
   ['tel', 'Tél', '3%', p => p.telephone ? 1 : 0, p => p.telephone ? 'ok' : 'manque', p => p.telephone ? '✓' : '—'],
   ['vivante', 'Fiers', '3.5%', p => ouiProjet(p) ? 1 : 0, () => '', p => ouiProjet(p) ? 'Oui' : 'Non'],
@@ -401,7 +402,7 @@ function dessinerBase(){
     ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
     ${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('liste', [['', 'Toute la base'], ['s51', 'Shortlist S51'], ['coches', 'Seulement les cochés']])}</div>
   <div class="cadre" id="baseListe"></div>
-  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fff4e0"></i>e-mail générique (contact@…)</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#fff4e0"></i>à préciser</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
+  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fff4e0"></i>à préciser, ou e-mail pas au nom du contact</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
   <div id="choixBarre"></div>`;
   dessinerListeBase();
 }
