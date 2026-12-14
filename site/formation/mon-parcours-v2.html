@@ -5,12 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon parcours — copie de test — VRAI-SAVOIRFAIRE</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=Fjalla+One&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../vsf-auth.js"></script>
 <style>
-:root{--fg:#111;--muted:#767676;--off:#c4c4c4;--now:#ffc400;--ok:#009e73;--alert:#d92d20;--todo:#fdecea;--soft:#f3f3f3;
-  --f-faire:#111111;--f-recevoir:#2F67B1;--f-mesurer:#7B4FB8;--f-dire:#13878A;--f-regard:#8B5A2B;
+:root{--fg:#111;--muted:#767676;--now:#ffc400;--soft:#f3f3f3;--rouge:#A60000;--E:#7B4FB8;--Epale:#efe9fa;--Efonce:#5a3391;
   --font:'Inter','Helvetica Neue',Arial,sans-serif;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
@@ -19,62 +18,50 @@ body{margin:0;background:#fff;color:var(--fg);font-family:var(--font);font-size:
 .top{display:none;align-items:center;gap:28px;padding:16px clamp(16px,4vw,56px)}
 .top .mk{font-weight:900;font-size:18px;letter-spacing:-.01em}.top nav{display:flex;gap:22px;font-weight:700}
 .top nav button{font:inherit;font-weight:700;background:none;border:0;cursor:pointer;padding:6px 0;color:#767676}.top nav button.on{color:#111;border-bottom:3px solid var(--now)}
-.wrap{max-width:1120px;margin:0 auto;padding:6px 20px 120px}
+.wrap{padding:6px clamp(16px,4vw,56px) 120px}
 .mob{display:flex;align-items:center;gap:10px;padding:16px 0 4px}.mob .mk{font-weight:900;font-size:14px}.mob .r{margin-left:auto;font-size:13px;color:var(--muted);font-weight:700}
-.mob button.ret{font-size:26px;font-weight:700;background:none;border:0;cursor:pointer;padding:0 6px 0 0;line-height:1}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom));border-top:2px solid #111;z-index:20}
 .nav button{font:inherit;font-weight:800;font-size:12.5px;background:none;border:0;cursor:pointer;padding:10px 2px;color:#767676}.nav button.on{color:#111;box-shadow:inset 0 3px 0 var(--now)}
 @media(min-width:900px){.top{display:flex}.nav{display:none}.mob .mk,.mob .r{display:none}.wrap{padding-bottom:60px}}
 .kick{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:14px 0 8px}
 h1{margin:0 0 10px;font-size:clamp(28px,6vw,44px);font-weight:900;letter-spacing:-.02em;line-height:1.04}
 h1 .dot{display:inline-block;width:.4em;height:.4em;border-radius:50%;background:var(--now);margin-left:.15em}
-h2{margin:0 0 6px;font-size:22px;font-weight:900}
+h2{margin:0 0 8px;font-size:22px;font-weight:900}
 .lead{font-size:16.5px;margin:0 0 20px;color:#222;max-width:680px}
-.hint,.nom{font-size:13px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted)}
 section{margin-top:34px}
-.cartes{display:grid;gap:12px}@media(min-width:900px){.cartes{grid-template-columns:1.3fr 1fr 1fr}}
-.carte{display:block;text-align:left;font:inherit;border:0;padding:18px;cursor:pointer;width:100%;text-decoration:none;color:inherit;background:var(--soft)}
-.carte.noir{background:#111;color:#fff}.carte.mes{background:#efe9f8}.carte.regard{background:#f2ebe3}
-.carte .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;opacity:.75;display:block}
-.carte b{display:block;font-size:20px;font-weight:900;margin:6px 0 4px;line-height:1.15}.carte .t{display:block;font-size:14.5px}
-.carte .go{display:inline-block;margin-top:12px;font-weight:900;font-size:15px}
-.etapes6{display:flex;gap:4px;margin:10px 0 2px}.etapes6 i{flex:1;height:6px;background:#d9d9d9}.etapes6 i.on{background:#111}.etapes6 i.now{background:var(--now)}
-.bandes{display:grid;gap:12px}
-.bande .bh{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:4px}
-.bande .cl{display:flex;gap:3px}.bande .cl i{flex:1;min-width:0;height:26px;border:1px solid var(--off);box-sizing:border-box}
-.cl i.v{background:#111;border-color:#111}.cl i.c{border:1.5px dashed #111}.cl i.n{border:3px solid #111;box-shadow:inset 0 -4px 0 var(--now)}.cl i.l{background:#f0f0f0;border-color:#f0f0f0}
-.ici{font-size:13px;font-weight:800;margin:8px 0}
-.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px;margin-top:20px}
-.chiffres b{display:block;font-size:30px;font-weight:900;line-height:1}.chiffres b small{font-size:16px;color:var(--muted);font-weight:700}
-.chiffres span{font-size:13px;color:#4a4a4a;display:block;margin-top:4px}.chiffres .br{height:6px;background:var(--soft);margin-top:8px}.chiffres .br i{display:block;height:100%}
-.deux{display:grid;gap:26px}@media(min-width:900px){.deux{grid-template-columns:1fr 1fr}}
-.lg{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:15px}.lg em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--soft);padding:3px 7px;align-self:center;white-space:nowrap}
-.fil{display:flex;gap:12px;padding:10px 0;align-items:flex-start}.fil .p{width:14px;height:14px;border-radius:50%;border:2px solid var(--f-regard);flex:none;margin-top:4px}.fil .p.pl{background:var(--f-regard)}.fil .p.m{border:0;background:var(--f-regard);color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;width:18px;height:18px}
-.fil b{font-weight:800}.fil small{display:block;color:var(--muted);font-size:12.5px}
-.btn{font:inherit;font-weight:900;font-size:15px;border:0;background:#111;color:#fff;padding:12px 18px;cursor:pointer;min-height:46px}.btn.l{background:none;color:#111;text-decoration:underline;padding:6px 0}
+.E{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--E);color:#fff;font:400 13px/1 'Fjalla One',var(--font);font-style:normal;vertical-align:middle;flex:none}
+.E.att{background:#fff;color:var(--E);border:2px solid var(--E)}
+.chiffres{display:flex;flex-wrap:wrap;gap:20px 48px;margin:6px 0 4px}
+.chiffres b{display:block;font-size:34px;font-weight:900;line-height:1}.chiffres b.v{color:var(--E)}
+.chiffres span{font-size:13px;color:#4a4a4a;display:block;margin-top:4px}
+.bande{margin-bottom:16px}
+.bh{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:14px;margin-bottom:6px}
+.cases{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.cases i,.leg i{width:24px;height:24px;border-radius:4px;background:#e8e4de;display:inline-block}
+.cases i.ac,.leg i.ac{background:var(--E)}.cases i.at,.leg i.at{background:#fff;border:3px solid var(--E)}
+.cases i.ec,.leg i.ec{background:var(--rouge)}
+.cases i.lk{background:#f0f0f0}
+.porte{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font:inherit;font-size:12.5px;font-weight:800;color:var(--Efonce);background:none;border:0;cursor:pointer;padding:4px 0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12px;color:#555}.leg i{width:15px;height:15px;margin-left:8px}
+.deux{display:grid;gap:30px}@media(min-width:900px){.deux{grid-template-columns:1fr 1fr}}
+.lg{margin-bottom:14px}.lg b{display:block;margin-bottom:4px}.lg .s{font-size:13px;color:#4a4a4a}
+.lg .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fil{display:inline-flex;gap:4px}
+.fil i{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e6dfd6;color:#8a7d6b;font:400 12px/1 'Fjalla One',var(--font);font-style:normal}
+.fil i.fait{background:#4a4540;color:#fff}.fil i.now{background:var(--rouge);color:#fff}.fil i.now.e{background:var(--E)}
+.boite{background:var(--soft);padding:14px 16px;margin-bottom:10px}.boite.v{background:var(--Epale)}
+.boite small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+.btn{font:inherit;font-weight:900;font-size:15px;border:0;background:#111;color:#fff;padding:12px 18px;cursor:pointer;min-height:46px}.btn.l{background:none;color:#111;text-decoration:underline;padding:6px 0;margin-right:18px}
 .btn[disabled]{background:#d9d9d9;color:#8a8a8a;cursor:default}
-.sem{display:flex;gap:10px;align-items:flex-end;height:70px;margin:12px 0 4px}.sem div{flex:1;text-align:center;font-size:11px;color:var(--muted)}.sem i{display:block;width:100%;background:var(--f-mesurer);margin-bottom:4px}
-.prochaine{background:var(--soft);padding:16px 18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .today{max-width:520px;margin:0 auto}
-.ligne{display:flex;gap:12px;align-items:center;background:var(--soft);padding:14px 16px;margin:10px 0;text-align:left;font:inherit;border:0;width:100%;cursor:pointer}
-.ligne .pt{width:12px;height:12px;border-radius:50%;flex:none;background:var(--f-mesurer)}.ligne.r .pt{background:var(--f-regard)}.ligne.a .pt{background:transparent;border:2px solid var(--f-regard)}
-.ligne small{display:block;color:#4a4a4a;font-size:13px}.ligne .ch{margin-left:auto;font-weight:900}
-.serie{display:block;width:100%;text-align:left;font:inherit;background:#111;color:#fff;border:0;padding:18px;margin:10px 0;cursor:pointer}
-.serie .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}.serie b{display:block;font-size:24px;font-weight:900;margin:4px 0}.serie .go{display:inline-block;margin-top:10px;font-weight:900;color:var(--now)}
-.reg{background:var(--soft);padding:12px 14px;font-size:14px;margin-top:14px}
-.etbar{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 4px}.etbar i{height:6px;background:#d9d9d9}.etbar i.on{background:#111}.etbar i.now{background:var(--now)}.etbar i.g{background:#ececec;background-image:repeating-linear-gradient(135deg,#ddd 0 4px,#ececec 4px 8px)}
-.etnom{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font-size:10.5px;font-weight:700;text-align:center;color:var(--muted)}.etnom .now{color:#111}.etnom .g{color:#b8b8b8}
-.point{border:3px solid #111;padding:14px 16px;margin:16px 0}.point .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted)}.point b{display:block;font-size:26px;font-weight:900}
-.rappel{background:var(--soft);border-left:5px solid var(--f-regard);padding:10px 12px;font-size:14.5px;margin:12px 0}
-.chrono{text-align:center;margin:18px 0}.chrono .t{font-size:56px;font-weight:900;letter-spacing:-.03em}
-.grand{display:block;width:100%;font:inherit;font-weight:900;font-size:17px;border:0;background:#111;color:#fff;padding:16px;cursor:pointer;min-height:56px;margin:8px 0}.grand.b{background:#fff;color:#111;border:2px solid #111}
-.mesure{background:var(--soft);padding:12px;font-size:14.5px;margin:10px 0}
-.qd{padding:11px 13px;margin:6px 0;font-size:14.5px;background:#f5f5f5;color:#4a4a4a}.qd.cur{background:#e6f3f3;color:#0b5557;font-weight:700}
-.rec{display:flex;flex-direction:column;align-items:center;gap:8px;margin:20px 0}.rec button{width:92px;height:92px;border-radius:50%;border:3px solid var(--f-dire);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}.rec button i{display:block;width:32px;height:32px;border-radius:50%;background:var(--f-dire)}.rec button.on{background:var(--f-dire)}.rec button.on i{background:#fff;border-radius:5px;width:26px;height:26px}
-.j3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.j3 div{background:var(--soft);padding:10px;font-size:13.5px;text-align:center}
+.preuve{display:flex;gap:12px;padding:10px 0;align-items:flex-start}
+.preuve small{display:block;color:var(--muted);font-size:12.5px}
+.grand{display:block;width:100%;font:inherit;font-weight:900;font-size:17px;border:0;background:#111;color:#fff;padding:16px;cursor:pointer;min-height:56px;margin:8px 0}.grand.b{background:#fff;color:#111;border:2px solid #111}.grand.v{background:var(--E)}
+.grand[disabled]{background:#d9d9d9;color:#8a8a8a;cursor:default}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{font:inherit;font-weight:800;font-size:15px;border:2px solid #111;background:#fff;padding:11px 14px;min-height:46px;cursor:pointer;border-radius:999px}.opts button.on{background:#111;color:#fff}
 .qq p{margin:16px 0 8px;font-weight:800}
-.msg{font-weight:800;padding:12px 14px;background:var(--todo);margin:12px 0}.msg.ok{background:#e3f4ee}
+.msg{font-weight:800;padding:12px 14px;background:#fdecea;margin:12px 0}.msg.ok{background:#e3f4ee}
 .pause{margin-top:14px}
 </style>
 </head>
@@ -87,218 +74,143 @@ section{margin-top:34px}
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 var Q=new URLSearchParams(location.search);
-var REEL=Q.get('reel')==='1',ESSAI_NON=Q.get('essai')==='non';
-var JOURS_FR=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-function dateFr(d){return JOURS_FR[d.getDay()].slice(0,3)+'. '+d.getDate()+' '+MOIS[d.getMonth()];}
+var REEL=Q.get('reel')==='1';
+var JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function dateFr(d){return JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];}
+function jourFr(isoDate){var d=new Date(isoDate+'T12:00:00');return d.getDate()+' '+MOIS[d.getMonth()];}
 function plus(n){var d=new Date();d.setDate(d.getDate()+n);return d;}
-function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
-var REG={tentatives:2,delaiTentatives:7,seanceMin:10,debriefQuestions:[['Comment tu t’es senti·e ?',false],['Sur quel point précis as-tu eu des difficultés ?',true],['Comment tu t’y es pris·e pour avancer ?',false]]};
+function heures(min){return Math.floor(min/60)+' h '+('0'+(min%60)).slice(-2);}
+var REG={tentatives:2,delaiTentatives:7};
 var NAV=[['aujourdhui','Aujourd’hui'],['parcours','Mon parcours'],['coffre','Coffre-fort'],['therese','Thérèse']];
-var ETAPES_NOM={essayer:'Essayer',constater:'Constater',regarder:'Regarder',faire:'Faire',comparer:'Comparer',ancrer:'Ancrer'};
-var TEST_DEMO=[['Un geste est acquis quand…',['il tient un mois','on l’a réussi une fois','on l’a vu faire']],['Le seul point à soigner, c’est…',['un seul à la fois','tous en même temps','aucun']],['Un rappel J+30 sert à…',['vérifier que le geste tient','noter la personne','sauter une étape']],['Avant de peindre, on…',['regarde l’état du support','commence','change d’outil']],['Un retour du valideur contient…',['un seul point à soigner','une note','un classement']]];
-var S={vue:Q.get('vue')||'aujourdhui',run:false,left:REG.seanceMin*60,fichier:null,consent:false,rec:false,sec:0,ancre:false,test:{phase:'quiz',tentative:1,rep:{},resultat:null,echecs:0,depot:false},mode:'guide',pause:false,ecoute:false,epreuve:false,msg:'',occupe:false,charge:!REEL};
-var T=null,R=null,DB={sb:null,user:null,admin:false},MEDIA={rec:null,flux:null,morceaux:[],blob:null};
+var NIVEAUX=['N1 · Comprendre','N2 · Faire avec repères','N3 · Réaliser seul·e','N4 · Maîtriser et transmettre'];
+var MOM=[['A','Actionne'],['I','Imite'],['M','Muscle'],['É','Épate']];
+var TEST_DEMO=[['Un geste est acquis quand…',['il tient à une semaine puis à un mois','on l’a réussi une fois','on l’a vu faire']],['Le point à soigner, c’est…',['un seul à la fois','tous en même temps','aucun']],['Épater, c’est…',['refaire de mémoire, à distance','recopier le modèle','être noté']],['Avant de peindre, on…',['regarde l’état du support','commence','change d’outil']],['Un retour du correcteur contient…',['un seul point à soigner','une note','un classement']]];
+var S={vue:Q.get('vue')||'parcours',test:{phase:'quiz',tentative:1,rep:{},resultat:null,echecs:0,depot:false},mode:'guide',pause:false,ecoute:false,epreuve:0,msg:'',occupe:false,charge:!REEL};
+var R=null,A=null,DB={sb:null,admin:false};
 
 /* ====================== le modèle de vue : démonstration ou données réelles ====================== */
+function cases(total,ac,at,ec){var l=[];for(var i=0;i<total;i++)l.push(i<ac?'ac':(i<ac+at?'at':(i<ac+at+ec?'ec':'')));return l;}
 var DEMO={
-  kick:'◆ Peintre en lettres · 3 semaines après le départ',intro:'Ta main a validé 8 modules. Aujourd’hui, une série de 10 minutes sur l’aplomb.',
-  seance:{titre:'Série 5 · Peindre des bâtons',module:'Module 9 · Peindre des bâtons',etapeNum:4,etapeTotal:6,etape:'faire',etapeNom:'Faire',point:'L’aplomb',consigne:'Une ligne de 12 bâtons, trois fois. Ne cherche pas la vitesse.',titreFaire:'Série 5 · jour 5 sur 7',essaiSecurise:true,code:'M9',phrase:'« Soigne l’aplomb, pas la vitesse. » Dépose une photo de ta dernière ligne.'},
-  minutes:12,
-  rappel:{titre:'Rappel J+7 · module 6',detail:'Préparer la peinture, de mémoire',note:'Le dernier J+30 sur ce module avait raté : il revient.'},
-  retour:{role:'Ton valideur',duree:'30 s',texte:'« Tes bâtons penchent à droite en fin de ligne. Un seul point : l’aplomb. »',ecoute:false,court:'Série 4 · 30 s · le point à soigner aujourd’hui'},
-  attente:'Ton dépôt de la série 5 · d’ici jeudi',
-  bandes:[['N1 · Comprendre',24,'8 / 24',function(i){return i===5?'c':(i<8?'v':(i===8?'n':''));}],['N2 · Faire avec repères',30,'30',function(){return 'l';}],['N3 · Réaliser seul·e',20,'20',function(){return 'l';}],['N4 · Maîtriser et transmettre',3,'3',function(){return 'l';}]],
-  ici:'▲ tu es ici · module 9',
-  chiffres:[['8',' / 24','modules validés',33,'--f-faire'],['78',' %','rappels réussis · J+1, J+7, J+30',78,'--f-mesurer'],['11','','preuves dans ton coffre-fort',40,'--f-regard'],['1 h 40',' / 3 h','avec Thérèse en N1',55,'--f-dire']],
-  tient:[['La tenue du pinceau ne bouge plus','J+30 réussi'],['Tu nommes tes erreurs avant le valideur','valideur'],['La charge du pinceau est régulière','mesure IA']],
-  retravaille:[['L’aplomb des bâtons en fin de série','J+7 raté'],['La pression varie quand tu accélères','Thérèse'],['Module 6 · Préparer la peinture, à consolider','J+30 raté']],
-  fil:[['pl','Valideur · module 9, série 4','« L’aplomb en fin de ligne. »','non écouté · hier'],['att','En attente · dépôt de la série 5','','retour promis d’ici jeudi'],['m','Le maître artisan · module 7','« Ton poignet suit, laisse l’épaule faire. »','Ensuite : J+7 réussi sur ce module.']],
-  sem:[34,10,0,46,22,10,34],jr:['lun','mar','mer','jeu','ven','sam','dim'],regul:'5 jours sur les 7 de ton rythme cette semaine.',
-  prochaine:'Prochaine étape · le test du sous-niveau 3, puis l’épreuve du N1 · quand les 24 modules seront validés, soit dans 6 à 8 semaines à ton rythme.',
-  coffre:[['Essai à froid · test de positionnement','photo gardée avec ton accord'],['Série 4 · retour du valideur','« L’aplomb en fin de ligne. »']],therese:'1 h 40 / 3 h'
+  kick:'◆ Peintre en lettres · données d’exemple',titre:'Ta main avance',
+  chiffres:[['6','gestes acquis',true],['2 / 3','leçons en cours',false],['1','en attente d’Épate',true],['14 h 00','de main',false]],
+  bandes:[{nom:NIVEAUX[0],porte:'Épreuve du niveau',ouvert:true,cases:cases(24,6,1,2),tests:{8:'ok',16:'att',24:'att'}},
+          {nom:NIVEAUX[1],porte:'Épreuve du niveau',cases:cases(30,0,0,0),tests:{}},
+          {nom:NIVEAUX[2],porte:'Épreuve du niveau',cases:cases(20,0,0,0),tests:{}},
+          {nom:NIVEAUX[3],porte:'Jury',cases:cases(3,0,0,0),tests:{}}],
+  encours:[{titre:'Peindre des bâtons d’aplomb',moment:3,texte:'Épate possible le '+dateFr(plus(7))},
+           {titre:'Une autre leçon (exemple)',moment:2,texte:'Série 2 sur 7'},
+           {titre:'Une troisième leçon (exemple)',moment:0,texte:'Tu reprends au poste'}],
+  retour:{role:'Ton correcteur',texte:'Un seul point : l’aplomb.',suite:'Et ce qui a changé ensuite : réussi à la série suivante. (exemple)'},
+  prochaine:{titre:'Test du tour 2',texte:'Plusieurs leçons mêlées, de mémoire.',test:true},
+  coffre:[['Test de positionnement','photo gardée avec ton accord'],['Premier essai · les bâtons (exemple)','à garder pour comparer']],therese:'1 h 40 / 3 h'
 };
+function momentDe(m){return m<=1?0:(m===2?2:3);}
 function fromR(r){
-  var ins=r.inscription,mods=r.modules||[],cur=ins.niveau_courant,niveau=function(n){return mods.filter(function(m){return m.niveau===n;});};
-  var vm={kick:'◆ Peintre en lettres',intro:'',seance:null,minutes:REG.seanceMin,rappel:null,retour:null,attente:'',bandes:[],ici:'',chiffres:[],tient:[],retravaille:[],fil:[],sem:[0,0,0,0,0,0,0],jr:[],regul:'',prochaine:'Prochaine étape · le test du prochain sous-niveau, puis l’épreuve du niveau.',coffre:[],therese:''};
-  var lvl=niveau(cur),valides=r.stats.valides,tot=lvl.length;
-  vm.intro='Ta main a validé '+valides+' module'+(valides>1?'s':'')+'.';
-  // séance du jour
-  if(r.seance){var se=r.seance,mm=mods.filter(function(m){return m.code===se.module_code;})[0]||{},et=se.etapes||[],k=et.indexOf(se.etape);
-    vm.seance={titre:se.titre,module:'Module '+(mm.rang||'')+' · '+se.titre,etapeNum:k+1,etapeTotal:et.length,etape:se.etape,etapeNom:ETAPES_NOM[se.etape],point:se.point_a_soigner||'à définir avec ton premier retour',consigne:'Étape « '+ETAPES_NOM[se.etape]+' » du module '+(mm.rang||'')+'. Un seul point à soigner à la fois.',titreFaire:ETAPES_NOM[se.etape]+' · '+se.titre,essaiSecurise:se.essai_securise===true,code:se.module_code,phrase:'Étape « '+ETAPES_NOM[se.etape]+' ». Dépose une photo si l’étape le demande.'};
-    vm.intro+=' Aujourd’hui, '+REG.seanceMin+' minutes sur « '+se.titre+' ».';}
-  else vm.intro+=' Rien n’est prévu pour l’instant.';
-  // rappel du jour
-  var auj=iso(new Date()),dus=(r.rappels||[]).filter(function(x){return !x.fait_le&&x.prevu_le<=auj;});
-  if(dus.length)vm.rappel={titre:'Rappel '+dus[0].type.replace('J','J+')+' · '+(dus[0].titre||''),detail:'De mémoire.',note:''};
-  // dernier retour
+  var ins=r.inscription,mods=r.modules||[],cur=ins.niveau_courant,a=A||{};
+  var par=function(n){return mods.filter(function(m){return m.niveau===n;});};
+  var compte=function(e){return mods.filter(function(m){return m.etat===e;}).length;};
+  var vm={kick:'◆ Peintre en lettres',titre:'Ta main avance',bandes:[],encours:[],retour:null,prochaine:null,coffre:[],therese:''};
+  vm.chiffres=[[String(compte('acquis')),'gestes acquis',true],[(a.lecons_ouvertes!=null?a.lecons_ouvertes+' / '+a.lecons_max:'—'),'leçons en cours',false],[String(compte('en_attente_preuve')),'en attente d’Épate',true],[heures(a.heures_de_main_min||0),'de main',false]];
+  [1,2,3,4].forEach(function(n){var L=par(n);vm.bandes.push({nom:NIVEAUX[n-1],porte:n===4?'Jury':'Épreuve du niveau',ouvert:n<=cur,tests:{},
+    cases:L.map(function(m){return n>cur?'':(m.etat==='acquis'?'ac':(m.etat==='en_attente_preuve'?'at':(m.etat==='en_cours'||m.etat==='a_faire'||m.etat==='a_consolider'?'ec':'')));})});});
+  var dates={};(a.en_attente||[]).forEach(function(x){dates[x.module_code]=x;});
+  vm.encours=(a.lecons||[]).map(function(l){var mo=momentDe(l.moment),d=dates[l.module_code],t;
+    if(mo===3)t=d?(d.due?'Ton Épate est ouvert':'Épate possible le '+jourFr(d.ouvre_le)):'En attente d’Épate';
+    else if(mo===2)t='Série '+l.series_faites+' sur '+l.series_max;else t='Tu reprends où tu t’étais arrêté·e';
+    return {titre:l.titre,moment:mo,texte:t};});
   var rt=(r.retours||[]).filter(function(x){return !x.ecoute_le;})[0]||(r.retours||[])[0];
-  if(rt)vm.retour={id:rt.id,vocal:rt.vocal_chemin,role:rt.role_auteur==='maitre'?'Le maître artisan':'Ton valideur',duree:rt.vocal_chemin?'vocal':'',texte:'« '+(rt.point_a_soigner||rt.ligne||'')+' »',ecoute:!!rt.ecoute_le,court:'Le point à soigner'};
-  var dep=(r.depots||[]).filter(function(x){return x.statut==='depose'||x.statut==='mesure'||x.statut==='en_attente_retour';})[0];
-  if(dep)vm.attente='Ton dernier dépôt'+(dep.retour_promis_le?' · retour promis d’ici le '+dateFr(new Date(dep.retour_promis_le)):' · ton valideur le regardera');
-  // frise
-  [1,2,3,4].forEach(function(n){var L=niveau(n),verr=n>cur;vm.bandes.push([['N1 · Comprendre','N2 · Faire avec repères','N3 · Réaliser seul·e','N4 · Maîtriser et transmettre'][n-1],L.length,verr?String(L.length):(L.filter(function(m){return m.etat==='acquis';}).length+' / '+L.length),null,L.map(function(m){return verr?'l':(m.etat==='acquis'?'v':(m.etat==='a_consolider'?'c':(m.etat==='en_cours'||m.etat==='a_faire'?'n':'')));})]);});
-  vm.ici=r.seance?'▲ tu es ici · module '+((mods.filter(function(m){return m.code===r.seance.module_code;})[0]||{}).rang||''):'';
-  // chiffres
-  var faits=r.stats.rappels_faits,reus=r.stats.rappels_reussis;
-  vm.chiffres=[[String(valides),' / '+tot,'modules validés',tot?Math.round(100*valides/tot):0,'--f-faire'],[faits?String(Math.round(100*reus/faits)):'—',faits?' %':'','rappels réussis · J+1, J+7, J+30',faits?Math.round(100*reus/faits):0,'--f-mesurer'],[String(r.stats.preuves),'','preuves dans ton coffre-fort',Math.min(100,r.stats.preuves*10),'--f-regard']];
-  if(r.accords&&r.accords.therese){var mn=r.stats.therese_min;vm.chiffres.push([Math.floor(mn/60)+' h '+('0'+(mn%60)).slice(-2),'','avec Thérèse',Math.min(100,mn/1.8),'--f-dire']);vm.therese=Math.floor(mn/60)+' h '+('0'+(mn%60)).slice(-2);}
-  // ce qui tient / retravaille
-  vm.tient=mods.filter(function(m){return m.etat==='acquis'&&m.titre;}).slice(0,3).map(function(m){return [m.titre,'J+30 réussi'];});
-  vm.retravaille=(r.rappels||[]).filter(function(x){return x.resultat==='rate';}).slice(0,3).map(function(x){return [(x.titre||x.module_code)+' · à consolider',x.type.replace('J','J+')+' raté'];});
-  // retours
-  vm.fil=(r.retours||[]).slice(0,4).map(function(x){return [x.role_auteur==='maitre'?'m':(x.ecoute_le?'':'pl'),(x.role_auteur==='maitre'?'Le maître artisan':'Valideur')+' · '+(x.module_code||''),'« '+(x.point_a_soigner||x.ligne||'')+' »',x.ecoute_le?'écouté':'non écouté'];}).concat((r.depots||[]).filter(function(x){return x.statut==='depose'||x.statut==='mesure'||x.statut==='en_attente_retour';}).slice(0,2).map(function(x){return ['att','En attente · dépôt','',x.retour_promis_le?'retour promis d’ici le '+dateFr(new Date(x.retour_promis_le)):'à venir'];}));
+  if(rt)vm.retour={id:rt.id,vocal:rt.vocal_chemin,ecoute:!!rt.ecoute_le,role:rt.role_auteur==='maitre'?'Le maître artisan':'Ton correcteur',texte:rt.point_a_soigner||rt.ligne||'',suite:''};
   vm.coffre=(r.depots||[]).map(function(x){return [x.genre+' · '+(x.module_code||'positionnement'),dateFr(new Date(x.depose_le))];});
-  // 7 jours
-  var j7=[],jrn=[];for(var i=0;i<7;i++){var d=plus(i);jrn.push(JOURS_FR[d.getDay()].slice(0,3));j7.push((r.rappels||[]).filter(function(x){return !x.fait_le&&x.prevu_le===iso(d);}).length);}
-  vm.jr=jrn;vm.sem=j7.map(function(n){return n?20+14*n:0;});
-  var jrs=(r.rythme&&r.rythme.jours?r.rythme.jours.length:5);vm.regul=(r.seances_7j||[]).length+' jour(s) sur les '+jrs+' de ton rythme ces 7 derniers jours.';
+  if(r.accords&&r.accords.therese)vm.therese=heures(r.stats.therese_min||0);
   return vm;
 }
 function V(){return REEL&&R&&R.inscription?fromR(R):DEMO;}
 
-/* ====================== navigation ====================== */
-function go(v){S.vue=v;S.epreuve=false;S.msg='';render();scrollTo(0,0);}
-function menu(){var h=NAV.map(function(n){return '<button data-go="'+n[0]+'" class="'+(S.vue===n[0]?'on':'')+'">'+n[1]+'</button>';}).join('');$('menuH').innerHTML=h;$('menuB').innerHTML=h;}
-function mob(retour,label){return '<div class="mob">'+(retour?'<button class="ret" data-go="'+retour+'" aria-label="Retour">‹</button>':'')+'<span class="mk">VRAI-SAVOIRFAIRE</span><span class="r">'+esc(label||'')+'</span></div>';}
-function etapesBar(cur,g,total){total=total||6;var n=[];for(var i=0;i<total;i++)n.push(i);return '<div class="etbar" aria-hidden="true">'+n.map(function(i){return '<i class="'+(i<cur?'on':(i===cur?'now':''))+'"></i>';}).join('')+'</div>';}
-function etapes(cur,g){return '<div class="etbar" aria-hidden="true">'+[0,1,2,3,4,5].map(function(i){return '<i class="'+(i===0&&g?'g':(i<cur?'on':(i===cur?'now':'')))+'"></i>';}).join('')+'</div><div class="etnom">'+['Essayer','Constater','Regarder','Faire','Comparer','Ancrer'].map(function(n,i){return '<span class="'+(i===0&&g?'g':(i===cur?'now':''))+'">'+n+(i===0&&g?'<br>non sécurisé':'')+'</span>';}).join('')+'</div>';}
-function msg(){return S.msg?'<div class="msg'+(S.msg.charAt(0)==='✓'?' ok':'')+'">'+esc(S.msg)+'</div>':'';}
-
 /* ====================== écrans ====================== */
-function vAujourdhui(){
-  var v=V(),d=new Date();
-  var h=mob('','')+'<div class="today"><div class="kick">'+esc(JOURS_FR[d.getDay()])+', '+(REEL&&R&&R.rythme?'':'7 h 30')+'</div><h1>Aujourd’hui</h1>'+msg();
-  if(!v.seance&&!v.rappel){return h+'<p class="lead">Rien n’est prévu pour l’instant. Un jour sans séance ne fait rien perdre.</p><div class="reg"><b>Régularité</b> · '+esc(v.regul)+'</div></div>';}
-  h+='<p class="lead">'+(v.seance?v.minutes+' minutes · '+esc(v.seance.module):'')+'</p>';
-  if(v.rappel)h+='<button class="ligne" data-go="parcours"><i class="pt"></i><span><small>D’abord · 2 min</small><b>'+esc(v.rappel.titre)+'</b><small>'+esc(v.rappel.detail)+'</small></span><span class="ch">›</span></button>';
-  if(v.seance)h+='<button class="serie" data-go="'+(v.seance.etape==='ancrer'?'ancrer':'faire')+'"><span class="k">Ensuite · '+v.minutes+' min · étape '+v.seance.etapeNum+' sur '+v.seance.etapeTotal+'</span><b>'+esc(v.seance.titre)+'</b><span>Un seul point : '+esc(v.seance.point)+'.</span><div class="etapes6" aria-hidden="true">'+Array.apply(null,{length:v.seance.etapeTotal}).map(function(_,i){return '<i class="'+(i<v.seance.etapeNum-1?'on':(i===v.seance.etapeNum-1?'now':''))+'"></i>';}).join('')+'</div><span class="go">Commencer →</span></button>';
-  if(v.retour)h+='<button class="ligne r" data-a="ecoute"><i class="pt"></i><span><b>'+esc(v.retour.role)+' t’a répondu</b><small>'+esc(v.retour.court)+'</small></span><span class="ch">▶</span></button>';
-  if(v.attente)h+='<div class="ligne a" style="cursor:default"><i class="pt"></i><span><b>En attente de retour</b><small>'+esc(v.attente)+'</small></span></div>';
-  h+='<div class="reg"><b>Régularité</b> · '+esc(v.regul)+(REEL?'':' Demain : rien de prévu, c’est ton jour off.')+'</div>';
-  if(!REEL)h+='<p class="hint" style="margin-top:14px"><button class="btn l" data-go="essai-test">Voir un test de sous-niveau (démo)</button> · <button class="btn l" data-go="rythme">Changer de rythme</button></p>';
-  else h+='<p class="hint" style="margin-top:14px"><button class="btn l" data-go="rythme">Changer de rythme</button></p>';
-  return h+'</div>';
+function mob(label){return '<div class="mob"><span class="mk">VRAI-SAVOIRFAIRE</span><span class="r">'+esc(label||'')+'</span></div>';}
+function msg(){return S.msg?'<div class="msg'+(S.msg.charAt(0)==='✓'?' ok':'')+'">'+esc(S.msg)+'</div>':'';}
+var E='<em class="E">É</em>';
+function fil(ici){var h='<span class="fil" aria-label="'+MOM[ici][1]+'">';
+  for(var i=0;i<4;i++)h+='<i class="'+(i<ici?'fait':(i===ici?(i===3?'now e':'now'):''))+'" title="'+MOM[i][1]+'">'+MOM[i][0]+'</i>';
+  return h+'</span>';}
+function bande(b,i){
+  var ac=b.cases.filter(function(c){return c==='ac';}).length,h='';
+  b.cases.forEach(function(c,k){h+='<i class="'+(b.ouvert?c:'lk')+'"></i>';var t=b.tests[k+1];if(t)h+='<em class="E'+(t==='att'?' att':'')+'" title="Petit test">É</em>';});
+  h+='<button type="button" class="porte" data-epreuve="'+(i+1)+'">'+E+' '+esc(b.porte)+'</button>';
+  return '<div class="bande"><div class="bh"><span>'+b.nom+'</span><span>'+ac+' / '+b.cases.length+' acquis</span></div><div class="cases">'+h+'</div>'+
+    (S.epreuve===i+1?'<div class="boite v">'+(i===0?'L’épreuve du N1, de mémoire : un quiz de base, trois gestes observés à distance par ton correcteur (sur photo ou vidéo) et un portfolio minimal. Pas de jury à ce niveau. 2 tentatives incluses.':'Elle se précisera quand ce niveau approchera.')+'</div>':'')+'</div>';
 }
 function vParcours(){
   var v=V();
-  var ban=function(b){var cl='';if(b[4]){cl=b[4].map(function(c){return '<i class="'+c+'"></i>';}).join('');}else{for(var i=0;i<b[1];i++)cl+='<i class="'+b[3](i)+'"></i>';}return '<div class="bande"><div class="bh"><span>'+b[0]+'</span><span>'+b[2]+'</span></div><div class="cl">'+cl+'</div></div>';};
-  var h=mob('','Mon parcours')+'<div class="kick">'+esc(v.kick)+'</div><h1>Bonjour.</h1><p class="lead">'+esc(v.intro)+'</p>'+msg()+'<div class="cartes">';
-  h+=v.seance?'<button class="carte noir" data-go="'+(v.seance.etape==='ancrer'?'ancrer':'faire')+'"><span class="k">Aujourd’hui · '+v.minutes+' min</span><b>'+esc(v.seance.titre)+'</b><span class="t">'+esc(v.seance.phrase)+'</span><span class="go">Commencer →</span></button>':'<div class="carte"><span class="k">Aujourd’hui</span><b>Rien de prévu</b><span class="t">Un jour sans séance ne fait rien perdre.</span></div>';
-  h+=v.rappel?'<button class="carte mes" data-go="aujourdhui"><span class="k">Avant la série · 2 min</span><b>● '+esc(v.rappel.titre)+'</b><span class="t">'+esc(v.rappel.detail)+' '+esc(v.rappel.note)+'</span></button>':'<div class="carte mes"><span class="k">Rappels</span><b>Aucun rappel aujourd’hui</b></div>';
-  h+=v.retour?'<div class="carte regard"><span class="k">Retour reçu</span><b>● '+esc(v.retour.role)+(v.retour.duree?' · '+esc(v.retour.duree):'')+'</b><span class="t">'+esc(v.retour.texte)+'</span><button class="btn" data-a="ecoute" style="margin-top:12px">'+(v.retour.ecoute||S.ecoute?'✓ écouté':'▶ Écouter')+'</button></div>':'<div class="carte regard"><span class="k">Retour reçu</span><b>Pas encore de retour</b></div>';
-  h+='</div><section><h2>Mon parcours, du N1 au N4</h2><p class="hint">Niveau en cours en cases ; niveaux suivants verrouillés.</p><div class="bandes">'+v.bandes.map(ban).join('')+'</div><div class="ici">'+esc(v.ici)+'</div><div class="chiffres">'+v.chiffres.map(function(c){return '<div><b>'+esc(c[0])+'<small>'+esc(c[1])+'</small></b><span>'+esc(c[2])+'</span><div class="br"><i style="width:'+c[3]+'%;background:var('+c[4]+')"></i></div></div>';}).join('')+'</div></section>';
-  var lg=function(L,vide){return L.length?L.map(function(x){return '<div class="lg"><span>'+esc(x[0])+'</span><em>'+esc(x[1])+'</em></div>';}).join(''):'<p class="hint">'+vide+'</p>';};
-  h+='<section class="deux"><div><h2>Ce qui tient</h2>'+lg(v.tient,'Un geste est acquis quand il tient un mois : rien à afficher pour l’instant.')+'</div><div><h2>Ce qu’on retravaille</h2>'+lg(v.retravaille,'Rien à retravailler pour l’instant.')+'</div></section>';
-  h+='<section class="deux"><div><h2>Les retours qu’on t’a faits</h2><p class="hint">Un retour, un seul point à soigner. Et ce qui a changé ensuite.</p>'+(v.fil.length?v.fil.map(function(f){return '<div class="fil"><i class="p '+(f[0]==='pl'?'pl':(f[0]==='m'?'m':''))+'">'+(f[0]==='m'?'M':'')+'</i><span><b>'+esc(f[1])+'</b>'+(f[2]?'<br>'+esc(f[2]):'')+'<small>'+esc(f[3])+'</small></span></div>';}).join(''):'<p class="hint">Aucun retour pour l’instant.</p>')+'</div>'+
-   '<div><h2>Tes 7 prochains jours</h2><p class="hint">Les rappels prévus, de plus en plus espacés.</p><div class="sem">'+v.sem.map(function(x,i){return '<div><i style="height:'+Math.max(x,2)+'px;'+(x?'':'background:#e4e4e4')+'"></i>'+esc(v.jr[i]||['lun','mar','mer','jeu','ven','sam','dim'][i])+'</div>';}).join('')+'</div><p style="margin:8px 0 0"><b>Régularité</b> · '+esc(v.regul)+'<br><span class="hint">Un jour sauté ne fait rien perdre.</span></p><p style="margin-top:12px"><button class="btn l" data-go="rythme">Changer de rythme</button></p></div></section>';
-  h+='<section><div class="prochaine"><span><b>'+esc(v.prochaine)+'</b></span><span><button class="btn l" data-a="epreuve">Voir ce qu’elle demande →</button>'+(REEL?'':' <button class="btn l" data-go="essai-test">Voir un test (démo)</button>')+'</span></div>'+(S.epreuve?'<div class="msg ok">L’épreuve du N1 : un quiz de base, trois gestes observés à distance par ton valideur (sur photo ou vidéo) et un portfolio minimal. Pas de jury à ce niveau. 2 tentatives incluses.</div>':'')+'</section>';
+  var h=mob('Mon parcours')+'<div class="kick">'+esc(v.kick)+'</div><h1>'+esc(v.titre)+'<i class="dot"></i></h1>'+msg();
+  h+='<div class="chiffres">'+v.chiffres.map(function(c){return '<div><b class="'+(c[2]?'v':'')+'">'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>';}).join('')+'</div>';
+  h+='<section>'+v.bandes.map(bande).join('')+'<div class="leg"><i class="ac"></i>acquis<i class="at"></i>en attente d’Épate<i class="ec"></i>en cours<i></i>à venir &nbsp; <em class="E">É</em> test réussi <em class="E att">É</em> test à venir</div></section>';
+  h+='<section class="deux"><div><h2>En cours</h2>'+(v.encours.length?v.encours.map(function(x){return '<div class="lg"><b>'+esc(x.titre)+'</b><span class="r">'+fil(x.moment)+'<span class="s">'+esc(x.texte)+'</span></span></div>';}).join(''):'<p class="hint">Aucune leçon ouverte.</p>')+'</div><div>';
+  h+='<h2>Les retours qu’on t’a faits</h2>'+(v.retour?'<div class="boite"><b>'+esc(v.retour.role)+'</b><br>« '+esc(v.retour.texte)+' »'+(v.retour.suite?'<small>'+esc(v.retour.suite)+'</small>':'')+(v.retour.vocal?'<br><button type="button" class="btn" data-a="ecoute">'+(v.retour.ecoute||S.ecoute?'✓ Écouté':'▶ Écouter')+'</button>':'')+'</div>':'<p class="hint">Aucun retour pour l’instant.</p>');
+  h+='<h2 style="margin-top:22px">Prochaine porte</h2>'+(v.prochaine?'<div class="boite v">'+E+' <b>'+esc(v.prochaine.titre)+'</b><br>'+esc(v.prochaine.texte)+(v.prochaine.test?'<br><button type="button" class="btn l" data-go="essai-test">Voir un test (démo)</button>':'')+'</div>':'<div class="boite v">'+E+' <b>Le prochain petit test, puis l’épreuve du niveau.</b><small>Les questions des tests ne sont pas encore écrites.</small></div>');
+  h+='<p style="margin-top:16px"><button type="button" class="btn l" data-go="rythme">Changer de rythme ou faire une pause</button></p></div></section>';
   return h;
 }
-function vFaire(){
-  var v=V(),se=v.seance;if(!se)return mob('aujourdhui','')+'<div class="today"><h1>Rien à faire</h1><p class="lead">Aucun module n’est ouvert.</p></div>';
-  var m=Math.floor(S.left/60),s=S.left%60,t=m+':'+(s<10?'0':'')+s,g=ESSAI_NON||(REEL&&se.essaiSecurise===false);
-  return mob('aujourdhui',se.module+' · étape '+se.etapeNum+' sur '+se.etapeTotal)+'<div class="today">'+(REEL?etapesBar(se.etapeNum-1,false,se.etapeTotal):etapes(3,ESSAI_NON))+'<h1 style="margin-top:14px">'+esc(REEL?se.titreFaire:se.titreFaire)+'</h1><p class="lead">'+esc(se.consigne)+'</p>'+msg()+
-   '<div class="point"><span class="k">Un seul point à soigner</span><b>'+esc(se.point)+'</b></div>'+
-   (V().retour&&!REEL?'<div class="rappel">Ton valideur t’avait dit : « Tes bâtons penchent à droite en fin de ligne. »</div>':'')+
-   (g?'<p class="hint">Ce module n’a pas d’essai sécurisé : on commence par Constater, l’essai n’est jamais proposé.</p>':'')+
-   '<div class="chrono"><div class="t">'+t+'</div><button class="grand b" data-a="chrono">'+(S.run?'Pause':(S.left<REG.seanceMin*60?'Reprendre':'Lancer les 10 minutes'))+'</button></div>'+
-   '<input type="file" id="fic" accept="image/*" capture="environment" hidden>'+
-   '<button class="grand" data-a="photo">'+(S.fichier?'✓ Photo prise · '+esc(S.fichier.name||S.fichier):'Photo de ta dernière ligne')+'</button>'+
-   (S.fichier?(REEL?'<label class="case" style="display:flex;gap:12px;margin:14px 0"><input type="checkbox" data-a="consent"'+(S.consent?' checked':'')+' style="width:22px;height:22px"><span><b>Je suis d’accord pour que cette photo soit gardée</b><br><span class="hint">Pour la montrer à ton valideur. Tu peux la retirer quand tu veux.</span></span></label>':'<div class="mesure"><b>Mesure · démonstration</b><br>Aplomb : 2 bâtons sur 3. <span class="nom">(valeur de démo)</span><br>Ton valideur la regarde d’ici jeudi.</div>'):'<p class="hint">La mesure s’affiche tout de suite. Ton valideur la regarde d’ici quelques jours.</p>')+
-   (REEL?'<button class="grand" data-a="terminer"'+(S.occupe||(S.fichier&&!S.consent)?' disabled':'')+'>'+(S.occupe?'Envoi…':'J’ai terminé la séance')+'</button>':'<p style="margin-top:14px"><button class="btn l" data-go="ancrer">Dernier jour de la série ? Passer à l’ancrage →</button></p>')+'</div>';
-}
-function vAncrer(){
-  var v=V(),se=v.seance||DEMO.seance,qs=REG.debriefQuestions,cur=S.rec?Math.min(qs.length-1,Math.floor(S.sec/25)):0;
-  var h=mob('faire',(se.module||'')+' · étape '+(REEL?se.etapeNum:6)+' sur '+(REEL?se.etapeTotal:6))+'<div class="today">'+(REEL?etapesBar(se.etapeNum-1,false,se.etapeTotal):etapes(5,ESSAI_NON))+'<div class="kick" style="color:var(--f-dire)">Ancrer · 60 à 90 secondes</div><h1>Raconte un seul bâton de ta dernière ligne.</h1><p class="lead">Pas pourquoi : comment. Les questions défilent pendant que tu parles.</p>'+msg()+
-   qs.map(function(q,i){return '<div class="qd'+(i===cur&&!S.ancre?' cur':'')+'"><b>'+(i+1)+'</b> · '+esc(q[0])+'</div>';}).join('')+
-   '<div class="rec"><button class="'+(S.rec?'on':'')+'" data-a="rec" aria-label="Enregistrer"'+(S.occupe?' disabled':'')+'><i></i></button><span>'+(S.ancre?'✓ Vocal enregistré · '+S.sec+' s':(S.rec?'Enregistrement · 0:'+(S.sec<10?'0':'')+S.sec+' · toucher pour finir':'Toucher pour parler'))+'</span></div>';
-  if(S.ancre){h+='<div><div class="kick">Ensuite, ce geste revient</div><div class="j3"><div><b>J+1</b><br>'+dateFr(plus(1))+'</div><div><b>J+7</b><br>'+dateFr(plus(7))+'</div><div><b>J+30</b><br>'+dateFr(plus(30))+'</div></div><p class="note hint">Le J+30 devient l’essai à froid du module suivant. Le geste est acquis s’il tient ce jour-là.</p><button class="grand" data-a="'+(REEL?'envoyervocal':'finseance')+'"'+(S.occupe?' disabled':'')+'>'+(S.occupe?'Envoi…':'Terminer la séance')+'</button></div>';}
-  return h+'<p class="hint">'+(S.rec&&S.sec<60?'Encore un peu : 60 à 90 secondes, c’est assez.':'')+' Les 3 questions varient d’un jour à l’autre ; celle sur la difficulté est toujours là.</p></div>';
-}
 function vTest(){
-  if(REEL)return mob('aujourdhui','Test')+'<div class="today"><h1>Pas encore de test<i class="dot"></i></h1><p class="lead">Les tests de sous-niveau n’ont pas encore de questions : leur composition est à faire. Ils s’ouvriront ici.</p><p><button class="btn l" data-go="aujourdhui">Retour</button></p></div>';
+  if(REEL)return mob('Test')+'<div class="today"><h1>Pas encore de test<i class="dot"></i></h1><p class="lead">Les petits tests n’ont pas encore de questions. Ils s’ouvriront ici.</p><p><button class="btn l" data-go="parcours">Retour</button></p></div>';
   var t=S.test,n=t.tentative,ver=n===1?'A':'B';
-  var h=mob('aujourdhui','Test · sous-niveau 2 · N1')+'<div class="today"><div class="kick">Test du sous-niveau 2 · N1</div><h1>Tentative '+n+' sur '+REG.tentatives+'</h1>';
+  var h=mob('Test · tour 2 · N1')+'<div class="today"><div class="kick">'+E+' Petit test · tour 2 · N1</div><h1>Tentative '+n+' sur '+REG.tentatives+'</h1>';
   if(t.phase==='quiz'){
-    h+='<p class="lead">Un quiz (version '+ver+') et un dépôt pratique. Réussi ou pas encore : jamais de note.</p><span class="demo" style="margin:0 0 10px">Questions de démonstration : les vraies viendront de la banque d’items</span><div class="qq">';
+    h+='<p class="lead">De mémoire : un quiz (version '+ver+') et un dépôt pratique. Réussi ou pas encore : jamais de note.</p><span class="demo" style="margin:0 0 10px">Questions de démonstration : les vraies restent à écrire</span><div class="qq">';
     TEST_DEMO.forEach(function(q,i){h+='<p>'+(i+1)+' · '+esc(q[0])+'</p><div class="opts">'+q[1].map(function(o,k){return '<button data-tq="'+i+'" data-k="'+k+'" class="'+(t.rep[i]===k?'on':'')+'">'+esc(o)+'</button>';}).join('')+'</div>';});
     h+='</div><p class="kick">Dépôt pratique</p><input type="file" id="fic" accept="image/*" capture="environment" hidden><button class="grand b" data-a="photo">'+(t.depot?'✓ Dépôt pris':'Photo de ton travail')+'</button>';
-    h+='<button class="grand" data-a="envoyer"'+(Object.keys(t.rep).length<TEST_DEMO.length||!t.depot?' disabled':'')+'>Envoyer ma tentative</button>';
+    h+='<button class="grand v" data-a="envoyer"'+(Object.keys(t.rep).length<TEST_DEMO.length||!t.depot?' disabled':'')+'>Envoyer ma tentative</button><p><button class="btn l" data-go="parcours">Retour</button></p>';
   }else if(t.resultat==='reussi'){
-    h+='<div class="msg ok"><b>Réussi.</b> Le sous-niveau suivant s’ouvre.</div><button class="grand" data-go="parcours">Voir mon parcours</button>';
+    h+='<div class="msg ok"><b>Réussi.</b> La suite s’ouvre.</div><button class="grand" data-go="parcours">Voir mon parcours</button>';
   }else{
-    h+='<div class="msg"><b>Pas encore.</b> Ce n’est pas une note : c’est ce qui manque pour passer.</div><p><b>Ce qui a manqué</b> (démo) : un geste du module 6 ne tient pas encore.</p><p><b>Pour y revenir</b> : le module de remédiation « Préparer la peinture, de mémoire », puis une nouvelle tentative.</p>';
+    h+='<div class="msg"><b>Pas encore.</b> Ce n’est pas une note : c’est ce qui manque pour passer.</div><p><b>Ce qui a manqué</b> (exemple) : un geste de la leçon « Les angles » ne tient pas encore.</p><p><b>Pour y revenir</b> : revoir cette leçon, puis une nouvelle tentative.</p>';
     if(t.echecs<REG.tentatives)h+='<p>Ta 2ᵉ tentative est possible à partir du <b>'+dateFr(plus(REG.delaiTentatives))+'</b>. <span class="hint">(7 jours, un réglage)</span></p><button class="grand b" data-a="retenter">Revenir pour la 2ᵉ tentative (démo)</button>';
     else h+='<p>Une 3ᵉ tentative est possible : <b>prix à fixer</b>.</p><button class="grand" disabled>Acheter une tentative (prix à fixer)</button>';
-    h+='<button class="grand b" data-go="aujourdhui">Revenir à aujourd’hui</button>';
+    h+='<button class="grand b" data-go="parcours">Voir mon parcours</button>';
   }
   return h+'</div>';
 }
 function vRythme(){
-  return mob('aujourdhui','Ton rythme')+'<div class="today"><h1>Changer de rythme</h1><p class="lead">Tu peux changer à tout moment. Les rappels J+1, J+7 et J+30 ne se compressent jamais.</p>'+msg()+
+  return mob('Ton rythme')+'<div class="today"><h1>Changer de rythme</h1><p class="lead">Tu peux changer à tout moment. Les deux Épate gardent leur date : une semaine, puis un mois.</p>'+msg()+
    '<div class="opts"><button data-mode="guide" class="'+(S.mode==='guide'?'on':'')+'">Je me laisse guider</button><button data-mode="libre" class="'+(S.mode==='libre'?'on':'')+'">J’avance à mon rythme</button></div>'+
-   '<p class="hint" style="margin-top:12px">'+(S.mode==='guide'?'L’appli te propose la séance du jour.':'Tu ouvres le module suivant quand tu veux, dans la limite de 2 modules ouverts en même temps. Aucun rappel n’est sauté.')+'</p>'+
-   '<div class="pause"><button class="grand b" data-a="pause">'+(S.pause?'Reprendre le parcours':'Faire une pause')+'</button><p class="hint">'+(S.pause?'En pause : rien ne se perd, le parcours t’attend.':'Une pause est possible à tout moment, sans message culpabilisant.')+'</p></div><p><button class="btn l" data-go="aujourdhui">Retour</button></p></div>';
+   '<p class="hint" style="margin-top:12px">'+(S.mode==='guide'?'L’appli te propose le programme du jour.':'Tu ouvres la leçon suivante quand tu veux, dans la limite de 3 leçons pratiques en même temps. Aucun Épate n’est sauté.')+'</p>'+
+   '<div class="pause"><button class="grand b" data-a="pause">'+(S.pause?'Reprendre le parcours':'Faire une pause')+'</button><p class="hint">'+(S.pause?'En pause : rien ne se perd, le parcours t’attend.':'Une pause est possible à tout moment, sans message culpabilisant.')+'</p></div><p><button class="btn l" data-go="parcours">Retour</button></p></div>';
 }
-function vCoffre(){var v=V();return mob('','Coffre-fort')+'<div class="kick">Mon coffre-fort</div><h1>Tes preuves<i class="dot"></i></h1><p class="lead">Garder et partager tes preuves : tes photos, tes retours, tes badges. Gratuit, à vie.</p>'+(v.coffre.length?v.coffre.map(function(c){return '<div class="fil"><i class="p pl"></i><span><b>'+esc(c[0])+'</b><small>'+esc(c[1])+'</small></span></div>';}).join(''):'<p class="hint">Rien dans ton coffre-fort pour l’instant.</p>')+(REEL?'':'<p class="hint">Démonstration : le vrai coffre-fort lira tes dépôts et leurs retours.</p>');}
-function vTherese(){var v=V();return mob('','Thérèse')+'<div class="kick">Thérèse · en option</div><h1>Une question courte par semaine<i class="dot"></i></h1><p class="lead">Ce que tu lui dis reste entre vous : ni ton entreprise, ni ton maître artisan, ni l’administration ne le voient. Seul le temps passé est compté.</p>'+(v.therese?'<div class="chiffres"><div><b>'+esc(v.therese)+'</b><span>avec Thérèse</span></div></div>':'<p class="hint">Thérèse est une option : tu ne l’as pas activée.</p>');}
-function vChargement(){return mob('','')+'<p class="kick">Chargement…</p>';}
+function vCoffre(){var v=V();return mob('Coffre-fort')+'<div class="kick">Mon coffre-fort de preuves</div><h1>Tes preuves<i class="dot"></i></h1><p class="lead">Garder et partager tes preuves : tes photos, tes retours, tes badges. Gratuit, à vie.</p>'+(v.coffre.length?v.coffre.map(function(c){return '<div class="preuve">'+E+'<span><b>'+esc(c[0])+'</b><small>'+esc(c[1])+'</small></span></div>';}).join(''):'<p class="hint">Rien dans ton coffre-fort pour l’instant.</p>')+(REEL?'':'<p class="hint">Démonstration : le vrai coffre-fort lira tes dépôts et leurs retours.</p>');}
+function vTherese(){var v=V();return mob('Thérèse')+'<div class="kick">Thérèse · en option</div><h1>Une question courte par semaine<i class="dot"></i></h1><p class="lead">Ce que tu lui dis reste entre vous : ni ton entreprise, ni ton maître artisan, ni l’administration ne le voient. Seul le temps passé est compté.</p>'+(v.therese?'<div class="chiffres"><div><b>'+esc(v.therese)+'</b><span>avec Thérèse</span></div></div>':'<p class="hint">Thérèse est une option : tu ne l’as pas activée.</p>');}
+function vChargement(){return mob('')+'<p class="kick">Chargement…</p>';}
 function vBloque(){
   var a=DB.admin&&R&&R.inscription&&R.inscription.statut!=='actif';
-  return mob('','')+'<div class="today"><h1>Ton parcours n’est pas encore ouvert<i class="dot"></i></h1>'+msg()+'<p class="lead">'+(R&&R.inscription?'Ton inscription est à l’état « '+esc(R.inscription.statut)+' ». Elle s’ouvre après le paiement.':'Aucun parcours pour ce compte : passe d’abord par le test de positionnement.')+'</p>'+
+  return mob('')+'<div class="today"><h1>Ton parcours n’est pas encore ouvert<i class="dot"></i></h1>'+msg()+'<p class="lead">'+(R&&R.inscription?'Ton inscription est à l’état « '+esc(R.inscription.statut)+' ». Elle s’ouvre après le paiement.':'Aucun parcours pour ce compte : passe d’abord par le test de positionnement.')+'</p>'+
    (a?'<button class="grand" data-a="activer"'+(S.occupe?' disabled':'')+'>Activer ce compte pour test (administrateur, sans paiement)</button>':'')+
    '<p><a class="btn l" href="parcours-v2.html?reel=1">Aller au test de positionnement</a></p></div>';
 }
+function menu(){var h=NAV.map(function(n){return '<button data-go="'+n[0]+'" class="'+(S.vue===n[0]?'on':'')+'">'+n[1]+'</button>';}).join('');$('menuH').innerHTML=h;$('menuB').innerHTML=h;}
 function render(){
   menu();
-  var actif=!REEL||(R&&R.inscription&&R.inscription.statut==='actif'||R&&R.inscription&&R.inscription.statut==='pause');
+  var actif=!REEL||!!(R&&R.inscription&&(R.inscription.statut==='actif'||R.inscription.statut==='pause'));
   var v;
-  if(REEL&&!S.charge)v=vChargement;else if(REEL&&!actif)v=vBloque;else v={aujourdhui:vAujourdhui,parcours:vParcours,faire:vFaire,ancrer:vAncrer,'essai-test':vTest,rythme:vRythme,coffre:vCoffre,therese:vTherese}[S.vue]||vAujourdhui;
+  if(REEL&&!S.charge)v=vChargement;else if(!actif)v=vBloque;else v={parcours:vParcours,'essai-test':vTest,rythme:vRythme,coffre:vCoffre,therese:vTherese}[S.vue]||vParcours;
   $('app').innerHTML=v();
-  $('menuB').hidden=['faire','ancrer','essai-test','rythme'].indexOf(S.vue)>=0||(REEL&&!actif);
+  $('menuB').hidden=['essai-test','rythme'].indexOf(S.vue)>=0||!actif;
 }
+/* « Aujourd'hui » a sa propre page */
+function aujourdhui(){location.href='aujourdhui-v3.html'+(REEL?'?reel=1':'');}
+function go(v){if(v==='aujourdhui'){aujourdhui();return;}S.vue=v;S.epreuve=0;S.msg='';render();scrollTo(0,0);}
 
-/* ====================== enregistrements réels (seulement avec ?reel=1) ====================== */
+/* ====================== données réelles (seulement avec ?reel=1) ====================== */
 async function rpc(nom,args){var r=await DB.sb.rpc(nom,args||{});if(r.error)throw r.error;return r.data;}
-async function recharger(){R=await rpc('vsf_form_mon_parcours',{p_code:'peintre-en-lettres'});if(R&&R.inscription){S.mode=(R.rythme&&R.rythme.mode)||'guide';S.pause=R.inscription.statut==='pause';}}
+async function recharger(){
+  R=await rpc('vsf_form_mon_parcours',{p_code:'peintre-en-lettres'});A=null;
+  if(R&&R.inscription){S.mode=(R.rythme&&R.rythme.mode)||'guide';S.pause=R.inscription.statut==='pause';
+    if(R.inscription.statut==='actif'){try{A=await rpc('vsf_form_aujourdhui',{p_choix:null});}catch(x){S.msg='Leçons en cours non lues : '+((x&&x.message)||x);}}}
+}
 async function envelopper(f){S.occupe=true;S.msg='';render();try{await f();}catch(x){S.msg='Impossible : '+((x&&x.message)||x);}S.occupe=false;render();}
-async function deposerPhoto(module,etape){
-  var f=S.fichier;if(!f||!f.size&&!f.type)return null;
-  var chemin=DB.user+'/'+R.inscription.id+'/'+module+'/'+Date.now()+'.jpg';
-  var u=await DB.sb.storage.from('vsf-depots').upload(chemin,f,{contentType:f.type||'image/jpeg'});if(u.error)throw u.error;
-  var d=await DB.sb.from('vsf_form_depots').insert({inscription_id:R.inscription.id,module_code:module,etape:etape,genre:'photo',chemin:chemin,consentement_photo_le:new Date().toISOString()});if(d.error)throw d.error;
-  return chemin;
-}
-async function terminerSeance(){
-  var se=V().seance;if(!se)return;
-  await envelopper(async function(){
-    if(S.fichier){if(!S.consent)throw new Error('Coche la case pour garder la photo.');await deposerPhoto(se.code,se.etape);}
-    await rpc('vsf_form_enregistrer_seance',{p_module:se.code,p_etape:se.etape,p_duree_s:Math.max(0,REG.seanceMin*60-S.left),p_point:null});
-    await recharger();S.fichier=null;S.consent=false;S.left=REG.seanceMin*60;S.run=false;clearInterval(T);S.vue='aujourdhui';S.msg='✓ Séance enregistrée.';
-  });
-}
-async function demarrerMicro(){
-  try{MEDIA.flux=await navigator.mediaDevices.getUserMedia({audio:true});MEDIA.morceaux=[];MEDIA.rec=new MediaRecorder(MEDIA.flux);
-    MEDIA.rec.ondataavailable=function(e){if(e.data&&e.data.size)MEDIA.morceaux.push(e.data);};
-    MEDIA.rec.onstop=function(){MEDIA.blob=new Blob(MEDIA.morceaux,{type:MEDIA.rec.mimeType||'audio/webm'});if(MEDIA.flux)MEDIA.flux.getTracks().forEach(function(t){t.stop();});};
-    MEDIA.rec.start();return true;}
-  catch(x){S.msg='Le micro n’est pas disponible : '+((x&&x.message)||x);return false;}
-}
-async function envoyerVocal(){
-  var se=V().seance;if(!se||!MEDIA.blob)return;
-  await envelopper(async function(){
-    var ext=(MEDIA.blob.type.indexOf('mp4')>=0?'m4a':'webm'),chemin=DB.user+'/'+R.inscription.id+'/debrief/'+Date.now()+'.'+ext;
-    var u=await DB.sb.storage.from('vsf-depots').upload(chemin,MEDIA.blob,{contentType:MEDIA.blob.type});if(u.error)throw u.error;
-    var d=await DB.sb.from('vsf_form_debriefs').insert({inscription_id:R.inscription.id,module_code:se.code,chemin:chemin,duree_s:Math.max(1,Math.min(600,S.sec)),questions:REG.debriefQuestions.map(function(q){return q[0];})});if(d.error)throw d.error;
-    await rpc('vsf_form_enregistrer_seance',{p_module:se.code,p_etape:'ancrer',p_duree_s:S.sec,p_point:null});
-    await recharger();S.ancre=false;S.sec=0;MEDIA.blob=null;S.vue='aujourdhui';S.msg='✓ Vocal enregistré. Tes rappels sont prévus.';
-  });
-}
 async function ecouter(){
   var v=V();if(!v.retour)return;
   if(!REEL){S.ecoute=true;render();return;}
   await envelopper(async function(){
-    if(v.retour.vocal){var s=await DB.sb.storage.from('vsf-depots').createSignedUrl(v.retour.vocal,900);if(s.error)throw s.error;var a=new Audio(s.data.signedUrl);a.play();}
+    if(v.retour.vocal){var s=await DB.sb.storage.from('vsf-depots').createSignedUrl(v.retour.vocal,900);if(s.error)throw s.error;new Audio(s.data.signedUrl).play();}
     await rpc('vsf_form_marquer_ecoute',{p_retour:v.retour.id});await recharger();
   });
 }
@@ -311,51 +223,37 @@ async function activerTest(){await envelopper(async function(){await rpc('vsf_fo
 
 /* ====================== événements ====================== */
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-go],[data-a],[data-mode],[data-tq]');if(!t)return;var d=t.dataset;
+  var t=e.target.closest('[data-go],[data-a],[data-mode],[data-tq],[data-epreuve]');if(!t)return;var d=t.dataset;
   if(d.go){go(d.go);return;}
+  if(d.epreuve){S.epreuve=S.epreuve===+d.epreuve?0:+d.epreuve;render();return;}
   if(d.mode){changerMode(d.mode);return;}
   if(d.tq!==undefined){S.test.rep[d.tq]=+d.k;render();return;}
   switch(d.a){
     case 'ecoute':ecouter();return;
-    case 'epreuve':S.epreuve=!S.epreuve;render();return;
     case 'photo':$('fic').click();return;
     case 'pause':basculerPause();return;
     case 'activer':activerTest();return;
-    case 'terminer':terminerSeance();return;
-    case 'envoyervocal':envoyerVocal();return;
-    case 'finseance':go('aujourdhui');return;
-    case 'chrono':if(S.run){clearInterval(T);S.run=false;}else{S.run=true;T=setInterval(function(){if(S.left<=0){clearInterval(T);S.run=false;render();return;}S.left--;var el=document.querySelector('.chrono .t');if(el){var m=Math.floor(S.left/60),s=S.left%60;el.textContent=m+':'+(s<10?'0':'')+s;}},1000);}render();return;
-    case 'rec':
-      if(S.rec){clearInterval(T);S.rec=false;S.ancre=true;if(REEL&&MEDIA.rec&&MEDIA.rec.state!=='inactive')MEDIA.rec.stop();render();return;}
-      (async function(){if(REEL&&!(await demarrerMicro())){render();return;}S.sec=0;S.ancre=false;S.rec=true;T=setInterval(function(){S.sec++;if(S.sec>=90){clearInterval(T);S.rec=false;S.ancre=true;if(REEL&&MEDIA.rec&&MEDIA.rec.state!=='inactive')MEDIA.rec.stop();}render();},1000);render();})();return;
     case 'envoyer':var bons=Object.keys(S.test.rep).filter(function(i){return S.test.rep[i]===0;}).length;S.test.resultat=bons>=4?'reussi':'pas_encore';if(S.test.resultat!=='reussi')S.test.echecs=S.test.tentative;S.test.phase='resultat';render();scrollTo(0,0);return;
     case 'retenter':S.test={phase:'quiz',tentative:2,rep:{},resultat:null,echecs:1,depot:false};render();scrollTo(0,0);return;
   }
 });
-document.addEventListener('change',function(e){var t=e.target;
-  if(t.id==='fic'&&t.files&&t.files[0]){if(S.vue==='essai-test')S.test.depot=true;else{S.fichier=t.files[0];S.consent=false;}render();return;}
-  if(t.dataset.a==='consent'){S.consent=t.checked;render();}
-});
+document.addEventListener('change',function(e){var t=e.target;if(t.id==='fic'&&t.files&&t.files[0]){S.test.depot=true;render();}});
 
 /* ====================== démarrage ====================== */
 async function demarrer(){
+  if(S.vue==='aujourdhui'){aujourdhui();return;}
   if(REEL){
     $('bandeau').textContent='Copie de test · données réelles de ton compte';$('bandeau').style.background='#111';
+    render();
     DB.sb=window.VSF&&VSF.sb;if(!DB.sb){S.msg='Connexion indisponible.';S.charge=true;render();return;}
     var s=await DB.sb.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
-    DB.user=s.data.session.user.id;
-    try{var a=await DB.sb.rpc('vsf_est_admin');DB.admin=a.data===true;
-      await recharger();
-      var q=await DB.sb.from('vsf_form_questions_debrief').select('texte,toujours,seulement_vocal_libre,rang').eq('actif',true).order('rang');
-      if(!q.error&&q.data&&q.data.length){var libres=q.data.filter(function(x){return !x.seulement_vocal_libre;}),tj=libres.filter(function(x){return x.toujours;}),autres=libres.filter(function(x){return !x.toujours;}),j=Math.floor(Date.now()/86400000);
-        var choix=tj.slice(0,3);for(var k=0;choix.length<3&&autres.length;k++){choix.push(autres.splice((j+k)%autres.length,1)[0]);}
-        choix.sort(function(a,b){return a.rang-b.rang;});REG.debriefQuestions=choix.map(function(x){return [x.texte,x.toujours];});}
-    }catch(x){S.msg='Lecture impossible : '+((x&&x.message)||x)+' (la migration 70 est-elle exécutée ?)';}
+    try{var a=await DB.sb.rpc('vsf_est_admin');DB.admin=a.data===true;await recharger();}
+    catch(x){S.msg='Lecture impossible : '+((x&&x.message)||x);}
     S.charge=true;
   }
   render();
 }
-window.MP={etat:function(){return {S:S,R:R,DB:DB};},init:function(o){Object.assign(DB,o.DB||{});R=o.R||null;S.charge=true;S.vue='aujourdhui';S.msg='';S.fichier=null;if(o.REEL!==undefined)REEL=o.REEL;render();}};
+window.MP={etat:function(){return {S:S,R:R,A:A};},init:function(o){R=o.R||null;A=o.A||null;S.charge=true;S.vue='parcours';S.msg='';if(o.REEL!==undefined)REEL=o.REEL;render();}};
 demarrer();
 })();
 </script>

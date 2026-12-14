@@ -35,6 +35,14 @@ h1{font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-weight:
 .fil{display:flex;align-items:center;gap:5px;margin:5px 0 7px;font:400 12px/1 var(--fd),Impact,sans-serif}
 .fil span{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e6dfd6;color:#8a7d6b}
 .fil span.fait{background:#2e7d4f;color:#fff}.fil span.now{background:var(--accent);color:#fff}
+.fil span.now.e{background:#7B4FB8}.fil b.e{color:#7B4FB8}
+.E{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#7B4FB8;color:#fff;font:400 13px/1 var(--fd),Impact,sans-serif;font-style:normal;vertical-align:middle}
+.prouver{background:#efe9fa;border:2px solid #7B4FB8;border-radius:18px;padding:10px 10px 2px;margin:4px 0 14px}
+.prouver .mom{margin:0 0 8px;color:#5a3391;font-size:17px}
+.plus-tard{display:block;margin:6px auto 0;border:0;background:none;font:700 12.5px Inter,Arial,sans-serif;text-decoration:underline;cursor:pointer}
+h2{font-family:var(--fd),Impact,sans-serif;text-transform:uppercase;font-weight:400;font-size:21px;margin:10px 0 6px}
+.nav{display:flex;justify-content:space-around;gap:6px;margin:18px -16px -40px;padding:12px 4px;background:#fff}
+.nav a{font-size:12px;font-weight:800;color:#8a8478;text-decoration:none;padding:4px 2px}.nav a.on{color:#111;border-bottom:3px solid #ffc400}
 .fil b{font-weight:400;text-transform:uppercase;color:var(--accent);margin-left:4px;font-size:13px}
 details summary{cursor:pointer;font-size:12.5px;color:#8a7a62;margin:6px 2px}
 .msg{background:#fff4cc;border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
@@ -47,7 +55,7 @@ details summary{cursor:pointer;font-size:12.5px;color:#8a7a62;margin:6px 2px}
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 var Q=new URLSearchParams(location.search),REEL=Q.get('reel')==='1',SB=null;
-var S={choix:Q.get('choix')||'seance',data:null,msg:'',charge:false};
+var S={choix:Q.get('choix')||'seance',data:null,msg:'',charge:false,plusTard:[]};
 var PICTO={
   pause:'<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10"/><path d="M10.5 9.5v7M15.5 9.5v7"/></svg>',
   pinceau:'<svg viewBox="0 0 26 26"><path d="M5 21l9-9"/><path d="M14 12l5-7 3 3-7 5z"/><path d="M5 21c0-2 1-3 3-3"/></svg>',
@@ -67,16 +75,18 @@ function demo(choix){
       quiz={genre:'quiz',module_code:'EX-2',titre:'Une autre leçon (exemple)',numero:null,serie:null,conseil_attendre:false};
   var prog=choix==='petit'?[preuve]:(choix==='temps'?[preuve,serie,dec,quiz]:[preuve,serie]);
   var tous=[preuve,serie,dec,quiz].filter(function(x){return prog.indexOf(x)<0;});
-  return {choix:CH,choix_courant:choix,programme:prog,autres:tous,lecons_ouvertes:2,lecons_max:3,
+  return {tests:[{cle:'tour-2',titre:'Test du tour 2 (exemple)'}],choix:CH,choix_courant:choix,programme:prog,autres:tous,lecons_ouvertes:2,lecons_max:3,
     lecons:[{module_code:'EX-2',titre:'Une autre leçon (exemple)',etat:'en_cours',moment:2,series_faites:1,series_max:7},{module_code:'EX-3',titre:'Une troisième leçon (exemple)',etat:'a_faire',moment:1,series_faites:0,series_max:7},
             {module_code:'DEMO-BATONS',titre:'Peindre des bâtons d’aplomb',etat:'en_attente_preuve',moment:3,series_faites:5,series_max:7}],
     en_attente:[{module_code:'EX-4',titre:'Les angles (exemple)',numero:1,ouvre_le:plus(5),due:false}],heures_de_main_min:260};
 }
 function fil(mo){var ici=mo<=1?0:(mo===2?2:3),h='<div class="fil" aria-label="'+MOM[ici][1]+'">';
-  for(var i=0;i<4;i++)h+='<span class="'+(i<ici?'fait':(i===ici?'now':''))+'" title="'+MOM[i][1]+'">'+MOM[i][0]+'</span>';
-  return h+'<b>'+MOM[ici][1]+'</b></div>';}
+  for(var i=0;i<4;i++)h+='<span class="'+(i<ici?'fait':(i===ici?(i===3?'now e':'now'):''))+'" title="'+MOM[i][1]+'">'+MOM[i][0]+'</span>';
+  return h+'<b'+(ici===3?' class="e"':'')+'>'+MOM[ici][1]+'</b></div>';}
+var E='<em class="E">É</em>';
+function estPreuve(x){return x.genre==='exerce'||x.genre==='preuve';}
 function carte(x){
-  if(x.genre==='exerce'||x.genre==='preuve')return '<div class="b2"><span class="tag due">Épate dû</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span></div>';
+  if(estPreuve(x))return '<div class="b2">'+E+'<h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span><button type="button" class="plus-tard" data-tard="'+esc(x.module_code)+'">Plus tard</button></div>';
   if(x.genre==='serie')return '<div class="b2"><span class="tag">Muscle · série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p><span class="btn off">Commencer</span></div>';
   if(x.genre==='decouverte')return '<div class="b2"><span class="tag">Actionne et Imite</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p><span class="btn off">Commencer</span></div>';
   return '<div class="b2"><span class="tag">Quiz · facultatif</span><h4>'+esc(x.titre)+'</h4><p class="small">Pour les mots et les raisons du geste.</p><span class="btn off">Faire le quiz</span></div>';}
@@ -84,18 +94,28 @@ function lecon(l){var t=l.moment===1?'Tu reprends où tu t’étais arrêté·e.
   return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment)+'<p class="small">'+esc(t)+'</p></div>';}
 function vue(){
   var d=S.data;if(!d)return '<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Aujourd’hui</h1>'+(S.msg?'<p class="msg">'+esc(S.msg)+'</p>':'<p class="small">Chargement…</p>');
-  var h='<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Combien de temps as-tu ?</h1><div class="chips">'+
-    (d.choix||[]).map(function(c){return '<button class="chip'+(c.cle===d.choix_courant?' on':'')+'" data-choix="'+esc(c.cle)+'">'+(PICTO[c.picto]||'')+esc(c.libelle)+'</button>';}).join('')+'</div>';
+  var tous=(d.programme||[]).concat(d.autres||[]);
+  var dus=tous.filter(function(x){return estPreuve(x)&&S.plusTard.indexOf(x.module_code)<0;});
+  var h='<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Aujourd’hui</h1>';
   if(S.msg)h+='<p class="msg">'+esc(S.msg)+'</p>';
+  var tests=d.tests||[];
+  if(dus.length||tests.length){h+='<div class="prouver"><p class="mom">'+E+' À prouver</p>'+dus.map(carte).join('')+
+    tests.map(function(t){return '<div class="b2">'+E+'<h4>'+esc(t.titre)+'</h4><p class="small">Plusieurs leçons mêlées, de mémoire.</p><span class="btn off">Commencer</span></div>';}).join('')+'</div>';}
+  h+='<h2>Combien de temps as-tu ?</h2><div class="chips">'+
+    (d.choix||[]).map(function(c){return '<button class="chip'+(c.cle===d.choix_courant?' on':'')+'" data-choix="'+esc(c.cle)+'">'+(PICTO[c.picto]||'')+esc(c.libelle)+'</button>';}).join('')+'</div>';
+  var prog=(d.programme||[]).filter(function(x){return !estPreuve(x);}),autres=(d.autres||[]).filter(function(x){return !estPreuve(x);});
   h+='<p class="mom">Ton programme du jour</p>';
-  h+=(d.programme&&d.programme.length)?d.programme.map(carte).join(''):'<div class="b2"><p>Rien de prévu pour l’instant. Un jour sans séance ne fait rien perdre.</p></div>';
-  if(d.autres&&d.autres.length)h+='<details><summary>Voir d’autres propositions</summary>'+d.autres.map(carte).join('')+'</details>';
+  h+=prog.length?prog.map(carte).join(''):'<div class="b2"><p>'+(dus.length?'Ce qui est à prouver suffit pour aujourd’hui.':'Rien de prévu pour l’instant. Un jour sans séance ne fait rien perdre.')+'</p></div>';
+  if(autres.length)h+='<details><summary>Voir d’autres propositions</summary>'+autres.map(carte).join('')+'</details>';
+  tous.filter(function(x){return estPreuve(x)&&S.plusTard.indexOf(x.module_code)>=0;}).forEach(function(x){h+='<div class="lock">'+E+' <b>'+esc(x.titre)+'</b><br><span class="small">Remis à plus tard : ton Épate reste ouvert.</span></div>';});
   h+='<p class="mom">Mes leçons en cours</p><p class="small" style="margin:0 0 6px">Leçons pratiques : '+d.lecons_ouvertes+' sur '+d.lecons_max+'</p>';
   h+=(d.lecons||[]).map(lecon).join('')||'<div class="b2"><p class="small">Aucune leçon ouverte.</p></div>';
   if(d.lecons_ouvertes<d.lecons_max)h+='<div class="b2" style="border:1.5px dashed #b9ae9c;background:transparent;box-shadow:none"><p class="small" style="text-align:center;margin:0">Il reste une place : tu peux ouvrir une nouvelle leçon.</p></div>';
-  if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock"><b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Épate est ouvert.':'Épate possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
+  if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock">'+E+' <b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Épate est ouvert.':'Épate possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
   h+='<p class="heures">Tes heures de main : '+heures(d.heures_de_main_min||0)+'</p>';
   h+='<p class="note">Aucune chaîne de jours, aucune note. Cette page montre le programme ; le déroulé de la leçon vient à l’étape suivante.</p>';
+  var suite=REEL?'&reel=1':'';
+  h+='<nav class="nav" aria-label="Navigation"><a class="on" href="aujourdhui-v3.html'+(REEL?'?reel=1':'')+'">Aujourd’hui</a><a href="mon-parcours-v2.html?vue=parcours'+suite+'">Mon parcours</a><a href="mon-parcours-v2.html?vue=coffre'+suite+'">Coffre-fort</a><a href="mon-parcours-v2.html?vue=therese'+suite+'">Thérèse</a></nav>';
   return h;}
 function render(){$('app').innerHTML=vue();}
 async function charger(){
@@ -104,7 +124,7 @@ async function charger(){
   try{var r=await SB.rpc('vsf_form_aujourdhui',{p_choix:S.choix});if(r.error)throw r.error;S.data=r.data;}
   catch(x){S.data=null;S.msg=/Aucun parcours actif/i.test((x&&x.message)||'')?'Ton compte n’a pas encore de parcours actif (copie de test).':'Lecture impossible : '+((x&&x.message)||x)+' (les migrations 86 à 92 sont-elles exécutées ?)';}
   render();}
-document.addEventListener('click',function(e){var t=e.target.closest('[data-choix]');if(!t)return;S.choix=t.dataset.choix;charger();});
+document.addEventListener('click',function(e){var p=e.target.closest('[data-tard]');if(p){S.plusTard.push(p.dataset.tard);render();return;}var t=e.target.closest('[data-choix]');if(!t)return;S.choix=t.dataset.choix;charger();});
 async function demarrer(){
   if(REEL){
     $('bandeau').textContent='Copie de test · données réelles de ton compte';$('bandeau').style.background='#111';
