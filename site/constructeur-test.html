@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fjalla+One&display=swap">
 <link rel="stylesheet" href="vsf-menu.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 <script src="vsf-auth.js"></script>
 <style>
 :root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
@@ -17,7 +18,7 @@ body{margin:0;font:15px/1.45 Inter,Arial,sans-serif;-webkit-font-smoothing:antia
 button{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .demo{background:#ff3b1f;color:#fff;font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;text-align:center}
-.wrap{max-width:1280px;margin:0 auto;padding:18px clamp(16px,3vw,40px) 60px}
+.wrap{width:100%;padding:18px clamp(16px,2.2vw,48px) 60px}
 .k{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#767676;font-weight:800;margin:0 0 4px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
 .bar h1{font-size:26px;font-weight:900;letter-spacing:-.02em;margin:0 14px 0 0}
@@ -29,7 +30,7 @@ button{font:inherit;color:inherit}
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#666;font-weight:700;flex-wrap:wrap}
 .guide{display:flex;flex-wrap:wrap;gap:8px 18px;background:#f6f4f2;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:13.5px}
 .guide span b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#111;color:#fff;font-size:11.5px;margin-right:6px}
-.cols{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:26px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,clamp(340px,25vw,540px)) minmax(0,1fr);gap:clamp(18px,1.6vw,34px);align-items:start}
 .tree{border:1.5px solid #e4e4e4;border-radius:14px;padding:8px;max-height:calc(100vh - 24px);overflow:auto;position:sticky;top:12px}
 .retour{display:none}
 @media(max-width:980px){.cols{grid-template-columns:1fr}.tree{position:static;max-height:60vh}.retour{display:inline-block;margin:0 0 8px}}
@@ -90,7 +91,7 @@ button{font:inherit;color:inherit}
 .scrhd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 10px}
 .scrhd h3{margin:0;font-size:18px;font-weight:900}
 .hint{font-size:12.5px;color:#767676}
-.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:clamp(14px,1.2vw,24px)}
 .ph{background:var(--fond,#F6F4F2);border:9px solid #1d1d1d;border-radius:30px;overflow:hidden;font-size:14px;color:#1d1d1d;align-self:start}
 @media(max-width:460px){.ph{border-width:5px;border-radius:20px}}
 .ph .pbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:#fff;border-bottom:4px solid #A60000}
@@ -136,6 +137,8 @@ button{font:inherit;color:inherit}
 .fa p{font-size:12.5px;margin:0 0 5px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.grid2 .img{margin:0}.grid2 .cap{font-size:11px;padding:4px 6px}
 .common{border:1.5px dashed #999}
+.lecteur{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+.conv{background:#1d1d1d;color:#fff;border-radius:12px;padding:14px 12px;font-size:13px;margin:0 0 9px}
 .voir{display:block;width:100%;border:1.5px dashed #8a7d6b;background:#fff;border-radius:10px;padding:7px;font-weight:700;font-size:12.5px;cursor:pointer}
 .notes{margin:14px 0 0}
 .note{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #f2c94c;background:#fffbe6;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:13px}
@@ -156,7 +159,7 @@ button{font:inherit;color:inherit}
 </style>
 </head>
 <body>
-<div class="demo">Copie de test · vos gestes ne sont pas enregistrés : ils disparaissent quand la page est rechargée</div>
+<div class="demo" id="bandeau">Copie de test · vos gestes ne sont pas enregistrés : ils disparaissent quand la page est rechargée</div>
 <div class="wrap">
   <p class="k">Constructeur de parcours</p>
   <div class="bar">
@@ -200,6 +203,8 @@ var S={mode:'n',role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),
 var themes=[],parts=[],lecons=[],byCode={},C={},B={},URLS={},CH=null;
 var ok={},notes={},chg={},deps={},demandes={},journal=[];
 var seq=0;
+/* vidéos du maître, hébergées chez Bunny : BUNNY = null (pas encore su), true (branché), false (pas branché : la vidéo reste sur l'appareil) */
+var BUNNY=null,videos={},envois={},demandeV={},rappel=null;
 
 /* ---------- données ---------- */
 async function charger(){
@@ -385,6 +390,57 @@ function cle(l,mk){return l.c+'|'+mk;}
 function fichiers(l,types,genre){
   var out=[];(C[l.c]||[]).forEach(function(c){if(types.indexOf(c.type)<0)return;(B[c.id]||[]).forEach(function(b){if(b.type===genre&&b.fichier)out.push(b);});});return out;
 }
+function videosDe(l,mk){return (videos[l.c]||[]).filter(function(v){return v.moment===mk;});}
+async function fonction(corps){
+  var r=await VSF.sb.functions.invoke('video-bunny',{body:corps});
+  if(r.error)throw r.error;return r.data;
+}
+async function chargerVideos(l,encore){
+  if(BUNNY===false||!l||!l.pr||demandeV[l.c]||(videos[l.c]&&!encore))return;
+  demandeV[l.c]=1;
+  try{
+    var d=await fonction({action:'voir',lecon:l.c});
+    var avant=JSON.stringify((videos[l.c]||[]).map(function(v){return [v.video,v.etat];}));
+    videos[l.c]=d.videos||[];
+    if(BUNNY!==true){BUNNY=true;$('bandeau').textContent='Copie de test · vos gestes ne sont pas enregistrés, sauf les vidéos envoyées, qui sont réellement gardées';}
+    delete demandeV[l.c];
+    if(S.sel===l.c&&!document.querySelector('.ed[contenteditable=true],#saisie textarea')&&(!encore||avant!==JSON.stringify(videos[l.c].map(function(v){return [v.video,v.etat];}))))panel();
+    else suivre(l);
+  }catch(e){delete demandeV[l.c];if(BUNNY===null)BUNNY=false;}
+}
+function suivre(l){
+  clearTimeout(rappel);
+  if((videos[l.c]||[]).some(function(v){return v.etat==='conversion';}))rappel=setTimeout(function(){if(S.sel===l.c)chargerVideos(l,true);},20000);
+}
+function progres(k){var e=document.querySelector('[data-prog="'+k+'"]');if(e&&envois[k])e.textContent='envoi '+envois[k].pct+' %';}
+async function envoyerVideo(l,mk,file){
+  var k=l.c+'|video';
+  if(envois[k])return;
+  envois[k]={pct:0};panel();
+  var p;
+  try{p=await fonction({action:'preparer',lecon:l.c,moment:mk});}
+  catch(e){
+    delete envois[k];
+    if(BUNNY!==true){BUNNY=false;deps[k]=[file];toast('L’hébergement vidéo n’est pas encore branché : la vidéo reste sur votre appareil.');}
+    else toast('L’envoi n’a pas pu commencer. Réessayez dans un instant.');
+    panel();return;
+  }
+  BUNNY=true;
+  var u=new tus.Upload(file,{
+    endpoint:p.adresse,retryDelays:[0,3000,10000,30000,60000],removeFingerprintOnSuccess:true,
+    headers:{AuthorizationSignature:p.signature,AuthorizationExpire:String(p.expiration),VideoId:p.video,LibraryId:String(p.bibliotheque)},
+    metadata:{filetype:file.type||'video/mp4',title:l.c+' | '+mk},
+    onProgress:function(fait,total){envois[k].pct=total?Math.floor(fait/total*100):0;progres(k);},
+    onSuccess:function(){delete envois[k];toast('Vidéo envoyée. La conversion prend quelques minutes.');chargerVideos(l,true);panel();},
+    onError:function(){delete envois[k];toast('L’envoi s’est interrompu. Touchez « Déposer » et choisissez la même vidéo pour recommencer.');panel();}
+  });
+  u.start();
+}
+window.addEventListener('beforeunload',function(e){if(Object.keys(envois).length){e.preventDefault();e.returnValue='';}});
+function lecteur(v){
+  if(v.etat==='prete')return '<iframe class="lecteur" src="'+esc(v.lecture)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="La vidéo du maître"></iframe>';
+  return '<div class="conv">'+(v.etat==='erreur'?'La conversion a échoué : redéposez la vidéo.':'Vidéo reçue. Conversion en cours'+(v.avancement?' ('+v.avancement+' %)':'')+' : elle s’affichera ici toute seule.')+'</div>';
+}
 function apports(l,mk){
   var it=[];
   if(l.pr){
@@ -394,6 +450,11 @@ function apports(l,mk){
   if(!it.length)return '<div class="none">Rien à fournir</div>';
   return it.map(function(x){
     var d=deps[l.c+'|'+x.id],st=d?'ok':(x.f.length?(x.f.every(function(b){return b.provisoire;})?'pv':'ok'):'');
+    if(x.id==='video'){
+      var k=l.c+'|video',v=videosDe(l,mk)[0];
+      if(envois[k])return '<div class="ap"><span>'+x.t+'</span><i class="pv" data-prog="'+k+'">envoi '+envois[k].pct+' %</i></div>';
+      if(v)return '<div class="ap"><span>'+x.t+'</span><i class="'+(v.etat==='prete'?'ok':'pv')+'">'+(v.etat==='prete'?'reçu':v.etat==='erreur'?'à redéposer':'en conversion')+'</i><label>Remplacer<input type="file" hidden data-dep="video" accept="video/*"></label></div>';
+    }
     return '<div class="ap"><span>'+x.t+'</span>'+(st==='pv'?'<i class="pv">provisoire</i>':st==='ok'?'<i class="ok">reçu'+(d&&d.length>1?' · '+d.length:'')+'</i>':'<i>à déposer</i>')+
       '<label>'+(st==='ok'?'Remplacer':'Déposer')+'<input type="file" hidden data-dep="'+x.id+'"'+(x.acc?' accept="'+x.acc+'"':'')+(x.multi?' multiple':'')+'></label></div>';
   }).join('');
@@ -435,6 +496,8 @@ function brique(ctx,l,c,b){
       return '<div class="fa"><h4>'+T(ctx,b,'titre')+'</h4><p class="st">'+T(ctx,b,'sous_titre')+'</p>'+(img&&URLS[img.fichier]?'<img src="'+esc(URLS[img.fichier])+'" alt="">':'')+
         [['ce_que_tu_vois','Ce que tu vois.'],['pourquoi','Pourquoi.'],['astuce','L’astuce.'],['essaie','Essaie.']].filter(function(p){return x[p[0]];}).map(function(p){return '<p><b>'+p[1]+'</b> '+T(ctx,b,p[0])+'</p>';}).join('')+'</div>';
     case 'video':
+      var v=c.type==='capsule_video'?videosDe(l,'imite')[0]:null;
+      if(v)return '<div class="vid"><b>▶ '+T(ctx,b,'titre')+'</b></div>'+lecteur(v);
       var u=b.fichier&&URLS[b.fichier];
       return '<div class="vid"><b>▶ '+T(ctx,b,'titre')+'</b>'+(u?'<video controls preload="metadata" style="width:100%" src="'+esc(u)+'"></video>':(c.type==='series_guidees'?'Le geste en boucle, sans le son.':'La vidéo du maître, d’une traite.')+'<br><span class="pv">à venir</span>')+'</div>';
     case 'exercice':
@@ -466,6 +529,8 @@ function panel(){
   }).join('')+'</div>';
   h+='<div class="scrhd" id="ecrans"><h3>'+m.L+' · '+m.w+' : ce que voit l’apprenant</h3><span class="hint">Touchez un texte pour le corriger. L’ancienne version est gardée.</span></div>';
   var cs=contenus(l.c,m.k);
+  var seule=videosDe(l,m.k)[0];
+  if(seule&&!cs.some(function(c){return c.type==='capsule_video';}))h+='<div style="max-width:520px;margin:0 0 14px">'+lecteur(seule)+'</div>';
   if(cs.length)h+='<div class="phones">'+cs.map(function(c){return ecran(l,c,S.cs);}).join('')+'</div>';
   else if(S.cs===0&&!l.sur)h+='<div class="empty">Pas d’essai seul ici : l’apprenant commence à Imite.</div>';
   else h+='<div class="empty">Pas encore d’écrans. '+(l.pr?'Déposez la photo du beau, la vidéo et vos ratés : le brouillon des 4 moments sera préparé à partir d’eux.':'Déposez une note vocale de 5 minutes : le brouillon des 4 moments sera préparé à partir d’elle.')+'</div>';
@@ -476,6 +541,7 @@ function panel(){
     (adm?'<a class="pill lock" href="constructeur.html" target="_blank" rel="noopener">Mode avancé : briques, durées, réglages</a><button class="pill p" disabled title="Aucune publication depuis la copie de test">Publier aux apprenants</button>':'')+'</div></div>';
   var y=window.scrollY;P.innerHTML=h;window.scrollTo(0,y);
   brancher(l,m,ctx);
+  suivre(l);chargerVideos(l);
 }
 function brancher(l,m,ctx){
   var P=$('panel');
@@ -483,6 +549,7 @@ function brancher(l,m,ctx){
   P.querySelectorAll('[data-voir]').forEach(function(b){b.onclick=function(){S.ouvert[b.dataset.voir]=1;panel();};});
   P.querySelectorAll('[data-dep]').forEach(function(i){i.onchange=function(){
     if(!i.files.length)return;var k=l.c+'|'+i.dataset.dep,av=deps[k],f=Array.prototype.slice.call(i.files);
+    if(i.dataset.dep==='video'){if(BUNNY!==false&&window.tus&&l.c.indexOf('NOUVELLE-')!==0){envoyerVideo(l,'imite',f[0]);return;}}
     deps[k]=f;
     if((i.dataset.dep==='beau'||i.dataset.dep==='rates')){
       var cibles=fichiers(l,i.dataset.dep==='beau'?['ce_qu_on_attend','fiche_geste','series_guidees','exerce']:['constat'],'image');
