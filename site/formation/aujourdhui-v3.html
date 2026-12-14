@@ -52,7 +52,7 @@ var PICTO={
   pause:'<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10"/><path d="M10.5 9.5v7M15.5 9.5v7"/></svg>',
   pinceau:'<svg viewBox="0 0 26 26"><path d="M5 21l9-9"/><path d="M14 12l5-7 3 3-7 5z"/><path d="M5 21c0-2 1-3 3-3"/></svg>',
   lumiere:'<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="4.5"/><path d="M13 3v3M13 20v3M3 13h3M20 13h3M6 6l2 2M18 18l2 2M20 6l-2 2M8 18l-2 2"/></svg>'};
-var MOM=[['A','Actionne'],['I','Imite'],['M','Muscle'],['É','Exerce']];
+var MOM=[['A','Actionne'],['I','Imite'],['M','Muscle'],['É','Épate']];
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function dateFr(iso){var d=new Date(iso+'T12:00:00');return d.getDate()+' '+MOIS[d.getMonth()];}
 function plus(n){var d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
@@ -76,11 +76,11 @@ function fil(mo){var ici=mo<=1?0:(mo===2?2:3),h='<div class="fil" aria-label="'+
   for(var i=0;i<4;i++)h+='<span class="'+(i<ici?'fait':(i===ici?'now':''))+'" title="'+MOM[i][1]+'">'+MOM[i][0]+'</span>';
   return h+'<b>'+MOM[ici][1]+'</b></div>';}
 function carte(x){
-  if(x.genre==='exerce'||x.genre==='preuve')return '<div class="b2"><span class="tag due">Exerce dû</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span></div>';
+  if(x.genre==='exerce'||x.genre==='preuve')return '<div class="b2"><span class="tag due">Épate dû</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p><span class="btn off">Commencer</span></div>';
   if(x.genre==='serie')return '<div class="b2"><span class="tag">Muscle · série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p><span class="btn off">Commencer</span></div>';
   if(x.genre==='decouverte')return '<div class="b2"><span class="tag">Actionne et Imite</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p><span class="btn off">Commencer</span></div>';
   return '<div class="b2"><span class="tag">Quiz · facultatif</span><h4>'+esc(x.titre)+'</h4><p class="small">Pour les mots et les raisons du geste.</p><span class="btn off">Faire le quiz</span></div>';}
-function lecon(l){var t=l.moment===1?'Tu reprends où tu t’étais arrêté·e.':(l.moment===2?l.series_faites+' série'+(l.series_faites>1?'s':'')+' faite'+(l.series_faites>1?'s':'')+' sur '+l.series_max+'.':(l.moment===3?'Ton Exerce d’une semaine t’attend.':'Ton Exerce du mois t’attend.'));
+function lecon(l){var t=l.moment===1?'Tu reprends où tu t’étais arrêté·e.':(l.moment===2?l.series_faites+' série'+(l.series_faites>1?'s':'')+' faite'+(l.series_faites>1?'s':'')+' sur '+l.series_max+'.':(l.moment===3?'Ton Épate d’une semaine t’attend.':'Ton Épate du mois t’attend.'));
   return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment)+'<p class="small">'+esc(t)+'</p></div>';}
 function vue(){
   var d=S.data;if(!d)return '<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Aujourd’hui</h1>'+(S.msg?'<p class="msg">'+esc(S.msg)+'</p>':'<p class="small">Chargement…</p>');
@@ -93,7 +93,7 @@ function vue(){
   h+='<p class="mom">Mes leçons en cours</p><p class="small" style="margin:0 0 6px">Leçons pratiques : '+d.lecons_ouvertes+' sur '+d.lecons_max+'</p>';
   h+=(d.lecons||[]).map(lecon).join('')||'<div class="b2"><p class="small">Aucune leçon ouverte.</p></div>';
   if(d.lecons_ouvertes<d.lecons_max)h+='<div class="b2" style="border:1.5px dashed #b9ae9c;background:transparent;box-shadow:none"><p class="small" style="text-align:center;margin:0">Il reste une place : tu peux ouvrir une nouvelle leçon.</p></div>';
-  if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock"><b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Exerce est ouvert.':'Exerce possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
+  if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock"><b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Épate est ouvert.':'Épate possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
   h+='<p class="heures">Tes heures de main : '+heures(d.heures_de_main_min||0)+'</p>';
   h+='<p class="note">Aucune chaîne de jours, aucune note. Cette page montre le programme ; le déroulé de la leçon vient à l’étape suivante.</p>';
   return h;}
