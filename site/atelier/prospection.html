@@ -231,6 +231,9 @@
   .etatRem{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700;margin-left:6px;white-space:nowrap}
   .etatRem.attente{background:#d3e4fb;color:#0f4a85}
   .etatRem.lue{background:#dcefd2;color:#1d5a2d}
+  .logoL{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+  .logoV{background:#c7b08a;border-radius:6px;padding:4px 10px;display:inline-flex}
+  .logoV img{height:34px;max-width:180px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -924,14 +927,15 @@ function dessinerFiche(){
     <div class="pied">${envoye
       ? `<button class="btn noir" id="principal" onclick="suivant(1)">Suivant →</button><span class="sous" style="margin:0">Envoyé le ${dateFr(i.envoye_le)}</span>`
       : `<button class="btn noir" id="principal" onclick="validerEtSuivant('${i.id}', this)">${pret(i) ? 'Revalider et suivant →' : 'Valider et suivant →'}</button>
-        <button class="lienb" onclick="statutItem('${i.id}','a_corriger')">À corriger</button><button class="lienb" onclick="retirerEtSuivant('${i.id}')">Retirer du lot</button><button class="lienb" onclick="remplacer('${i.id}')">Remplacer</button>`}
+        <button class="lienb" onclick="statutItem('${i.id}','a_corriger')">${pret(i) ? 'Annuler la validation' : 'À revoir plus tard'}</button><button class="lienb" onclick="retirerEtSuivant('${i.id}')">Retirer du lot</button><button class="lienb" onclick="remplacer('${i.id}')">Remplacer</button>`}
       <small>↑ ↓ changer · Ctrl+Entrée valider</small></div>
   </div><div class="fDroite">
     <div class="aTete"><b>${avecPdf(i) ? 'Aperçu du PDF' : insta ? 'Aperçu du message' : 'Aperçu du mail'}</b><button class="lienb" onclick="apercuVisible(false)">Masquer</button></div>
-    ${avecPdf(i) ? `<div class="outils"><label class="lienb">Logo du prospect<input type="file" accept="image/png,image/jpeg" hidden onchange="choisirLogo('${i.id}', this.files[0])"></label><button class="lienb" onclick="telecharger('${i.id}')">Télécharger le PDF</button><span class="sous" style="margin:0">Cliquez sur une vignette pour garder ou retirer la page.</span></div>` : ''}
+    ${avecPdf(i) ? `<div class="logoL" id="logoL" data-item="${i.id}"></div><div class="outils"><button class="lienb" onclick="telecharger('${i.id}')">Télécharger le PDF</button><span class="sous" style="margin:0">Cliquez sur une vignette pour garder ou retirer la page.</span></div>` : ''}
     <div id="ap"></div></div></div>`;
   z.querySelectorAll('textarea[data-champ]').forEach(grandir);
   apercu(i.id);
+  if(avecPdf(i) && $('logoL')) suivreLogo(i, chargerLogo(i));
 }
 async function validerEtSuivant(id, bouton){ if(await valider(id, bouton)) suivant(1, true); }
 async function retirerEtSuivant(id){ await retirer(id); if(item(id)?.statut === 'retire') suivant(1, true); }
@@ -1070,8 +1074,103 @@ async function chargerModele(){
   ressources = { modele, titre, barlow, texte, gras };
   return ressources;
 }
-const logos = {};
-function choisirLogo(id, f){ if(!f) return; const r = new FileReader(); r.onload = () => { logos[id] = { octets:new Uint8Array(r.result), png:f.type === 'image/png' }; apercu(id); toast('Logo ajouté au dossier'); }; r.readAsArrayBuffer(f); }
+/* logo du prospect : cherché sur son site, rendu transparent, gardé pour les lots suivants (un par prospect) */
+const logos = {}, logosEnCours = {};   // logos[prospect] = image prête, ou null s'il n'y en a pas
+const cheminLogo = pid => 'logos/' + String(pid).replace(/[^\w-]+/g, '_') + '.png';
+let rechercheLogoAbsente = false;   // vrai tant que la fonction « logo » n'est pas installée dans Supabase
+async function enMemoire(blob){ return { octets:new Uint8Array(await blob.arrayBuffer()), url:URL.createObjectURL(blob) }; }
+async function logoStocke(pid){
+  const r = await sb.storage.from('prospection').download(cheminLogo(pid));
+  return r.error ? null : enMemoire(r.data);
+}
+// une image quelconque → PNG à fond transparent, recadré ; null si elle ne fait pas un logo lisible
+async function nettoyerLogo(blob){
+  const url = URL.createObjectURL(blob);
+  try{
+    const img = new Image(); img.src = url; await img.decode();
+    let w = img.naturalWidth || 600, h = img.naturalHeight || 300;
+    const k = blob.type.includes('svg') ? 600 / Math.max(w, h) : Math.min(1, 800 / Math.max(w, h));
+    w = Math.round(w * k); h = Math.round(h * k);
+    if(Math.max(w, h) < 96 || Math.min(w, h) < 16) return null;
+    const toile = document.createElement('canvas'); toile.width = w; toile.height = h;
+    const g = toile.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h), px = d.data;
+    const blanc = n => px[n * 4 + 3] > 0 && px[n * 4] > 235 && px[n * 4 + 1] > 235 && px[n * 4 + 2] > 235;
+    if([0, w - 1, (h - 1) * w, h * w - 1].every(blanc)){   // fond blanc : effacé à partir des bords seulement
+      const pile = [];
+      for(let x = 0; x < w; x++) pile.push(x, (h - 1) * w + x);
+      for(let y = 0; y < h; y++) pile.push(y * w, y * w + w - 1);
+      while(pile.length){ const n = pile.pop(); if(!blanc(n)) continue; px[n * 4 + 3] = 0;
+        const x = n % w; if(x) pile.push(n - 1); if(x < w - 1) pile.push(n + 1); if(n >= w) pile.push(n - w); if(n < w * (h - 1)) pile.push(n + w); }
+    }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, nb = 0, clarte = 0;
+    for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const o = (y * w + x) * 4; if(px[o + 3] < 40) continue;
+      nb++; clarte += (px[o] + px[o + 1] + px[o + 2]) / 3; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    if(nb < 60) return null;
+    if(clarte / nb > 228) for(let o = 0; o < px.length; o += 4) px[o] = px[o + 1] = px[o + 2] = 17;   // logo blanc : invisible sur la couverture claire, passé en noir
+    g.putImageData(d, 0, 0);
+    const fin = document.createElement('canvas'); fin.width = x1 - x0 + 1; fin.height = y1 - y0 + 1;
+    fin.getContext('2d').drawImage(toile, x0, y0, fin.width, fin.height, 0, 0, fin.width, fin.height);
+    return await new Promise(ok => fin.toBlob(ok, 'image/png'));
+  }catch(e){ return null; }
+  finally{ URL.revokeObjectURL(url); }
+}
+async function demanderLogo(pid){
+  const { data:{ session } } = await sb.auth.getSession();
+  try{
+    const r = await fetch(SUPABASE_URL + '/functions/v1/logo', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_KEY, Authorization:'Bearer ' + (session?.access_token || '') }, body:JSON.stringify({ prospect_id:pid }) });
+    if(r.status === 404){ const j = await r.json().catch(() => ({})); if(j.erreur) return []; rechercheLogoAbsente = true; return null; }
+    if(!r.ok) return null;
+    rechercheLogoAbsente = false;
+    return ((await r.json()).logos || []).map(x => new Blob([Uint8Array.from(atob(x.data), c => c.charCodeAt(0))], { type:x.type }));
+  }catch(e){ rechercheLogoAbsente = true; return null; }
+}
+function noterLogo(i, etatLogo){ i.contenu.logo = etatLogo; sauver(i); }
+async function garderLogo(i, png){
+  logos[i.prospect_id] = await enMemoire(png);
+  const r = await sb.storage.from('prospection').upload(cheminLogo(i.prospect_id), png, { upsert:true, contentType:'image/png' });
+  if(r.error) toast('Logo non gardé : ' + r.error.message, true);
+  noterLogo(i, 'oui');
+}
+// reprend le logo gardé, sinon le cherche sur le site (une seule fois, sauf « Chercher à nouveau »)
+function chargerLogo(i, encore){
+  const pid = i.prospect_id;
+  if(!encore && pid in logos) return Promise.resolve(logos[pid]);
+  return logosEnCours[pid] || (logosEnCours[pid] = (async () => {
+    try{
+      if(!encore){
+        if(i.contenu.logo === 'retire') return logos[pid] = null;
+        const deja = await logoStocke(pid); if(deja) return logos[pid] = deja;
+        if(i.contenu.logo === 'absent') return logos[pid] = null;
+      }
+      const images = await demanderLogo(pid);
+      if(images === null) return null;   // recherche indisponible : on réessaiera
+      for(const x of images){ const png = await nettoyerLogo(x); if(png){ await garderLogo(i, png); return logos[pid]; } }
+      noterLogo(i, 'absent'); return logos[pid] = null;
+    }finally{ delete logosEnCours[pid]; }
+  })());
+}
+function dessinerLogo(id){
+  const i = item(id), z = $('logoL'); if(!i || !z || z.dataset.item !== id) return;
+  const pid = i.prospect_id, l = logos[pid];
+  const fichier = lib => `<label class="lienb">${lib}<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onchange="choisirLogo('${i.id}', this.files[0])"></label>`;
+  const chercher = `<button class="lienb" onclick="rechercherLogo('${i.id}')">Chercher sur son site</button>`;
+  z.innerHTML = logosEnCours[pid] ? '<span class="sous" style="margin:0">Logo : recherche sur son site…</span>'
+    : l ? `<span class="logoV"><img src="${l.url}" alt="Logo"></span>${fichier('Changer')}<button class="lienb" onclick="retirerLogo('${i.id}')">Retirer</button>`
+    : `<span class="sous" style="margin:0">${rechercheLogoAbsente ? 'Recherche du logo pas encore installée' : i.contenu.logo === 'retire' ? 'Sans logo' : 'Logo non trouvé'}</span>${fichier('Ajouter')}${chercher}`;
+}
+async function suivreLogo(i, promesse){
+  dessinerLogo(i.id);
+  const avant = logos[i.prospect_id]; const l = await promesse; dessinerLogo(i.id);
+  if(l !== avant && etat.courant === i.id) apercu(i.id);
+}
+function rechercherLogo(id){ const i = item(id); if(i) suivreLogo(i, chargerLogo(i, true)); }
+async function choisirLogo(id, f){
+  const i = item(id); if(!i || !f) return;
+  const png = await nettoyerLogo(f); if(!png) return toast('Image illisible ou trop petite', true);
+  await garderLogo(i, png); dessinerLogo(id); apercu(id); toast('Logo ajouté au dossier');
+}
+function retirerLogo(id){ const i = item(id); if(!i) return; logos[i.prospect_id] = null; noterLogo(i, 'retire'); dessinerLogo(id); apercu(id); }
 const nomPdf = p => { const d = aujourdhui().replace(/-/g, '').slice(2); return d + '_' + p.nom.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf'; };
 async function fabriquerPdf(i){
   const p = prospect(i.prospect_id), c = i.contenu, R = await chargerModele(), { PDFDocument, rgb } = PDFLib;
@@ -1093,7 +1192,8 @@ async function fabriquerPdf(i){
       ecrire(pg, (c.contact || p.nom).toLocaleUpperCase('fr'), 321, 369, titre, 57, { centre:true, max:470 });
       ecrire(pg, [c.fonction, c.contact ? p.nom : p.commune].filter(Boolean).join(' • ').toLocaleUpperCase('fr'), 321, 394.4, barlow, 21, { centre:true, max:470 });
       ecrire(pg, new Date().toLocaleDateString('fr-FR'), 321, 417.2, texte, 11.5, { centre:true });
-      if(logos[i.id]){ const img = logos[i.id].png ? await doc.embedPng(logos[i.id].octets) : await doc.embedJpg(logos[i.id].octets); const e = Math.min(132 / img.width, 46 / img.height); pg.drawImage(img, { x:693, y:H - 197 - img.height * e / 2, width:img.width * e, height:img.height * e }); }
+      const lg = i.prospect_id in logos ? logos[i.prospect_id] : i.contenu?.logo !== 'retire' && i.contenu?.logo !== 'absent' ? (logos[i.prospect_id] = await logoStocke(i.prospect_id)) : null;
+      if(lg){ const img = await doc.embedPng(lg.octets); const e = Math.min(132 / img.width, 46 / img.height); pg.drawImage(img, { x:693, y:H - 197 - img.height * e / 2, width:img.width * e, height:img.height * e }); }
       const num = x => cles.indexOf(x) + 1;
       const entrees = [['trajectoire', 'LA TRAJECTOIRE DU PINCEAU'], ['rapproche', 'CE QUI NOUS RAPPROCHE'], ['deroule', 'LE DÉROULÉ D’UN CHANTIER'], ['vivante', 'L’ENSEIGNE VIVANTE'], ['realisations', 'QUELQUES RÉALISATIONS'], ['maintenant', 'ET MAINTENANT ?']].filter(e => cles.includes(e[0]));
       [346.5, 375.9, 405.3, 434.7, 464.1, 493.4].slice(0, entrees.length).forEach((y, j) => {
@@ -1170,7 +1270,7 @@ async function apercu(id){
       else { const f = document.createElement('iframe'); f.className = 'mailApercu'; f.setAttribute('sandbox', ''); f.srcdoc = '<meta charset="utf-8">' + mail(i).html; z.replaceChildren(f); }
       return;
     }
-    const cle = JSON.stringify([id, p.nom, p.commune, c.contact, c.fonction, c.video, c.valeurs, c.lieu, c.actu, c.phrase, c.objet, logos[id]?.octets.length || 0]);
+    const cle = JSON.stringify([id, p.nom, p.commune, c.contact, c.fonction, c.video, c.valeurs, c.lieu, c.actu, c.phrase, c.objet, logos[i.prospect_id]?.octets.length || 0]);
     if(cle !== dernierApercu.cle){
       if(dernierApercu.id !== id) z.innerHTML = '<p class="sous">Préparation de l’aperçu…</p>';
       const octets = await fabriquerPdf({ ...i, contenu:{ ...c, pages:PAGES_PDF.map(x => x[0]) } });
