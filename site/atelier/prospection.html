@@ -341,7 +341,11 @@ function segments(texte){
   }).filter(x => x.nom && !ECARTES.test(norm(x.role)));
 }
 const personnes = texte => segments(texte).filter(x => !ROLE.test(norm(x.nom)));
-const cible = p => { const l = personnes(p.interlocuteur); return l.find(x => x.role) || l[0] || null; };
+// à défaut de contact noté, on vise le dirigeant (jamais une société), gérant ou président d'abord
+const SOCIETE = /\d|\b(sas|sasu|sarl|eurl|sci|holding|groupe|soci[eé]t[eé]|exploitation|invest|financi[eè]re|participations)\b/i;
+const rang = x => /gerant|president|directeurgeneral|directricegenerale|proprietaire|fondat/.test(norm(x.role)) ? 0 : x.role ? 1 : 2;
+const contactNote = p => { const l = personnes(p.interlocuteur); return l.find(x => x.role) || l[0] || null; };
+const cible = p => contactNote(p) || personnes(p.dirigeant).filter(x => !SOCIETE.test(x.nom)).sort((a, b) => rang(a) - rang(b))[0] || null;
 const contactNom = p => (cible(p) || {}).nom || '';
 const nomDirigeant = p => [...new Set(personnes(p.dirigeant).map(x => x.nom))].join(' ; ');
 // fonction certaine : saisie sur la fiche, ou écrite à côté du nom (c'est la seule reprise sur le dossier)
@@ -368,7 +372,7 @@ const COLONNES = [
   ['zone', 'Région', '8%', p => region(p), p => region(p) ? 'maj' : 'faible'],
   ['cible', 'Cible', '6.5%', p => COURT[p.groupe_cible], () => '', p => `<span title="${esc(p.cible_lib || '')}">${COURT[p.groupe_cible]}${p.priorite && p.groupe_cible === 'cible2' ? ' · ' + esc(p.priorite) : ''}</span>`],
   ['dirigeant', 'Dirigeant', '8.5%', nomDirigeant, p => nomDirigeant(p) ? '' : 'faible', p => `<span title="${esc(p.dirigeant || '')}">${esc(nomDirigeant(p) || '—')}</span>`],
-  ['interlocuteur', 'Contact ciblé', '9.5%', contactNom, p => contactNom(p) ? 'ok' : 'manque', p => `<span title="${esc(p.interlocuteur || '')}">${esc(contactNom(p) || 'à trouver')}</span>`],
+  ['interlocuteur', 'Contact ciblé', '9.5%', contactNom, p => !contactNom(p) ? 'manque' : contactNote(p) ? 'ok' : '', p => `<span title="${contactNote(p) ? esc(p.interlocuteur) : contactNom(p) ? 'Repris du dirigeant' : ''}">${esc(contactNom(p) || 'à trouver')}</span>`],
   ['fonction', 'Fonction', '8%', fonctionDe, p => fonctionSure(p) ? '' : 'faible'],
   ['email', 'E-mail', '14%', p => p.email || '', p => !p.email ? 'manque' : emailDeLaCible(p) ? 'ok' : 'faible', p => p.email ? `<span title="${emailDeLaCible(p) ? 'Au nom du contact · ' : 'Pas au nom du contact · '}${esc(p.email)}">${esc(p.email)}</span>` : 'manquant'],
   ['insta', 'IG', '3%', p => p.instagram ? 1 : 0, p => p.instagram ? 'ok' : 'manque', p => p.instagram ? '✓' : '—'],
@@ -474,7 +478,7 @@ function fenetreFiche(p, nouveau){
     ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.activite, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
     <div class="g3">${c('nom', 'Nom *')}${c('commune', 'Commune')}${c('dept', 'Département')}
     <label class="f">Type de cible<select id="fb_groupe_cible">${Object.entries(CIBLES).map(([k, l]) => `<option value="${k}" ${p.groupe_cible === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    ${c('dirigeant', 'Dirigeant')}${c('interlocuteur', 'Contact ciblé (destinataire)')}<label class="f">Fonction du contact<input type="text" id="fb_fonction" value="${esc(fonctionSure(p))}" placeholder="${esc(roleVise(p))}"></label>${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
+    ${c('dirigeant', 'Dirigeant')}<label class="f">Contact ciblé (destinataire)<input type="text" id="fb_interlocuteur" value="${esc(p.interlocuteur)}" placeholder="${esc(contactNom(p))}"></label><label class="f">Fonction du contact<input type="text" id="fb_fonction" value="${esc(fonctionSure(p))}" placeholder="${esc(roleVise(p))}"></label>${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
     <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].filter(Boolean).map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
     <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
     <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
