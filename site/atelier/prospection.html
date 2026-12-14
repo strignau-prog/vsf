@@ -730,6 +730,51 @@ async function annulerIA(id){
   try{ await enregistrerIA(i); }catch(e){ toast(e.message, true); }
   dessiner(); if(etat.apercus[id]) apercu(id);
 }
+const minuteurs = {};
+function majContenu(el){
+  const i = item(el.dataset.item); if(!i) return;
+  const k = el.dataset.champ, c = i.contenu;
+  if(k.startsWith('page:')){ const n = k.slice(5); c.pages = PAGES_PDF.map(x => x[0]).filter(x => x === n ? el.checked : (c.pages || []).includes(x)); }
+  else if(k.includes('.')){ const [a, b] = k.split('.'); c[a] = c[a] || ['', '']; c[a][+b] = el.value; }
+  else c[k] = el.value;
+  clearTimeout(minuteurs[i.id]);
+  minuteurs[i.id] = setTimeout(async () => {
+    const r = await sb.from('pros_lot_items').update({ contenu:i.contenu, maj_le:new Date().toISOString() }).eq('id', i.id);
+    if(r.error) toast('Non enregistré : ' + r.error.message, true);
+    else if(etat.apercus[i.id]) apercu(i.id);
+  }, 900);
+}
+async function statutItem(id, statut){
+  const i = item(id), r = await sb.from('pros_lot_items').update({ statut, maj_le:new Date().toISOString() }).eq('id', id);
+  if(r.error) return toast(r.error.message, true);
+  i.statut = statut; await majStatutLot(i.lot_id); dessiner();
+}
+const retirer = id => statutItem(id, 'retire');
+const remettre = id => statutItem(id, 'a_relire');
+async function remplacer(id){
+  const i = item(id), lot = etat.lots.find(l => l.id === i.lot_id), p = prospect(i.prospect_id);
+  const autres = etat.items.filter(x => x.lot_id === lot.id && x.statut !== 'retire' && x.id !== id).map(x => prospect(x.prospect_id)).filter(Boolean);
+  const o = { cible:lot.cible, canal:i.contenu.canal, zone:lot.zone || '', quand:lot.quand, source:lot.source || '', video:lot.video_choix, pdf:lot.pdf_choix };
+  const n = choisir(o, 1, [...autres, p])[0];
+  if(!n) return toast('Aucun autre prospect disponible pour ce lot.', true);
+  if(!(await confirmer(`Remplacer « ${p.nom} » par « ${n.nom} » (${n.commune || ''}) ?`, 'Remplacer'))) return;
+  await statutItem(id, 'retire');
+  const r = await sb.from('pros_lot_items').insert({ lot_id:lot.id, prospect_id:n.id, ordre:i.ordre, contenu:contenuInitial(n, o) });
+  if(r.error) return toast(r.error.message, true);
+  await recharger();
+}
+async function abandonner(){
+  if(!(await confirmer('Abandonner ce lot ? Les pages Proposition déjà créées restent en ligne.', 'Abandonner'))) return;
+  const r = await sb.from('pros_lots').update({ statut:'abandonne' }).eq('id', etat.lot);
+  if(r.error) return toast(r.error.message, true);
+  etat.lot = null; await recharger();
+}
+async function majStatutLot(lotId){
+  const l = etat.lots.find(x => x.id === lotId), it = etat.items.filter(x => x.lot_id === lotId && x.statut !== 'retire');
+  const s = it.length && it.every(x => x.statut === 'envoye') ? 'envoye' : it.length && it.every(x => x.statut === 'valide' || x.statut === 'envoye') ? 'brouillons_prets' : 'a_relire';
+  if(l && l.statut !== s && l.statut !== 'abandonne'){ l.statut = s; await sb.from('pros_lots').update({ statut:s }).eq('id', lotId); }
+}
+
 /* ------------------------------------------------------------ PDF du dossier ------------------------------------------------------------ */
 let ressources = null;
 async function chargerModele(){
