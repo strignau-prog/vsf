@@ -34,7 +34,7 @@
     nav.topnav .menuItem.open .dropdown{display:block}
     nav.topnav .dropdown a{color:#fff;padding:10px 0 10px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
   }
-  .main{padding:20px 18px 70px;max-width:1180px;margin:0 auto}
+  .main{padding:18px 18px 70px;max-width:none}
   h1{font-size:26px;margin-bottom:4px}
   h2{font-size:18px;margin-bottom:10px}
   .sous{color:var(--muted);font-size:13.5px;margin:0 0 16px}
@@ -82,7 +82,9 @@
   .filtres input,.filtres select{width:auto;padding:5px 9px;font-size:13px}
   .filtres input{flex:1;min-width:180px}
   .cadre{overflow:auto;border:1px solid #d9d5cc;border-radius:10px;max-height:calc(100vh - 215px)}
-  table.base{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed;font-size:12.5px;line-height:1.3}
+  table.base{width:100%;min-width:1080px;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.3}
+  table.base td.maj{text-transform:uppercase}
+  .fiche h3{text-transform:uppercase}
   table.base th{position:sticky;top:0;z-index:2;background:#1c1a17;color:#fff;font-weight:600;font-size:12px;text-align:left;padding:6px 5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
   table.base td{padding:3px 6px;border-bottom:1px solid #eceae4;border-right:1px solid #f2f0eb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:25px}
   table.base tbody tr{cursor:pointer}
@@ -234,9 +236,9 @@ const VIDEOS = [['fiers', 'Avec Fiers de lettres'], ['generique', 'Sans Fiers de
 const nomVideo = v => v === 'fiers' ? 'avec Fiers de lettres' : v === 'generique' ? 'sans Fiers de lettres' : 'sans vidéo';
 function contenuInitial(p, o){
   const t = p.textes || {}, couple = v => [v && v[0] || '', v && v[1] || ''];
-  const fonction = (String(p.dirigeant || '').match(/\(([^)]+)\)/) || [])[1] || '';
+  const fonction = fonctionSure(p);
   return {
-    canal:o.canal, contact:p.interlocuteur || '', prenom:p.prenom || t.prenom || '', fonction: fonction.length < 40 ? fonction : '', email:p.email || '', email_source:'vivier', instagram:p.instagram || '',
+    canal:o.canal, contact:contactNom(p), prenom:p.prenom || t.prenom || '', fonction: fonction.length < 40 ? fonction : '', email:p.email || '', email_source:'vivier', instagram:p.instagram || '',
     objet:t.objet || `${p.nom} et la lettre peinte, une idée rien que pour vous`, phrase:t.phrase || '',
     valeurs:couple(t.valeurs), lieu:couple(t.lieu), actu:couple(t.actu), video:videoDe(p, o),
     pages: o.pdf === 'aucun' || o.cible === 'cible2' ? [] : PAGES_PDF.map(x => x[0]).filter(x => x !== 'vivante' || avecProjet(p, videoDe(p, o)))
@@ -326,33 +328,61 @@ const filtreBase = { q:'', cible:'', region:'', statut:'', mail:'', contact:'', 
 const STATUTS_P = ['Nouveau', 'À qualifier', 'Contact trouvé', 'Ok à contacter', 'Contacté', 'Réponse', 'Positif', 'Refus', 'Hors cible'];
 const COURT = { premium:'Premium', prescripteur:'Prescripteur', cible2:'Cible 2' };
 const region = p => String(p.zone || '').replace(/^Bretagne · /, 'Bzh · ').replace(/^France · /, '') || '';
-const nomDirigeant = p => String(p.dirigeant || '').replace(/\s*\([^)]*\)/g, '').trim();
 const contacte = p => p.nb_mails > 0 || /contacté/i.test(p.statut || '');
+const ROLE = /^(direction|dirigeant|proprietaire|equipe|gerant|cogerant|responsable|fondat|cofondat|chef|associe|service|marketing|communication|president|directeur|directrice|commercial)/;
+const ECARTES = /commissaireauxcomptes|liquidateur/;   // jamais des interlocuteurs commerciaux
+function segments(texte){
+  return String(texte || '').split(';').map(x => {
+    const par = (x.match(/\([^()]*\)/g) || []).map(t => t.slice(1, -1).trim());
+    const nom = x.replace(/\([^()]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    let role = par.length ? par[par.length - 1] : '';
+    if(norm(role) === 'autre') role = '';
+    return { nom, role };
+  }).filter(x => x.nom && !ECARTES.test(norm(x.role)));
+}
+const personnes = texte => segments(texte).filter(x => !ROLE.test(norm(x.nom)));
+const cible = p => { const l = personnes(p.interlocuteur); return l.find(x => x.role) || l[0] || null; };
+const contactNom = p => (cible(p) || {}).nom || '';
+const nomDirigeant = p => [...new Set(personnes(p.dirigeant).map(x => x.nom))].join(' ; ');
+// fonction certaine : saisie sur la fiche, ou écrite à côté du nom (c'est la seule reprise sur le dossier)
+function fonctionSure(p){
+  if(p.fonction) return p.fonction;
+  const c = cible(p); if(!c) return '';
+  if(c.role) return c.role;
+  const famille = norm(c.nom.split(' ').pop());
+  return (famille.length > 2 && (personnes(p.dirigeant).find(x => norm(x.nom).includes(famille)) || {}).role) || '';
+}
+// pour le tableau : à défaut, le rôle visé noté dans le vivier (« Direction générale »…)
+const roleVise = p => (segments(p.dirigeant).concat(segments(p.interlocuteur)).find(x => ROLE.test(norm(x.nom))) || {}).nom || '';
+const fonctionDe = p => fonctionSure(p) || roleVise(p);
+const generique = e => /^(contacts?|info|infos|bonjour|accueil|hello|magasin|boutique|commercial|service|services|direction|commandes?|reservations?|resa|restaurant|hotel|boulangerie|atelier|cave|librairie|admin|secretariat)([._-]|@|\d)/i.test(String(e || ''));
 const exclu0 = p => p.stop || /hors cible|refus/i.test(p.statut || '');
 const coches = new Set();
 const choix = { video:'fiers', canal:'mail' };
 const court = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + '/' + String(d).slice(2, 4) : '';
 // colonnes : clé de tri, titre, largeur, valeur, classe (couleur), contenu affiché
 const COLONNES = [
-  ['nom', 'Nom', '15%', p => p.nom],
-  ['commune', 'Commune', '8.5%', p => p.commune || ''],
-  ['zone', 'Région', '9%', p => region(p), p => region(p) ? '' : 'faible'],
-  ['cible', 'Cible', '7.5%', p => COURT[p.groupe_cible], () => '', p => `<span title="${esc(p.cible_lib || '')}">${COURT[p.groupe_cible]}${p.priorite && p.groupe_cible === 'cible2' ? ' · ' + esc(p.priorite) : ''}</span>`],
-  ['dirigeant', 'Dirigeant', '10%', nomDirigeant, p => nomDirigeant(p) && !/propri|direction|équipe|gérant$/i.test(nomDirigeant(p)) ? '' : 'faible'],
-  ['email', 'E-mail', '15%', p => p.email || '', p => p.email ? 'ok' : 'manque', p => esc(p.email || 'manquant')],
-  ['insta', 'Insta', '4.5%', p => p.instagram ? 1 : 0, p => p.instagram ? 'ok' : 'manque', p => p.instagram ? '✓' : '—'],
-  ['tel', 'Tél', '3.5%', p => p.telephone ? 1 : 0, p => p.telephone ? 'ok' : 'manque', p => p.telephone ? '✓' : '—'],
-  ['vivante', 'Fiers', '4%', p => ouiProjet(p) ? 1 : 0, () => '', p => ouiProjet(p) ? 'Oui' : 'Non'],
-  ['textes', 'Texte', '4.5%', p => p.textes ? 1 : 0, p => p.textes ? 'ok' : (p.groupe_cible === 'cible2' ? '' : 'manque'), p => p.textes ? '✓' : (p.groupe_cible === 'cible2' ? '' : '—')],
-  ['statut', 'Statut', '8%', p => p.statut || '', p => /ok à contacter/i.test(p.statut) ? 'ok' : contacte(p) ? 'fait' : ''],
-  ['contacte', 'Contacté', '7%', p => p.dernier_mail || (contacte(p) ? '1' : ''), p => contacte(p) ? 'fait' : '', p => p.dernier_mail ? court(p.dernier_mail) : contacte(p) ? 'oui' : 'non'],
-  ['ajoute', 'Ajouté', '6.5%', p => p.ajoute_le || '', () => '', p => court(p.ajoute_le)]
+  ['nom', 'Entreprise', '14%', p => p.nom, () => 'maj'],
+  ['commune', 'Commune', '8%', p => p.commune || '', () => 'maj'],
+  ['zone', 'Région', '8%', p => region(p), p => region(p) ? 'maj' : 'faible'],
+  ['cible', 'Cible', '6.5%', p => COURT[p.groupe_cible], () => '', p => `<span title="${esc(p.cible_lib || '')}">${COURT[p.groupe_cible]}${p.priorite && p.groupe_cible === 'cible2' ? ' · ' + esc(p.priorite) : ''}</span>`],
+  ['dirigeant', 'Dirigeant', '8.5%', nomDirigeant, p => nomDirigeant(p) ? '' : 'faible', p => `<span title="${esc(p.dirigeant || '')}">${esc(nomDirigeant(p) || '—')}</span>`],
+  ['interlocuteur', 'Contact ciblé', '9.5%', contactNom, p => contactNom(p) ? 'ok' : 'manque', p => `<span title="${esc(p.interlocuteur || '')}">${esc(contactNom(p) || 'à trouver')}</span>`],
+  ['fonction', 'Fonction', '8%', fonctionDe, p => fonctionSure(p) ? '' : 'faible'],
+  ['email', 'E-mail', '14%', p => p.email || '', p => !p.email ? 'manque' : generique(p.email) ? 'faible' : 'ok', p => p.email ? `<span title="${generique(p.email) ? 'Adresse générique, pas celle de la personne · ' : ''}${esc(p.email)}">${esc(p.email)}</span>` : 'manquant'],
+  ['insta', 'IG', '3%', p => p.instagram ? 1 : 0, p => p.instagram ? 'ok' : 'manque', p => p.instagram ? '✓' : '—'],
+  ['tel', 'Tél', '3%', p => p.telephone ? 1 : 0, p => p.telephone ? 'ok' : 'manque', p => p.telephone ? '✓' : '—'],
+  ['vivante', 'Fiers', '3.5%', p => ouiProjet(p) ? 1 : 0, () => '', p => ouiProjet(p) ? 'Oui' : 'Non'],
+  ['textes', 'Txt', '3%', p => p.textes ? 1 : 0, p => p.textes ? 'ok' : (p.groupe_cible === 'cible2' ? '' : 'manque'), p => p.textes ? '✓' : (p.groupe_cible === 'cible2' ? '' : '—')],
+  ['statut', 'Statut', '7%', p => p.statut || '', p => /ok à contacter/i.test(p.statut) ? 'ok' : contacte(p) ? 'fait' : ''],
+  ['contacte', 'Contacté', '6%', p => p.dernier_mail || (contacte(p) ? '1' : ''), p => contacte(p) ? 'fait' : '', p => p.dernier_mail ? court(p.dernier_mail) : contacte(p) ? 'oui' : 'non'],
+  ['ajoute', 'Ajouté', '6%', p => p.ajoute_le || '', () => '', p => court(p.ajoute_le)]
 ];
 function ouvrirBase(){ etat.base = true; dessiner(); window.scrollTo(0, 0); }
 function fermerBase(){ etat.base = false; dessiner(); window.scrollTo(0, 0); }
 function listeBase(){
   const f = filtreBase, q = norm(f.q), col = COLONNES.find(c => c[0] === f.tri) || COLONNES[0];
-  return etat.prospects.filter(p => (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.id].join(' ')).includes(q))
+  return etat.prospects.filter(p => (!q || norm([p.nom, p.raison, p.commune, p.email, p.dirigeant, p.interlocuteur, p.fonction, p.id].join(' ')).includes(q))
     && (!f.cible || p.groupe_cible === f.cible)
     && (!f.region || (f.region === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === f.region))
     && (!f.statut || p.statut === f.statut)
@@ -371,7 +401,7 @@ function dessinerBase(){
     ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
     ${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('liste', [['', 'Toute la base'], ['s51', 'Shortlist S51'], ['coches', 'Seulement les cochés']])}</div>
   <div class="cadre" id="baseListe"></div>
-  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#fff4e0"></i>à préciser</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
+  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fff4e0"></i>e-mail générique (contact@…)</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#fff4e0"></i>à préciser</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
   <div id="choixBarre"></div>`;
   dessinerListeBase();
 }
@@ -443,7 +473,7 @@ function fenetreFiche(p, nouveau){
     ${nouveau ? '<div class="barre" style="margin:0 0 8px"><button class="btn" onclick="preremplir()">Chercher dans l’annuaire des entreprises</button><span class="sous" style="margin:0">Tapez le nom, puis cliquez : SIRET, adresse et dirigeant se remplissent.</span></div><div id="fbTrouve"></div>' : `<div class="infos">${esc([p.id, p.activite, p.evenement, p.angle, p.adresse].filter(Boolean).join(' · '))}</div>`}
     <div class="g3">${c('nom', 'Nom *')}${c('commune', 'Commune')}${c('dept', 'Département')}
     <label class="f">Type de cible<select id="fb_groupe_cible">${Object.entries(CIBLES).map(([k, l]) => `<option value="${k}" ${p.groupe_cible === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    ${c('dirigeant', 'Dirigeant')}${c('interlocuteur', 'Contact (destinataire)')}${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
+    ${c('dirigeant', 'Dirigeant')}${c('interlocuteur', 'Contact ciblé (destinataire)')}<label class="f">Fonction du contact<input type="text" id="fb_fonction" value="${esc(fonctionSure(p))}" placeholder="${esc(roleVise(p))}"></label>${c('prenom', 'Prénom (mail)')}${c('email', 'E-mail', 'email')}${c('instagram', 'Instagram')}${c('telephone', 'Téléphone')}${c('site', 'Site')}
     <label class="f">Statut<select id="fb_statut">${[...new Set([...STATUTS_P, p.statut])].filter(Boolean).map(x => `<option ${p.statut === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
     <label class="f">Enseigne Vivante (lot avec Fiers de lettres)<select id="fb_enseigne_vivante"><option value="">Non</option><option value="Oui" ${ouiProjet(p) ? 'selected' : ''}>Oui</option></select></label>
     <label class="f">Ne plus contacter (STOP)<select id="fb_stop"><option value="">Non</option><option value="1" ${p.stop ? 'selected' : ''}>Oui</option></select></label></div>
@@ -482,6 +512,9 @@ async function enregistrerFiche(id){
   const champs = { nom:v('nom'), commune:v('commune'), dept:v('dept'), groupe_cible:v('groupe_cible'), dirigeant:v('dirigeant'), email:v('email'), interlocuteur:v('interlocuteur'), prenom:v('prenom'),
     instagram:v('instagram'), telephone:v('telephone'), site:v('site'), statut:v('statut') || 'Nouveau', stop:!!v('stop'), notes:v('notes'), maj_le:new Date().toISOString() };
   if(!champs.nom) return toast('Le nom est obligatoire.', true);
+  const colonneFonction = etat.prospects.some(x => 'fonction' in x);
+  if(colonneFonction) champs.fonction = v('fonction');
+  else if(v('fonction') && v('fonction') !== fonctionSure(p)) toast('La fonction ne sera gardée qu’après le petit script SQL 89.', true);
   if(champs.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(champs.email)) return toast('Adresse e-mail non valide.', true);
   if(!id || !!v('enseigne_vivante') !== ouiProjet(p)) champs.enseigne_vivante = v('enseigne_vivante') || 'Non';
   if(!id || champs.dept !== p.dept) champs.zone = ZONES_BZH[champs.dept] || p.zone || 'France';
@@ -501,9 +534,9 @@ async function enregistrerFiche(id){
 }
 function exporterBase(){
   const cols = [['id', 'ID'], ['nom', 'Nom'], ['raison', 'Raison sociale'], ['commune', 'Commune'], ['dept', 'Dépt'], ['zone', 'Région'], ['cible_lib', 'Cible'], ['statut', 'Statut'], ['email', 'Email'], ['instagram', 'Instagram'], ['telephone', 'Téléphone'],
-    ['interlocuteur', 'Interlocuteur'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes']];
+    ['interlocuteur', 'Contact ciblé'], ['fonction', 'Fonction'], ['dirigeant', 'Dirigeant'], ['enseigne_vivante', 'Enseigne Vivante'], ['nb_mails', 'Nb mails'], ['dernier_mail', 'Dernier mail'], ['ajoute_le', 'Ajouté le'], ['stop', 'STOP'], ['notes', 'Notes']];
   const cel = v => { let t = v === true ? 'oui' : v === false ? '' : String(v ?? ''); if(/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(p[c[0]])).join(';'))].join('\r\n');
+  const csv = '﻿' + [cols.map(c => cel(c[1])).join(';'), ...listeBase().map(p => cols.map(c => cel(c[0] === 'fonction' ? fonctionDe(p) : c[0] === 'interlocuteur' ? contactNom(p) : p[c[0]])).join(';'))].join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })), a = document.createElement('a');
   a.href = url; a.download = 'prospects_' + aujourdhui() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
@@ -809,7 +842,7 @@ async function valider(id, bouton){
     let lien = i.lien;
     if(p.groupe_cible !== 'cible2') lien = await creerOuMajPage(i);
     verifier(await sb.from('pros_lot_items').update({ contenu:c, statut:'valide', lien:lien || null, pdf_nom:i.pdf_nom || null, proposition_id:i.proposition_id || null, maj_le:new Date().toISOString() }).eq('id', id));
-    const champs = {}; if(c.email && c.email !== p.email) champs.email = c.email; if(c.contact && c.contact !== p.interlocuteur) champs.interlocuteur = c.contact; if(i.proposition_id) champs.proposition_id = i.proposition_id;
+    const champs = {}; if(c.email && c.email !== p.email) champs.email = c.email; if(c.contact && c.contact !== contactNom(p)) champs.interlocuteur = c.contact; if(i.proposition_id) champs.proposition_id = i.proposition_id;
     if(Object.keys(champs).length){ verifier(await sb.from('pros_prospects').update(champs).eq('id', p.id)); Object.assign(p, champs); }
     i.statut = 'valide'; i.lien = lien; await majStatutLot(i.lot_id);
     const pg = await sb.from('propositions').select('id,entreprise,slug,video_url,video_path,created_at,pdf_path').eq('establishment_id', etat.est).order('created_at', { ascending:false });
