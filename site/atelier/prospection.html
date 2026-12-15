@@ -1197,7 +1197,7 @@ async function fabriquerPdf(i){
       ecrire(pg, [c.fonction, c.contact ? p.nom : p.commune].filter(Boolean).join(' • ').toLocaleUpperCase('fr'), 321, 394.4, barlow, 21, { centre:true, max:470 });
       ecrire(pg, new Date().toLocaleDateString('fr-FR'), 321, 417.2, texte, 11.5, { centre:true });
       const lg = i.prospect_id in logos ? logos[i.prospect_id] : i.contenu?.logo !== 'retire' && i.contenu?.logo !== 'absent' ? (logos[i.prospect_id] = await logoStocke(i.prospect_id)) : null;
-      if(lg){ const img = await doc.embedPng(lg.octets); const e = Math.min(132 / img.width, 46 / img.height); pg.drawImage(img, { x:693, y:H - 197 - img.height * e / 2, width:img.width * e, height:img.height * e }); }
+      if(lg){ const img = await doc.embedPng(lg.octets); const e = Math.min(150 / img.width, 46 / img.height); pg.drawImage(img, { x:845 - img.width * e, y:H - 197 - img.height * e / 2, width:img.width * e, height:img.height * e }); }
       const num = x => cles.indexOf(x) + 1;
       const entrees = [['trajectoire', 'LA TRAJECTOIRE DU PINCEAU'], ['rapproche', 'CE QUI NOUS RAPPROCHE'], ['deroule', 'LE DÉROULÉ D’UN CHANTIER'], ['vivante', 'L’ENSEIGNE VIVANTE'], ['realisations', 'QUELQUES RÉALISATIONS'], ['maintenant', 'ET MAINTENANT ?']].filter(e => cles.includes(e[0]));
       [346.5, 375.9, 405.3, 434.7, 464.1, 493.4].slice(0, entrees.length).forEach((y, j) => {
