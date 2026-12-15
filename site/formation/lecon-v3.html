@@ -82,11 +82,11 @@ var MOM=[['A','Actionne'],['I','Imite'],['M','Muscle'],['É','Épate']];
 /* les écrans, dans l'ordre : [clé, moment, nom] */
 var SAV=false;
 var ECRANS=[['attendu',0,'Ce qu’on attend'],['poste',0,'Ton poste'],['essai',0,'Ton essai'],['constat',0,'Ton constat'],['point',0,'Ton point à soigner'],
-  ['video',1,'Le maître à l’œuvre'],['planche',1,'Le geste en 4 images'],['comme',1,'À toi, comme lui'],
+  ['video',1,'Le peintre à l’œuvre'],['planche',1,'Le geste en 4 images'],['comme',1,'À toi, comme lui'],
   ['serie',2,'Ta série'],['ressenti',2,'Comment c’est venu ?'],['quiz',2,'Le quiz'],
   ['attente',3,'Ton prochain rendez-vous'],['epate',3,'Épate'],['vocal',3,'Ton vocal'],['envoye',3,'C’est parti'],['reponse',3,'La réponse'],['acquis',3,'Acquis']];
 /* les écrans d'une leçon de SAVOIR (pas de geste, pas de photo) */
-var ECRANS_SAVOIR=[['s_pari',0,'Ton pari'],['s_constat',0,'Ton constat'],['s_ecoute',1,'Le maître parle'],['s_retenu',1,'Ce que tu retiens'],['s_quiz',2,'Le quiz'],['s_ressenti',2,'Alors, ça vient ?'],
+var ECRANS_SAVOIR=[['s_pari',0,'Ton pari'],['s_constat',0,'Ton constat'],['s_ecoute',1,'Le peintre parle'],['s_retenu',1,'Ce que tu retiens'],['s_quiz',2,'Le quiz'],['s_ressenti',2,'Alors, ça vient ?'],
   ['s_attente',3,'Ton prochain rendez-vous'],['s_epate',3,'Épate'],['s_resultat',3,'Ton résultat'],['s_acquis',3,'Acquis']];
 var VIDE={pariRep:{},pariOk:false,ecart:null,sq:{tour:1,i:0,ratees:[],rep:null},ress:null,eRep:{},eFin:{},eDebut:{},eSel:null,rang:{},res:null,reprise:null,delai:7,e:'attendu',max:0,pari:null,essai:null,constat:{},point:null,quizSur:{},series:[],qi:0,qrep:null,fini:null,avance:0,n:1,photos:{},vocal:null,envois:0,resultat:null,rattrapage:false,saute:false};
 var S=copie(VIDE),CLE='vsf-lecon-test|'+CODE,FICHE=null,rec=null,recSec=0,recT=null;
@@ -148,19 +148,19 @@ s_pari:function(){var h='';briques('consigne_essai').forEach(function(b){
       h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('par:'+b.id+':'+i,esc(o.texte),'o'+(sel===i?' on':''),S.pariOk);}).join('')+'</div>';}});
   if(!h)h='<div class="b"><p>Le pari n’est pas encore écrit.</p></div>';
   var pret=pariQ().every(function(b){return S.pariRep[b.id]!=null;});
-  return h+(S.pariOk?'':'<p class="k" style="text-align:center">Pas de bonne ou mauvaise réponse ici : tu dis ce que tu crois.</p>')+pied(S.pariOk?btn('vers:s_constat','Voir ce que dit le maître'):btn('pariok','Valider mon pari','',!pret));},
+  return h+(S.pariOk?'':'<p class="k" style="text-align:center">Pas de bonne ou mauvaise réponse ici : tu dis ce que tu crois.</p>')+pied(S.pariOk?btn('vers:s_constat','Voir ce que dit le peintre'):btn('pariok','Valider mon pari','',!pret));},
 s_constat:function(){var h='';
   pariQ().forEach(function(b){h+='<div class="b"><p class="k">Tu avais parié</p><p><b>'+choisi(b,S.pariRep[b.id])+'</b></p></div>';});
   var cs=un('constat','carte');cs.forEach(function(b){h+=carte(b);});
-  if(!cs.length)pariQ().forEach(function(b){var bo=(b.champs.reponses||[]).filter(function(o){return o.bonne;})[0];if(bo)h+='<div class="b E_"><p class="k">Le maître répond</p><p>'+esc(bo.texte)+(bo.retour?' '+esc(bo.retour):'')+'</p></div>';});
+  if(!cs.length)pariQ().forEach(function(b){var bo=(b.champs.reponses||[]).filter(function(o){return o.bonne;})[0];if(bo)h+='<div class="b E_"><p class="k">Le peintre répond</p><p>'+esc(bo.texte)+(bo.retour?' '+esc(bo.retour):'')+'</p></div>';});
   un('constat','image').forEach(function(b){h+=image(b);});
   h+='<div class="b"><p><b>Est-ce que tu t’y attendais ?</b></p><div class="yn"><button type="button" data-a="ecart:oui" class="'+(S.ecart===true?'on':'')+'">Oui</button><button type="button" data-a="ecart:non" class="'+(S.ecart===false?'on':'')+'">Non</button></div></div>';
-  return h+pied(btn('vers:s_ecoute','Écouter le maître'));},
-/* ---- Imite : écouter le maître ---- */
+  return h+pied(btn('vers:s_ecoute','Écouter le peintre'));},
+/* ---- Imite : écouter le peintre ---- */
 s_ecoute:function(){var h='';briques('capsule_video').forEach(function(b){
-    if(b.type==='video'){var u=url(b);h+='<div class="video"><b>🎧 '+x(b,'titre')+'</b>'+(u?'<audio controls preload="metadata" src="'+esc(u)+'" style="width:100%"></audio>':'Note vocale du maître · à venir')+'</div>';}
+    if(b.type==='video'){var u=url(b);h+='<div class="video"><b>🎧 '+x(b,'titre')+'</b>'+(u?'<audio controls preload="metadata" src="'+esc(u)+'" style="width:100%"></audio>':'Extrait vocal du peintre · à venir')+'</div>';}
     else if(b.type==='question'&&bonQ(b))h+=choix(b);});
-  if(!h)h='<div class="b"><p>La note du maître n’est pas encore là.</p></div>';
+  if(!h)h='<div class="b"><p>L’extrait du peintre n’est pas encore là.</p></div>';
   return h+pied(btn('vers:s_retenu','J’ai écouté'));},
 s_retenu:function(){var h='';briques('fiche_geste').forEach(function(b){if(b.type==='carte')h+=carte(b);else if(b.type==='image')h+=image(b);});
   pariQ().forEach(function(b){if(S.pariRep[b.id]!=null)h+='<div class="b"><p class="k">Retour sur ton pari</p><p>Tu avais parié : <b>'+choisi(b,S.pariRep[b.id])+'</b></p></div>';});
@@ -216,15 +216,15 @@ constat:function(){var h='',q=constatQ();
   un('constat','question').forEach(function(b){if(b.champs.format!=='constat')h+=choix(b);});
   return h+pied(btn('vers:point','Suivant','',Object.keys(S.constat).length<q.length));},
 point:function(){var non=[],q=constatQ();q.forEach(function(b,i){if(S.constat[i]===false)non.push(b.champs.si_non_fiche);});
-  if(!non.length)return '<div class="b"><h3>Ton essai est déjà juste</h3><p>Tu peux regarder le maître, ou aller directement prouver.</p></div>'+pied(btn('vers:video','Regarder quand même')+btn('saut','Passer les séries','o'));
+  if(!non.length)return '<div class="b"><h3>Ton essai est déjà juste</h3><p>Tu peux regarder le peintre, ou aller directement prouver.</p></div>'+pied(btn('vers:video','Regarder quand même')+btn('saut','Passer les séries','o'));
   var cartes=un('constat','carte'),h=cartes[1]?carte(cartes[1]):'';
   h+='<div class="grille">'+un('constat','image').map(function(b){return image(b);}).join('')+'</div>';
   cartes.slice(2).forEach(function(b){h+=carte(b);});
   h+=non.map(function(n){var f=ficheNo(n);return f?btn('point:'+n,x(f,'titre'),'o'+(String(S.point)===String(n)?' on':'')):'';}).join('');
-  return h+pied(btn('vers:video','Regarder le maître','',S.point==null));},
-video:function(){var h=securise()?'':'<div class="b"><p><b>Pas d’essai seul ici.</b> On regarde d’abord le maître artisan à l’œuvre.</p></div>';
+  return h+pied(btn('vers:video','Regarder le peintre','',S.point==null));},
+video:function(){var h=securise()?'':'<div class="b"><p><b>Pas d’essai seul ici.</b> On regarde d’abord le peintre à l’œuvre.</p></div>';
   briques('capsule_video').forEach(function(b){
-    if(b.type==='video')h+=video(b,'Vidéo du maître artisan · à venir');
+    if(b.type==='video')h+=video(b,'Vidéo du peintre · à venir');
     else if(b.type==='question')h+=choix(b);});
   return h+pied(btn('vers:planche','Suivant'));},
 planche:function(){return '<div class="grille">'+un('planche_geste','image').map(function(b){return image(b);}).join('')+'</div>'+pied(btn('vers:comme','Suivant'));},
@@ -393,7 +393,7 @@ async function demarrer(){
   try{
     var rm=await sb.from('vsf_prod_modules').select('code,titre,essai_securise,lecon_savoir').eq('code',CODE);if(rm.error)throw rm.error;
     var rc=await sb.from('vsf_form_contenus').select('id,type,moment,delai').eq('module_code',CODE);if(rc.error)throw rc.error;
-    if(!rm.data.length||!rc.data.length)return erreur('Cette leçon n’est lisible que par l’équipe et le maître artisan du métier, et doit avoir des écrans.');
+    if(!rm.data.length||!rc.data.length)return erreur('Cette leçon n’est pas encore disponible (ou elle n’a pas encore d’écrans).');
     var rb=await sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,provisoire').in('contenu_id',rc.data.map(function(c){return c.id;})).order('rang');if(rb.error)throw rb.error;
     L=rm.data[0];SAV=L.lecon_savoir===true;if(SAV){ECRANS=ECRANS_SAVOIR;VIDE.e='s_pari';S=copie(VIDE);}
     C=rc.data.map(function(c){return {type:c.type,moment:c.moment,delai:c.delai,briques:rb.data.filter(function(b){return b.contenu_id===c.id;}).map(function(b){b.champs=b.champs||{};return b;})};});

@@ -119,7 +119,7 @@ function fromR(r){
     else if(mo===2)t='Série '+l.series_faites+' sur '+l.series_max;else t='Tu reprends où tu t’étais arrêté·e';
     return {code:l.module_code,titre:l.titre,moment:mo,texte:t};});
   var rt=(r.retours||[]).filter(function(x){return !x.ecoute_le;})[0]||(r.retours||[])[0];
-  if(rt)vm.retour={id:rt.id,vocal:rt.vocal_chemin,ecoute:!!rt.ecoute_le,role:rt.role_auteur==='maitre'?'Le maître artisan':'Ton correcteur',texte:rt.point_a_soigner||rt.ligne||'',suite:''};
+  if(rt)vm.retour={id:rt.id,vocal:rt.vocal_chemin,ecoute:!!rt.ecoute_le,role:rt.role_auteur==='maitre'?'Le peintre':'Ton correcteur',texte:rt.point_a_soigner||rt.ligne||'',suite:''};
   vm.coffre=(r.depots||[]).map(function(x){return [x.genre+' · '+(x.module_code||'positionnement'),dateFr(new Date(x.depose_le))];});
   if(r.accords&&r.accords.therese)vm.therese=heures(r.stats.therese_min||0);
   return vm;
