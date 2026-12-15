@@ -191,7 +191,7 @@ button{font:inherit;color:inherit}
 .sf{border:1.5px solid #ddd;border-radius:999px;background:#fff;padding:5px 13px;font:700 13px Inter,Arial,sans-serif;cursor:pointer;color:#111}
 .sf b{margin-left:5px;font-size:15px;font-weight:900}.sf.on{background:#111;border-color:#111;color:#fff}
 .sf.al.on{background:#111;border-color:#111;color:#fff}
-.sit{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:190px}
+.sit{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:270px}
 .s{border:1.5px solid transparent;border-radius:999px;background:none;color:#555;padding:1px 9px;font:500 13px Inter,Arial,sans-serif;white-space:nowrap}
 button.s{cursor:pointer}button.s:hover{border-color:#111}
 .s.ch{border:1.5px dashed #bbb;color:#777}
@@ -412,10 +412,13 @@ async function lireSituations(){
       if(rs.error)throw rs.error;
       var vus={};
       SIT=rs.data.filter(function(x){return !vus[x.situation_code]&&(vus[x.situation_code]=true);}).sort(function(a,b){return a.situation_code.localeCompare(b.situation_code,'fr',{numeric:true});})
-        .map(function(x){var nom=x.nom||x.intitule||x.situation_code;return {c:x.situation_code,nom:nom,court:nom.split(/[\s,]+/)[0]};});
+        .map(function(x,i){var nom=x.nom||x.intitule||x.situation_code;return {c:x.situation_code,nom:nom,court:(i+1)+' · '+abrege(nom)};});
     }
   }catch(e){SIT=[];LIENS={};}
 }
+/* le nom court d'une situation : le nom entier s'il est court, sinon sa première partie (avant « et » ou la virgule) */
+function abrege(nom){if(nom.length<=28)return nom;var m=nom.split(/\s+et\s+|,/)[0].trim();return m.length>=8?m:nom;}
+function sitLong(c){var s=sitUne(c),i=SIT.indexOf(s);return (i>=0?(i+1)+' · ':'')+s.nom;}
 function uniques(t){return t.filter(function(v,i){return t.indexOf(v)===i;}).sort();}
 /* t : 'ch' à choisir, 'tr' transversale, 'p' avec une situation principale */
 function sitDe(code){
@@ -430,11 +433,11 @@ function dansSit(l,f){var s=sitDe(l.c);return f==='ch'?s.t==='ch'&&!l.demo:f==='
 function pastille(l){
   if(!SIT.length)return '';
   if(l.demo&&!LIENS[l.c])return '<span class="sit"></span>';
-  var s=sitDe(l.c),noms=function(t){return t.map(function(c){return sitUne(c).nom;}).join(', ');};
-  var titre=s.t==='ch'?'Aucune situation de travail':s.t==='tr'?'Sert à toutes les situations':noms(s.p)+(s.a.length?' · aussi : '+noms(s.a):'');
+  var s=sitDe(l.c),noms=function(t){return t.map(sitLong).join(' — ');};
+  var titre=s.t==='ch'?'Aucune situation de travail choisie : cliquez pour en choisir une':s.t==='tr'?'Transversale : sert à toutes les situations de travail':'Situation de travail : '+noms(s.p)+(s.a.length?' — aussi utile pour : '+noms(s.a):'');
   var cl='s'+(s.t==='ch'?' ch':s.t==='tr'?' tr':''),texte=s.t==='ch'?'Situation à choisir':sitTexte(l.c);
   return '<span class="sit">'+(PEUT?'<button type="button" class="'+cl+'" data-sit="'+esc(l.c)+'" title="'+esc(titre)+'">'+esc(texte)+'</button>':'<span class="'+cl+'" title="'+esc(titre)+'">'+esc(texte)+'</span>')+
-    (s.t==='p'&&s.a.length?'<span class="plus" title="'+esc('Aussi : '+noms(s.a))+'">+'+s.a.length+'</span>':'')+'</span>';
+    (s.t==='p'&&s.a.length?'<span class="plus" title="'+esc('Aussi utile pour : '+noms(s.a))+'">+ '+s.a.map(function(c){return SIT.indexOf(sitUne(c))+1;}).join(' · ')+'</span>':'')+'</span>';
 }
 function filtresSit(){
   var z=$('sits');z.hidden=S.mode!=='a'||!SIT.length;if(z.hidden){z.innerHTML='';return;}
@@ -580,13 +583,13 @@ function arbreThemes(list,key){
     var ls=list.filter(function(l){return part(l.p).thc===t.c;});
     if(!ls.length&&(!global_||tri))return;
     var id=key+t.c,cl=S.closed.has(id)&&!tri;
-    h+='<div class="th'+(cl?' closed':'')+'" data-id="'+id+'"'+(dnd?' draggable="true" data-tid="'+t.c+'"':'')+'><span class="chev">▾</span>'+(champ('t|'+t.c,t.name)||(S.mode==='a'?'<span>'+t.c+' ·</span>'+tt('t|'+t.c,t.name):'<span>'+t.c+' · '+esc(t.name)+'</span>')+' <span class="n">'+ls.length+'</span>')+mbtn('t',t.c)+'</div>';
+    h+='<div class="th'+(cl?' closed':'')+'" data-id="'+id+'"'+(dnd?' draggable="true" data-tid="'+t.c+'"':'')+'><span class="chev">▾</span>'+(champ('t|'+t.c,t.name)||(S.mode==='a'?'<span>'+t.c+' ·</span>'+tt('t|'+t.c,t.name):'<span>'+t.c+' · '+esc(t.name)+'</span>')+' <span class="n" title="'+ls.length+' leçon'+(ls.length>1?'s':'')+' dans ce thème">'+ls.length+' leçon'+(ls.length>1?'s':'')+'</span>')+mbtn('t',t.c)+'</div>';
     if(cl)return;
     ps.forEach(function(p){
       var in_=ls.filter(function(l){return l.p===p.id;});
       if(!in_.length&&(!global_||tri))return;
       var pid=key+'p'+p.id,pc=S.closed.has(pid)&&!tri&&S.ren!=='new|'+p.id;
-      h+='<div class="pt'+(pc?' closed':'')+'" data-p="'+p.id+'" data-id="'+pid+'"'+(dnd?' draggable="true"':'')+'><span class="chev">▾</span>'+(champ('p|'+p.id,p.name)||tt('p|'+p.id,p.name)+' <span class="n">'+in_.length+'</span>')+mbtn('p',p.id)+'</div>';
+      h+='<div class="pt'+(pc?' closed':'')+'" data-p="'+p.id+'" data-id="'+pid+'"'+(dnd?' draggable="true"':'')+'><span class="chev">▾</span>'+(champ('p|'+p.id,p.name)||tt('p|'+p.id,p.name)+' <span class="n" title="'+in_.length+' leçon'+(in_.length>1?'s':'')+' dans cette partie">'+in_.length+' leçon'+(in_.length>1?'s':'')+'</span>')+mbtn('p',p.id)+'</div>';
       if(pc)return;
       h+=in_.map(ligne).join('');
       if(S.ren==='new|'+p.id)h+='<div class="ls"><span class="dot"></span><input class="ren" data-ren="new|'+p.id+'" placeholder="Titre de la nouvelle leçon"></div>';
