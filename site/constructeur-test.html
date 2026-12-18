@@ -251,6 +251,7 @@ button.s{cursor:pointer}button.s:hover{border-color:#111}
     <span class="seg"><button class="on" id="vN">Par niveau</button><button id="vT">Par thème</button><button id="vA">Arbre seul</button></span>
     <button class="pill" id="arch">Archives (0)</button>
     <button class="pill" id="aide">? Prise en main</button>
+    <button class="pill" id="copie" title="Copie l’arbre en texte, à coller dans une autre conversation">Copier l’arbre ⧉</button>
     <a class="pill lock" id="avance" href="constructeur.html" target="_blank" rel="noopener" title="Durées et réglages, réservés au super admin" hidden>Réglages avancés ↗</a>
     <span class="who">Vous êtes <span class="seg"><button class="on" id="rM">Maître artisan</button><button id="rA">Super admin</button></span></span>
   </div>
@@ -1243,6 +1244,33 @@ $('rM').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','m');
 $('rA').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','a');}catch(e){}S.role='a';S.menu=null;boutons();draw();panel();};
 $('arch').onclick=archives;
 $('aide').onclick=aide;
+/* l'arbre en texte simple (thèmes, parties, leçons, niveau, genre, état, situations), à coller ailleurs */
+function arbreEnTexte(){
+  var num=function(c){return SIT.indexOf(sitUne(c))+1;},L=[];
+  L.push('# Arbre du parcours « Peintre en lettres » (copie de test, '+new Date().toLocaleDateString('fr-FR')+')');
+  L.push('Légende : N1 à N4 = niveau · pratique = leçon de geste, savoir = leçon sans geste · état : à écrire / brouillon / relue · situation : numéro de la situation de travail principale, « aussi » = autres situations pour lesquelles la leçon sert.');
+  if(SIT.length){L.push('','## Situations de travail');SIT.forEach(function(x,i){L.push((i+1)+'. '+x.nom);});}
+  themes.filter(function(t){return !t.arch;}).forEach(function(t){
+    L.push('','## '+t.c+' · '+t.name);
+    parts.filter(function(p){return p.thc===t.c&&!p.arch;}).forEach(function(p){
+      L.push('','### '+p.name);
+      lecons.filter(function(l){return l.p===p.id&&!l.arch;}).forEach(function(l){
+        var s=sitDe(l.c),sit=s.t==='ch'?'situation à choisir':s.t==='tr'?'transversale':'situation '+s.p.map(num).join('+')+(s.a.length?' (aussi '+s.a.map(num).join(', ')+')':'');
+        L.push('- '+l.code+' · '+l.t+' — N'+l.n+(l.n2!==l.n?'-N'+l.n2:'')+' · '+(l.pr?'pratique':'savoir')+' · '+etat(l)+' · '+sit+(l.demo?' · démo':''));
+      });
+    });
+  });
+  return L.join('\n');
+}
+$('copie').onclick=async function(){
+  var texte=arbreEnTexte();
+  try{await navigator.clipboard.writeText(texte);toast('Arbre copié : collez-le dans l’autre conversation (Ctrl+V).');}
+  catch(e){
+    var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:center;justify-content:center';
+    m.innerHTML='<div style="background:#fff;border-radius:12px;padding:16px;width:min(760px,92vw)"><p style="margin:0 0 8px;font:700 14px Inter,Arial">Copiez ce texte (Ctrl+A puis Ctrl+C), puis fermez.</p><textarea readonly style="width:100%;height:50vh;font:12px/1.4 monospace"></textarea><p style="margin:8px 0 0"><button type="button" class="pill">Fermer</button></p></div>';
+    document.body.appendChild(m);var ta=m.querySelector('textarea');ta.value=texte;ta.focus();ta.select();m.querySelector('button').onclick=function(){m.remove();};
+  }
+};
 $('retour').onclick=function(){$('tree').scrollIntoView({behavior:'smooth'});};
 window.CT={S:S};
 charger().catch(function(x){erreur('Erreur : '+(x&&x.message||x));});
