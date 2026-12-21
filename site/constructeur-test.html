@@ -290,7 +290,7 @@ var DU_MOMENT={actionne:['ce_qu_on_attend','poste','consigne_essai','constat'],i
 var PERMIS={ce_qu_on_attend:['carte','image'],poste:['carte'],consigne_essai:['carte','image','question','exercice'],constat:['carte','question','image'],capsule_video:['video','question'],planche_geste:['image'],fiche_geste:['carte','image'],series_guidees:['exercice','carte','image'],quiz_deux_versions:['question'],exerce:['carte','image','question']};
 var QUOI=[['carte','Texte'],['question','Question'],['image','Image'],['video','Vidéo'],['exercice','Exercice']];
 var ORDRE=['ce_qu_on_attend','poste','consigne_essai','constat','fiches_astuces','fiche','capsule','video_mere','capsule_video','planche','planche_geste','audio','fiche_geste','series_guidees','exercice','exercice_chronometre','exercice_depot','grille_mesure','photo_erreur_type','auto_test','quiz','quiz_deux_versions','masterclass','consigne_depot','critere_j30','exerce'];
-var NOMS={ce_qu_on_attend:'Ce qu’on attend',poste:'Ton poste',consigne_essai:'Ton essai',constat:'Ton constat',fiches_astuces:'Les fiches astuces',fiche:'La fiche',capsule:'La capsule',video_mere:'La vidéo',capsule_video:'Le maître à l’œuvre',planche:'La planche',planche_geste:'Le geste, image par image',audio:'À écouter',fiche_geste:'À toi, comme lui',series_guidees:'Les séries',exercice:'L’exercice',exercice_chronometre:'L’exercice chronométré',exercice_depot:'L’exercice à déposer',grille_mesure:'La grille',photo_erreur_type:'Les erreurs fréquentes',auto_test:'Teste-toi',quiz:'Le quiz',quiz_deux_versions:'Le quiz',masterclass:'La masterclass',consigne_depot:'Ton dépôt',critere_j30:'Le repère'};
+var NOMS={ce_qu_on_attend:'Ce qu’on attend',poste:'Ton poste',consigne_essai:'Ton essai',constat:'Ton constat',fiches_astuces:'Les fiches astuces',fiche:'La fiche',capsule:'La capsule',video_mere:'La vidéo',capsule_video:'Le peintre à l’œuvre',planche:'La planche',planche_geste:'Le geste, image par image',audio:'À écouter',fiche_geste:'À toi, comme lui',series_guidees:'Les séries',exercice:'L’exercice',exercice_chronometre:'L’exercice chronométré',exercice_depot:'L’exercice à déposer',grille_mesure:'La grille',photo_erreur_type:'Les erreurs fréquentes',auto_test:'Teste-toi',quiz:'Le quiz',quiz_deux_versions:'Le quiz',masterclass:'La masterclass',consigne_depot:'Ton dépôt',critere_j30:'Le repère'};
 var BS={performance:'Performance',autonomie:'Autonomie',plaisir:'Plaisir',collectif:'Collectif'};
 var PIC={pinceau:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round"><path d="M12 54L40 18M14 56L42 20"/><path d="M44 13L52 5Q55 4 54 8L46 15Z" fill="#C4AE8F"/></g></svg>',pot:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" stroke-width="1.6"><ellipse cx="32" cy="16" rx="16" ry="5"/><path d="M16 16V50Q32 58 48 50V16"/><ellipse cx="32" cy="16" rx="10" ry="3" fill="#A60000"/></g></svg>',palette:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" stroke-width="1.6"><path d="M8 20L50 14L56 44L14 50Z"/><path d="M22 30Q30 26 40 28Q44 32 36 36Q26 38 22 34Z" fill="#A60000"/></g></svg>',chiffon:'<svg viewBox="0 0 64 64"><path fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round" d="M10 40Q18 22 30 30Q40 18 54 26Q50 40 56 48Q40 44 30 52Q20 44 10 40ZM22 36Q30 34 36 40"/></svg>',crayon_regle:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" stroke-width="1.6"><path d="M8 40h48v10H8zM14 40v4M20 40v6M26 40v4M32 40v6M38 40v4M44 40v6M50 40v4"/><path d="M14 30L46 10L50 14L18 34Z"/></g></svg>',planche:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" stroke-width="1.6"><path d="M16 6h32v40H16zM20 46L14 60M44 46L50 60"/><path d="M26 15v22M32 15v22M38 15v22" stroke="#A60000" stroke-width="3"/></g></svg>',posture:'<svg viewBox="0 0 46 46"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="18" cy="8" r="4"/><path d="M18 12V28M18 28L13 42M18 28L23 42M18 16L30 20M31 6h9v30h-9z"/></g></svg>',appuie_main:'<svg viewBox="0 0 46 46"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><path d="M6 38L40 8M14 30Q20 34 26 30L22 22"/><circle cx="40" cy="8" r="3" fill="#C4AE8F"/></g></svg>',pause:'<svg viewBox="0 0 46 46"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="23" cy="24" r="15"/><path d="M23 24V14M23 24L30 28"/></g></svg>',lumiere:'<svg viewBox="0 0 46 46"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="23" cy="23" r="9" fill="#C4AE8F"/><path d="M23 6v5M23 35v5M6 23h5M35 23h5M11 11l3 3M32 32l3 3M11 35l3-3M32 14l3-3"/></g></svg>'};
 
@@ -539,7 +539,7 @@ function manque(l){
 function aCommentaire(l){return MO.some(function(m){return (notes[l.c+'|'+m.k]||[]).some(function(n){return n.statut==='ouvert';});});}
 var A_FAIRE=[
   ['ecrire',['leçon à écrire','leçons à écrire'],function(l){return etat(l)==='à écrire';}],
-  ['depot',['leçon en attente de photos ou d’un vocal du maître','leçons en attente de photos ou d’un vocal du maître'],function(l){return manque(l);}],
+  ['depot',['leçon en attente de vos photos ou de votre vocal','leçons en attente de vos photos ou de votre vocal'],function(l){return manque(l);}],
   ['relire',['leçon à relire (« C’est bon »)','leçons à relire (« C’est bon »)'],function(l){return etat(l)==='brouillon';}],
   ['com',['leçon avec un commentaire à traiter','leçons avec un commentaire à traiter'],function(l){return aCommentaire(l);}],
   ['dem',['brouillon demandé','brouillons demandés'],function(l){return !!demandes[l.c];}]];
@@ -781,7 +781,7 @@ async function envoyerVideo(l,mk,file){
 }
 window.addEventListener('beforeunload',function(e){if(Object.keys(envois).length){e.preventDefault();e.returnValue='';}});
 function lecteur(v){
-  if(v.etat==='prete')return '<iframe class="lecteur" src="'+esc(v.lecture)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="La vidéo du maître"></iframe>';
+  if(v.etat==='prete')return '<iframe class="lecteur" src="'+esc(v.lecture)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="La vidéo du peintre"></iframe>';
   return '<div class="conv">'+(v.etat==='erreur'?'La conversion a échoué : redéposez la vidéo.':'Vidéo reçue. Conversion en cours'+(v.avancement?' ('+v.avancement+' %)':'')+' : elle s’affichera ici toute seule.')+'</div>';
 }
 function apports(l,mk){
@@ -827,7 +827,7 @@ function brique(ctx,l,c,b){
   var x=b.champs||{},h='';
   switch(b.type){
     case 'carte':return '<div class="b"><h4>'+T(ctx,b,'titre')+'</h4><p>'+T(ctx,b,'texte')+'</p>'+(x.boussole?'<p class="bs">Boussole · '+esc(BS[x.boussole]||x.boussole)+'</p>':'')+'</div>';
-    case 'image':return photo(b,x.legende||'')+'<div class="cap">'+T(ctx,b,'legende')+(b.provisoire?' · illustration provisoire':'')+'</div></div>';
+    case 'image':return photo(b,x.legende||'')+'<div class="cap">'+T(ctx,b,'legende')+(b.provisoire?' · illustration provisoire, à remplacer par la photo du peintre':'')+'</div></div>';
     case 'pictos':return '<div class="b"><p class="bs">'+esc(x.bloc||'')+(BS[x.boussole]?' · '+BS[x.boussole]:'')+'</p><div class="pic">'+(x.items||[]).map(function(it,i){return '<div>'+(PIC[it.picto]||'')+T(ctx,b,'items.'+i+'.titre')+'</div>';}).join('')+'</div></div>';
     case 'liste':return '<div class="b"><p class="bs">'+esc(x.bloc||'')+(BS[x.boussole]?' · '+BS[x.boussole]:'')+'</p>'+(x.items||[]).map(function(it,i){return '<p class="li"><b>'+T(ctx,b,'items.'+i+'.titre')+'</b> '+T(ctx,b,'items.'+i+'.texte')+'</p>';}).join('')+'</div>';
     case 'question':
@@ -845,7 +845,7 @@ function brique(ctx,l,c,b){
       var v=c.type==='capsule_video'?videosDe(l,'imite')[0]:null;
       if(v)return '<div class="vid"><b>▶ '+T(ctx,b,'titre')+'</b></div>'+lecteur(v);
       var u=b.fichier&&URLS[b.fichier];
-      return '<div class="vid"><b>▶ '+T(ctx,b,'titre')+'</b>'+(u?'<video controls preload="metadata" style="width:100%" src="'+esc(u)+'"></video>':(c.type==='series_guidees'?'Le geste en boucle, sans le son.':'La vidéo du maître, d’une traite.')+'<br><span class="pv">à venir</span>')+'</div>';
+      return '<div class="vid"><b>▶ '+T(ctx,b,'titre')+'</b>'+(u?'<video controls preload="metadata" style="width:100%" src="'+esc(u)+'"></video>':(c.type==='series_guidees'?'Le geste en boucle, sans le son.':'La vidéo du peintre, d’une traite.')+'<br><span class="pv">à venir</span>')+'</div>';
     case 'exercice':
       return '<div class="ex"><b>'+esc(x.serie||x.titre||'Exercice')+'</b> · '+T(ctx,b,'consigne')+(x.repere?'<br><span class="bs">Repère</span> '+T(ctx,b,'repere'):'')+'</div>';
   }
