@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Constructeur AIMÉ — copie de test — VRAI-SAVOIRFAIRE</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Fjalla+One&display=swap">
-<link rel="stylesheet" href="vsf-menu.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 <script src="vsf-auth.js"></script>
+<script src="atelier/atelier-nav.js"></script>
 <style>
 :root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -226,6 +226,76 @@ button.s{cursor:pointer}button.s:hover{border-color:#111}
 .coche{border:0;background:none;padding:0;margin:0 6px 0 0;font-weight:900;color:#1f6b3d;cursor:pointer;font-style:normal}
 .note.fait{opacity:.6}.note button.traite{border:1.5px solid #8a6d3b;border-radius:999px;font-size:11.5px;padding:0 9px}
 .choix{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px}.choix .pill{text-align:left}
+/* ---------- haut de page dans Maurice (23 déc.) ---------- */
+:root{--line:#ecebe7;--muted:#77726b;--ink:#0b0b0b}
+nav.topnav{background:#1c1a17;color:#fff;display:flex;align-items:center;gap:4px;padding:0 20px;height:52px;font-size:14px;position:sticky;top:0;z-index:25;line-height:1.4}
+nav.topnav a.brand{color:#fff;text-decoration:none;margin-right:24px;font:600 17px Fraunces,Georgia,serif}
+nav.topnav .menuItem{position:relative;height:100%;display:flex;align-items:center}
+nav.topnav .menuItem>span,nav.topnav .menuItem>a.topLink{padding:0 14px;cursor:pointer;color:#d7dbe4;text-decoration:none}
+nav.topnav .dropdown{display:none;position:absolute;top:100%;left:0;background:#fff;color:var(--ink);min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:0 0 10px 10px;overflow:hidden;z-index:50}
+nav.topnav .menuItem:hover .dropdown{display:block}
+nav.topnav .dropdown a{display:block;padding:10px 16px;color:var(--ink);text-decoration:none;font-size:13.5px;border-bottom:1px solid var(--line)}
+nav.topnav .navToggle{display:none}
+.wrap{padding-top:14px}
+.titrel{display:flex;align-items:center;gap:14px;position:relative;margin:0 0 10px}
+.titrel h1{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:0}
+.etq{font-size:12px;color:#7a5b00;background:#fff3c4;border-radius:999px;padding:2px 10px;font-weight:600}
+.titrel .seg{border:0;background:#efece7;padding:2px;gap:2px;border-radius:9px}
+.titrel .seg button{background:none;border-radius:7px;color:#4b463f;font-weight:600}
+.titrel .seg button.on{background:#fff;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.rond{width:30px;height:30px;border:0;border-radius:50%;background:#efece7;font-weight:800;cursor:pointer;color:#4b463f}
+.pts{width:34px;height:30px;border:0;border-radius:8px;background:#efece7;font-weight:900;cursor:pointer;color:#4b463f}
+.pop{position:absolute;z-index:22;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:6px}
+.pop .it{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:#111;text-decoration:none}
+.pop .it:hover{background:#f4f2ee}
+.afaire{display:flex;align-items:center;gap:16px;background:#f7f5f2;border-radius:12px;padding:11px 16px;margin:0 0 10px}
+.afaire .tx{flex:1}
+.bt{background:#a8461f;color:#fff;border:0;border-radius:9px;padding:7px 18px;font-weight:700;font-size:13.5px;cursor:pointer}
+.bt.sec{background:#efece7;color:#111;font-weight:600}
+.outils{display:flex;align-items:center;gap:12px;position:relative;margin:0 0 6px}
+.outils .search{max-width:420px;margin:0;border-radius:999px;padding:8px 16px}
+.lien{border:0;background:none;cursor:pointer;color:#4b463f;font-size:13px;font-weight:600}
+.plier{margin-left:auto}
+.fpop{left:0;top:42px;width:430px;max-height:70vh;overflow:auto;padding:14px 16px}
+.fpop h4{margin:12px 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#77726b}
+.leg{display:flex;gap:18px;padding:0 0 10px;border-bottom:1px solid #eee;font-size:13px;font-weight:600}
+.leg span{display:flex;align-items:center;gap:6px}
+.fo{display:flex;width:100%;justify-content:space-between;gap:10px;border:0;background:none;text-align:left;padding:5px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;color:#111}
+.fo:hover{background:#f4f2ee}.fo.on{background:#111;color:#fff}.fo b{font-weight:500;color:#999}
+.pz{display:flex;gap:6px}.pz .fo{width:auto;background:#f4f2ee;border-radius:999px;padding:3px 14px}.pz .fo.on{background:#111}
+.puce{border:0;background:#111;color:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+/* l'arbre : toute la largeur, sans cadre */
+.arbre .tree{position:static;max-height:none;overflow:visible;border:0;padding:0}
+.arbre .more{opacity:0}.arbre .ls:hover .more,.arbre .th:hover .more,.arbre .pt:hover .more,.arbre .more:focus{opacity:1}
+.blc{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8a847b;padding:14px 8px 0}
+.dot{width:10px;height:10px;border-radius:50%;border:0;background:#c4bfb6;display:inline-block;flex:none}
+.dot.b{background:#f2b705}.dot.r{background:#009e73;display:inline-block}.dot.r::after{content:none}
+.ls .code{font-size:12px;color:#8a847b;min-width:74px;flex:none}
+.ls .droit{margin-left:auto;display:flex;align-items:center;gap:14px;flex:none}
+.ls .nl{font-size:12px;color:#8a847b}
+.com{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;width:46px;border:0;background:none;padding:0;cursor:pointer;color:#a39d93;font-size:12px;font-weight:700}
+.com svg,.mic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.com:hover{color:#111}.com.has{color:#a8461f}
+/* le petit champ de commentaire */
+.cpop{width:360px;padding:12px}
+.cpop h5,.rep h5{margin:0 0 8px;font-size:13.5px}
+.cm{background:#f7f5f2;border-radius:8px;padding:6px 10px;margin:0 0 6px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.cm>span{flex:1;white-space:pre-wrap}.cm small{display:block;color:#8a847b;font-weight:700}.cm audio{max-width:100%;height:30px}
+.cm button{border:0;background:none;cursor:pointer;color:#8a847b;font-weight:900}
+.cliste{max-height:220px;overflow:auto}
+.champ textarea{display:block;width:100%;font:inherit;font-size:13.5px;border:0;background:#f3f3f3;border-radius:10px;padding:8px 10px;min-height:66px;resize:vertical;margin:0 0 8px}
+.champ .rang{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mic{display:inline-flex;align-items:center;gap:6px;border:0;background:none;cursor:pointer;font-weight:600;font-size:13px;color:#111;padding:0}
+.mic.on{color:#c8372d}
+.rep{background:#f7f5f2;border-radius:12px;padding:14px 16px;margin:0 0 12px;max-width:760px}
+.rep .cm{background:#fff}.rep .champ textarea{background:#fff}
+/* la page d'une leçon */
+.retl{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:17px;font-weight:700}
+.retl .ar{border:0;background:none;cursor:pointer;color:#a8461f;font-weight:700;font-size:14px;padding:0}
+.retl small{font-weight:500;color:#8a847b;font-size:13px}
+.meta .sit{min-width:0;background:none;padding:0;gap:6px}.meta .sit .s{font-weight:700;font-size:12px;background:#f3f3f3;color:#111}.meta .sit .s.ch{background:#fff}
+.telm{display:none;padding:40px 20px;text-align:center;font-weight:600}
+@media(max-width:820px){.telm{display:block}.wrap,#cpop{display:none!important}nav.topnav .menuItem,nav.topnav .navRight{display:none!important}}
 /* impression */
 #feuille{display:none}
 @media print{
@@ -243,36 +313,44 @@ button.s{cursor:pointer}button.s:hover{border-color:#111}
 </style>
 </head>
 <body>
-<div class="demo" id="bandeau">Copie de test · votre travail est enregistré dans le parcours de test. La vidéo, elle, n’est pas encore gardée.</div>
+<nav class="topnav" id="nav"></nav>
+<p class="telm">Formation s’ouvre sur un ordinateur.</p>
 <div class="wrap">
-  <p class="k">Constructeur de parcours</p>
-  <div class="bar">
-    <h1>Peintre en lettres</h1>
-    <span class="seg"><button class="on" id="vN">Par niveau</button><button id="vT">Par thème</button><button id="vA">Arbre seul</button></span>
-    <button class="pill" id="arch">Archives (0)</button>
-    <button class="pill" id="aide">? Prise en main</button>
-    <button class="pill" id="copie" title="Copie l’arbre en texte, à coller dans une autre conversation">Copier l’arbre ⧉</button>
-    <a class="pill lock" id="avance" href="constructeur.html" target="_blank" rel="noopener" title="Durées et réglages, réservés au super admin" hidden>Réglages avancés ↗</a>
-    <span class="who">Vous êtes <span class="seg"><button class="on" id="rM">Maître artisan</button><button id="rA">Super admin</button></span></span>
+  <div class="arbre" id="pArbre">
+    <div class="titrel">
+      <h1>Peintre en lettres</h1>
+      <span class="etq" id="bandeau" title="Votre travail est enregistré dans le parcours de test. La vidéo, elle, n’est pas encore gardée.">copie de test</span>
+      <span class="seg"><button class="on" id="vT">Par thème</button><button id="vN">Par niveau</button></span>
+      <button type="button" class="rond" id="aide" title="Prise en main" aria-label="Prise en main">?</button>
+      <button type="button" class="pts" id="plusm" aria-label="Autres actions" hidden>⋯</button>
+      <div id="smenu"></div>
+    </div>
+    <div class="afaire" id="afaire"><span class="tx">Chargement…</span></div>
+    <div class="outils">
+      <input class="search" id="q" placeholder="Chercher une leçon…">
+      <button type="button" class="bt sec" id="bfiltre">Filtrer</button>
+      <span id="puces"></span>
+      <span class="plier"><button type="button" class="lien" id="deplier">Tout déplier</button> / <button type="button" class="lien" id="replier">Tout replier</button></span>
+      <div id="fzone"></div>
+    </div>
+    <div class="tree" id="tree"><div id="tr"></div></div>
+    <p class="foot">Titres provisoires, sans noms propres. Les illustrations de la démonstration sont provisoires.</p>
   </div>
-  <div class="guide"><span><b>1</b>Choisissez une leçon</span><span><b>2</b>Ouvrez un des 4 moments</span><span><b>3</b>Corrigez, commentez, ou dites « C'est bon »</span></div>
-  <div class="todo" id="todo"></div>
-  <div class="cols" id="cols">
-    <div class="tree" id="tree"><input class="search" id="q" placeholder="Chercher une leçon…"><div class="zoom" id="zoom" hidden>Déplier jusqu'à <span class="seg"><button data-prof="1">Thèmes</button><button data-prof="2">Parties</button><button class="on" data-prof="3">Leçons</button></span></div><div class="sits" id="sits" hidden></div><div id="tr"></div></div>
-    <div class="droite"><button class="pill retour" id="retour">← Revenir à l'arbre</button><div id="panel"><div class="empty">Chargement…</div></div></div>
+  <div id="pLecon" hidden>
+    <div class="retl" id="retl"></div>
+    <div id="repz"></div>
+    <div id="panel"><div class="empty">Chargement…</div></div>
   </div>
-  <p class="foot">Titres provisoires, sans noms propres. Les illustrations de la démonstration sont provisoires.</p>
 </div>
 <div id="toast"></div>
 <div id="voile"></div>
 <div id="feuille"></div>
-<script src="vsf-menu.js"></script>
 <script>
 (function(){
 'use strict';
 /* l'arbre et le travail du maître viennent du parcours de TEST dans la base */
 var ENTRAINEMENT='DEMO-ENTRAINEMENT';
-var PID=null,UID=null,SUPER=false,PEUT=false,occupe=false;
+var PID=null,UID=null,SUPER=false,ADM=false,PEUT=false,occupe=false;
 var LV=['Niveau 1 · Comprendre','Niveau 2 · Faire avec repères','Niveau 3 · Réaliser seul·e','Niveau 4 · Maîtriser et transmettre'];
 var MO=[{L:'A',k:'actionne',w:'Actionne'},{L:'I',k:'imite',w:'Imite'},{L:'M',k:'muscle',w:'Muscle'},{L:'É',k:'exerce',w:'Épate'}];
 /* pour celui qui construit, une phrase par moment : quoi faire, ce que vit l'apprenant, la note — leçon pratique, puis leçon de savoir */
@@ -297,9 +375,9 @@ var PIC={pinceau:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" strok
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var Q=new URLSearchParams(location.search);
-var S={mode:'n',sit:null,role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),neuf:null,entr:false,vue:'tel',filtre:null,prof:3,renT:null,mm:null};
+var S={mode:'t',page:'arbre',f:{sit:null,niv:null,etat:null,com:false},fo:false,sm:false,rep:false,faits:{},role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),neuf:null,entr:false,vue:'tel',renT:null,mm:null};
 var themes=[],parts=[],lecons=[],byCode={},C={},B={},URLS={},CH=null;
-var notes={},chg={},deps={},demandes={},file=Promise.resolve();
+var notes={},COMS={},chg={},deps={},demandes={},file=Promise.resolve();
 var seq=0;
 /* vidéos du maître, hébergées chez Bunny : BUNNY = null (pas encore su), true (branché), false (pas branché : la vidéo reste sur l'appareil) */
 var BUNNY=null,videos={},envois={},demandeV={},rappel=null;
@@ -316,8 +394,11 @@ async function charger(){
   PID=pt.data[0].id;
   var su=await sb.rpc('vsf_est_super');SUPER=su.data===true;
   var ro=await sb.rpc('vsf_form_role_arbre',{p_parcours:PID});PEUT=!!ro.data;   /* le maître du métier et l'administrateur : ajouter, retirer, photos, situations */
-  if(!SUPER){document.querySelector('.who').hidden=true;S.role='m';}
-  else{try{if(localStorage.getItem('vsf-constructeur-vue')==='a')S.role='a';}catch(e){}boutons();}   /* la vue choisie est gardée d'une visite à l'autre */
+  var ad=await sb.rpc('vsf_est_admin');ADM=ad.error?SUPER:ad.data===true;
+  S.role=SUPER?'a':'m';
+  if(SUPER){try{if(localStorage.getItem('vsf-constructeur-vue')==='m')S.role='m';}catch(e){}}   /* « voir comme le maître artisan » est gardé d'une visite à l'autre */
+  $('plusm').hidden=!SUPER;
+  await poserMenu(sb);
   try{await lireArbre();}catch(e){return erreur('Lecture impossible : '+e.message);}
   if(!lecons.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   var codes=lecons.map(function(l){return l.c;}).concat(byCode[ENTRAINEMENT]?[ENTRAINEMENT]:[]);
@@ -330,11 +411,25 @@ async function charger(){
   S.sel=byCode[voulu]?voulu:(byCode['DEMO-BATONS']?'DEMO-BATONS':(lecons[0]||{}).c);
   MO.forEach(function(m,i){if(m.k===mo)S.cs=i;});
   ['n1','n2','n3'].forEach(function(x){S.closed.add(x);});
-  themes.forEach(function(t){if(t.c!=='B0'&&t.c!=='B1')S.closed.add('n0'+t.c);});
-  if(Q.get('vue')==='arbre'){S.mode='a';boutons();}
-  draw();panel();
+  themes.forEach(function(t,i){if(i){S.closed.add('t'+t.c);S.closed.add('n0'+t.c);}});
+  S.page=byCode[voulu]?'lecon':'arbre';
+  montrer();
 }
-function erreur(m){$('panel').innerHTML='<div class="empty">'+esc(m)+'</div>';$('tr').innerHTML='';}
+/* le menu de Maurice, avec « Formation » actif */
+async function poserMenu(sb){
+  window.sb=sb;   /* le menu de Maurice attend un client « sb » global */
+  var est='';try{est=localStorage.getItem('ac_current_est_v1')||'';}catch(e){}
+  if(!est){try{var m=await sb.from('members').select('establishment_id').eq('user_id',UID).limit(1);est=(m.data&&m.data[0]&&m.data[0].establishment_id)||'';}catch(e){}}
+  $('nav').innerHTML=navAtelierHtml(est,{actif:'formation',formation:'constructeur-test.html',base:'atelier/'});
+}
+/* les deux pages : l'arbre, ou une leçon */
+function montrer(){
+  var lec=S.page==='lecon';
+  $('pArbre').hidden=lec;$('pLecon').hidden=!lec;
+  fermerChamp();
+  boutons();draw();panel();
+}
+function erreur(m){$('afaire').innerHTML='<span class="tx">'+esc(m)+'</span>';$('panel').innerHTML='<div class="empty">'+esc(m)+'</div>';$('tr').innerHTML='';}
 function niv(m){var n=String(m.niveaux||'').match(/[1-4]/g)||['1'];var a=+n[0],z=+n[n.length-1];if(m.niveau_entree)a=+String(m.niveau_entree).replace(/\D/g,'')||a;return [a,Math.max(a,z)];}
 async function lireContenus(codes){
   var sb=VSF.sb;
@@ -358,7 +453,7 @@ async function lireTravail(){
   var sb=VSF.sb;
   var r=await Promise.all([
     sb.from('vsf_form_corrections').select('brique_id,chemin,avant,module_code,moment,cree_le').eq('parcours_id',PID).is('relu_le',null).order('cree_le'),
-    sb.from('vsf_form_remarques').select('id,module_code,moment,texte,fichier,cree_le,auteur_id,statut').eq('parcours_id',PID).order('cree_le'),
+    sb.from('vsf_form_remarques').select('id,module_code,moment,texte,fichier,cree_le,auteur_id,auteur_role,statut').eq('parcours_id',PID).order('cree_le'),
     sb.from('vsf_form_depots_maitre').select('module_code,genre,numero').eq('parcours_id',PID).is('remplace_le',null),
     sb.from('vsf_form_demandes_brouillon').select('module_code,demande_le').eq('parcours_id',PID).is('traitee_le',null)]);
   r.forEach(function(x){if(x.error)throw x.error;});
@@ -367,9 +462,12 @@ async function lireTravail(){
     var ctx=x.module_code+'|'+x.moment,k=x.brique_id+'~'+x.chemin,c=chg[ctx]=chg[ctx]||{};
     if(!c[k]&&trouve(k).b&&valeur(k)!==x.avant)c[k]={avant:x.avant};
   });
-  var notes_=r[1].data.filter(function(n){return n.moment;});
-  await signer(notes_.map(function(n){return n.fichier;}));
-  notes={};notes_.forEach(function(n){var ctx=n.module_code+'|'+n.moment;(notes[ctx]=notes[ctx]||[]).push({id:n.id,texte:n.texte,quand:quand(n.cree_le),url:n.fichier?URLS[n.fichier]:null,vocal:!!n.fichier,statut:n.statut,mienne:n.auteur_id===UID&&n.statut==='ouvert'});});
+  await signer(r[1].data.map(function(n){return n.fichier;}));
+  notes={};COMS={};r[1].data.forEach(function(n){
+    var x={id:n.id,texte:n.texte,quand:quand(n.cree_le),url:n.fichier?URLS[n.fichier]:null,vocal:!!n.fichier,statut:n.statut,role:n.auteur_role,moi:n.auteur_id===UID,mienne:n.auteur_id===UID&&n.statut==='ouvert'};
+    (COMS[n.module_code]=COMS[n.module_code]||[]).push(x);
+    var ctx=n.module_code+'|'+(n.moment||'');(notes[ctx]=notes[ctx]||[]).push(x);
+  });
   deps={};r[2].data.forEach(function(d){var k=d.module_code+'|'+({beau:'beau',rate:'rates',vocal:'vocal',document:'docs'}[d.genre]);deps[k]=(deps[k]||0)+1;});
   demandes={};r[3].data.forEach(function(d){demandes[d.module_code]=quand(d.demande_le);});
 }
@@ -439,15 +537,6 @@ function pastille(l){
   var cl='s'+(s.t==='ch'?' ch':s.t==='tr'?' tr':''),texte=s.t==='ch'?'Situation à choisir':sitTexte(l.c);
   return '<span class="sit">'+(PEUT?'<button type="button" class="'+cl+'" data-sit="'+esc(l.c)+'" title="'+esc(titre)+'">'+esc(texte)+'</button>':'<span class="'+cl+'" title="'+esc(titre)+'">'+esc(texte)+'</span>')+
     (s.t==='p'&&s.a.length?'<span class="plus" title="'+esc('Aussi utile pour : '+noms(s.a))+'">+ '+s.a.map(function(c){return SIT.indexOf(sitUne(c))+1;}).join(' · ')+'</span>':'')+'</span>';
-}
-function filtresSit(){
-  var z=$('sits');z.hidden=S.mode!=='a'||!SIT.length;if(z.hidden){z.innerHTML='';return;}
-  var ls=actives(),n=function(f){return ls.filter(function(l){return dansSit(l,f);}).length;};
-  var bt=function(f,t,nb,al){return '<button type="button" class="sf'+(al?' al':'')+((S.sit||'')===f?' on':'')+'" data-sf="'+esc(f)+'">'+esc(t)+(nb==null?'':'<b>'+nb+'</b>')+'</button>';};
-  var h=bt('','Toutes',null)+SIT.map(function(x){return bt(x.c,x.court,n(x.c));}).join(''),tr=n('tr'),ch=n('ch');
-  if(tr||S.sit==='tr')h+=bt('tr','Transversales',tr);
-  if(ch||S.sit==='ch')h+=bt('ch','À choisir',ch,true);
-  z.innerHTML=h;
 }
 /* écrire les liens d'une leçon : la base remplace l'ancienne liste d'un seul coup */
 async function poserLiens(code,lignes){
@@ -527,7 +616,7 @@ function etat(l){
   return MO.every(function(m,i){return estBon(l,m.k)||(i===0&&!l.sur&&!contenus(l.c,m.k).length);})?'relue':'brouillon';
 }
 function actives(){return lecons.filter(function(l){var p=part(l.p);return !l.arch&&p&&!p.arch&&!theme(p.thc).arch;});}
-function visibles(){return actives().filter(function(l){return (!S.q||l.t.toLowerCase().indexOf(S.q)>=0)&&(!S.filtre||A_FAIRE.filter(function(a){return a[0]===S.filtre;})[0][2](l))&&(!triSit()||dansSit(l,S.sit));});}
+function visibles(){return actives().filter(passe);}
 /* ce qu'il manque au maître : la photo du beau et les ratés (leçon pratique), la note vocale (leçon de savoir). La vidéo n'est pas comptée tant qu'elle n'est pas gardée. */
 function manque(l){
   return (l.pr?['beau','rates']:['vocal']).some(function(id){
@@ -536,21 +625,80 @@ function manque(l){
     return !(f.length&&f.every(function(b){return !b.provisoire;}));
   });
 }
-function aCommentaire(l){return MO.some(function(m){return (notes[l.c+'|'+m.k]||[]).some(function(n){return n.statut==='ouvert';});});}
-var A_FAIRE=[
-  ['ecrire',['leçon à écrire','leçons à écrire'],function(l){return etat(l)==='à écrire';}],
-  ['depot',['leçon en attente de vos photos ou de votre vocal','leçons en attente de vos photos ou de votre vocal'],function(l){return manque(l);}],
-  ['relire',['leçon à relire (« C’est bon »)','leçons à relire (« C’est bon »)'],function(l){return etat(l)==='brouillon';}],
-  ['com',['leçon avec un commentaire à traiter','leçons avec un commentaire à traiter'],function(l){return aCommentaire(l);}],
-  ['dem',['brouillon demandé','brouillons demandés'],function(l){return !!demandes[l.c];}]];
-function resteAFaire(){
-  var ls=actives();
-  $('todo').innerHTML=A_FAIRE.map(function(a){var n=ls.filter(a[2]).length;return '<button type="button" class="tuile'+(S.filtre===a[0]?' on':'')+'" data-f="'+a[0]+'"'+(n||S.filtre===a[0]?'':' disabled')+'><b>'+n+'</b>'+a[1][n>1?1:0]+'</button>';}).join('')+(S.filtre?'<button type="button" class="pill" data-f="">× Tout revoir</button>':'');
+/* une question : un commentaire de l'équipe resté sans réponse du maître artisan */
+function questions(l){
+  var c=COMS[l.c]||[],n=0;
+  for(var i=c.length-1;i>=0;i--){if(c[i].role!=='admin')break;if(c[i].statut==='ouvert')n++;}
+  return n;
 }
-
+/* à traiter par le super admin : un commentaire ouvert venu du maître artisan */
+function aTraiter(l){return (COMS[l.c]||[]).some(function(n){return n.statut==='ouvert'&&n.role!=='admin';});}
+function aCommentaire(l){return (COMS[l.c]||[]).some(function(n){return n.statut==='ouvert';});}
+function lib(e){return e==='brouillon'?'en cours':e==='relue'?'prête':e;}
+function ordreArbre(ls){
+  var t=themes.map(function(x){return x.c;}),p=parts.map(function(x){return x.id;});
+  return ls.slice().sort(function(a,b){return t.indexOf(part(a.p).thc)-t.indexOf(part(b.p).thc)||p.indexOf(a.p)-p.indexOf(b.p)||lecons.indexOf(a)-lecons.indexOf(b);});
+}
+function aRepondre(){return ordreArbre(actives().filter(function(l){return questions(l)&&!S.faits[l.c];}));}
+function pl(n,un,des){return '<b>'+n+' '+(n>1?des:un)+'</b>';}
+/* la ligne « À faire maintenant » : la tâche la plus urgente, et un seul bouton */
+function aFaire(){
+  var ls=actives(),n,q;
+  if(S.role==='a'){
+    n=ls.filter(aTraiter).length;
+    if(n)return [pl(n,'leçon a un commentaire à traiter.','leçons ont un commentaire à traiter.'),'voir','Voir'];
+    return ['Aucun commentaire à traiter.'];
+  }
+  q=aRepondre().reduce(function(t,l){return t+questions(l);},0);
+  if(q)return [pl(q,'question vous attend sur l’arbre.','questions vous attendent sur l’arbre.'),'repondre','Répondre'];
+  n=ls.filter(manque).length;
+  if(n)return [pl(n,'leçon attend vos photos ou votre vocal.','leçons attendent vos photos ou votre vocal.'),'depot','Commencer'];
+  n=ls.filter(function(l){return etat(l)==='brouillon';}).length;
+  if(n)return [pl(n,'leçon est à relire.','leçons sont à relire.'),'relire','Relire'];
+  return ['Rien à faire pour le moment.'];
+}
+function drawAfaire(){
+  var a=aFaire();
+  $('afaire').innerHTML='<span class="tx">'+a[0]+'</span>'+(a[1]?'<button type="button" class="bt" data-go="'+a[1]+'">'+a[2]+'</button>':'');
+}
+var ETATS=[
+  ['ecrire','À écrire',function(l){return etat(l)==='à écrire';}],
+  ['relire','En cours, à relire (« C’est bon »)',function(l){return etat(l)==='brouillon';}],
+  ['prete','Prête',function(l){return etat(l)==='relue';}],
+  ['depot','En attente de photos ou d’un vocal',function(l){return manque(l);}],
+  ['dem','Brouillon demandé',function(l){return !!demandes[l.c];}]];
+function filtreActif(){return !!(S.q||S.f.sit||S.f.niv||S.f.etat||S.f.com);}
+function passe(l){
+  if(S.q&&l.t.toLowerCase().indexOf(S.q)<0)return false;
+  if(S.f.sit&&SIT.length&&!dansSit(l,S.f.sit))return false;
+  if(S.f.niv&&!(l.n<=S.f.niv&&l.n2>=S.f.niv))return false;
+  if(S.f.etat&&!ETATS.filter(function(x){return x[0]===S.f.etat;})[0][2](l))return false;
+  if(S.f.com&&!(S.role==='a'?aTraiter(l):aCommentaire(l)))return false;
+  return true;
+}
+function nomSit(f){return f==='tr'?'Transversales':f==='ch'?'Situation à choisir':sitLong(f);}
+function drawFiltres(){
+  var p=[];
+  if(S.f.sit)p.push(['sit',nomSit(S.f.sit)]);
+  if(S.f.niv)p.push(['niv','Niveau '+S.f.niv]);
+  if(S.f.etat)p.push(['etat',ETATS.filter(function(x){return x[0]===S.f.etat;})[0][1]]);
+  if(S.f.com)p.push(['com','Avec commentaire']);
+  $('puces').innerHTML=p.map(function(x){return '<button type="button" class="puce" data-oter="'+x[0]+'">'+esc(x[1])+' ×</button>';}).join(' ');
+  if(!S.fo){$('fzone').innerHTML='';return;}
+  var ls=actives(),nb=function(f){return ls.filter(f).length;};
+  var bt=function(k,v,t,n){return '<button type="button" class="fo'+(S.f[k]===v?' on':'')+'" data-k="'+k+'" data-v="'+esc(v)+'"><span>'+esc(t)+'</span>'+(n==null?'':'<b>'+n+'</b>')+'</button>';};
+  var h='<div class="pop fpop"><div class="leg"><span><i class="dot"></i>à écrire</span><span><i class="dot b"></i>en cours</span><span><i class="dot r"></i>prête</span></div>';
+  if(SIT.length){
+    var tr=nb(function(l){return dansSit(l,'tr');}),ch=nb(function(l){return dansSit(l,'ch');});
+    h+='<h4>Situation</h4>'+SIT.map(function(x){return bt('sit',x.c,sitLong(x.c),nb(function(l){return dansSit(l,x.c);}));}).join('')+(tr?bt('sit','tr','Transversales',tr):'')+(ch?bt('sit','ch','Situation à choisir',ch):'');
+  }
+  h+='<h4>Niveau</h4><div class="pz">'+[1,2,3,4].map(function(n){return bt('niv',n,'N'+n);}).join('')+'</div>';
+  h+='<h4>État</h4>'+ETATS.map(function(x){return bt('etat',x[0],x[1],nb(x[2]));}).join('');
+  h+='<h4>Commentaires</h4>'+bt('com',true,S.role==='a'?'Avec commentaire à traiter':'Avec commentaire',nb(S.role==='a'?aTraiter:aCommentaire))+'</div>';
+  $('fzone').innerHTML=h;
+}
 /* ---------- arbre ---------- */
-function triSit(){return S.mode==='a'&&S.sit&&SIT.length?S.sit:null;}
-function dot(l){var e=etat(l);return '<span class="dot '+(e==='brouillon'?'b':e==='relue'?'r':'')+'" title="'+e+'"></span>';}
+function dot(l){var e=etat(l);return '<span class="dot '+(e==='brouillon'?'b':e==='relue'?'r':'')+'" title="'+lib(e)+'"></span>';}
 function meter(ls){var o=ls.filter(function(l){return etat(l)!=='à écrire';}).length;return '<span class="meter">'+o+' / '+ls.length+' rédigées<i><s style="width:'+(ls.length?Math.round(o/ls.length*100):0)+'%"></s></i></span>';}
 function menuItem(a,t,x){return '<div data-a="'+a+'"'+(x?' class="x"':'')+'>'+esc(t)+'</div>';}
 function menu(kind,id){
@@ -558,65 +706,66 @@ function menu(kind,id){
   if(m.sub==='move'){h+='<p>Déplacer vers</p>'+parts.filter(function(p){return !p.arch;}).sort(function(a,b){return a.thc.localeCompare(b.thc);}).map(function(p){return menuItem('to:'+p.id,p.thc+' · '+p.name);}).join('');}
   else if(m.sub==='niv'){h+='<p>Niveau</p>'+[1,2,3,4].map(function(n){return menuItem('niv:'+n,LV[n-1]);}).join('');}
   else if(m.sub==='pmove'){h+='<p>Déplacer vers le thème</p>'+themes.filter(function(t){return !t.arch;}).map(function(t){return menuItem('pto:'+t.c,t.c+' · '+t.name);}).join('');}
-  else if(kind==='l'){h+=(S.mode==='a'?menuItem('ouvrir','Ouvrir la leçon'):'')+menuItem('ren','Renommer')+menuItem('sub:move','Déplacer vers…')+menuItem('sub:niv','Changer de niveau')+menuItem('savoir',byCode[id].pr?'En faire une leçon de savoir':'En faire une leçon pratique')+menuItem('arc','Archiver');}
+  else if(kind==='l'){h+=menuItem('ouvrir','Ouvrir la leçon')+menuItem('ren','Renommer')+menuItem('sub:move','Déplacer vers…')+menuItem('sub:niv','Changer de niveau')+menuItem('savoir',byCode[id].pr?'En faire une leçon de savoir':'En faire une leçon pratique')+menuItem('arc','Archiver');}
   else if(kind==='p'){h+=menuItem('ren','Renommer la partie')+menuItem('sub:pmove','Déplacer vers un autre thème')+menuItem('addl','+ Ajouter une leçon ici')+menuItem('arc','Archiver la partie');}
   else {h+=menuItem('ren','Renommer le thème')+menuItem('addp','+ Ajouter une partie')+menuItem('arc','Archiver le thème');}
   if(adm&&!m.sub)h+='<p>Super admin</p>'+menuItem('rest','Voir les archives');
   return h+'</div>';
 }
 function mbtn(kind,id){return '<span class="mw"><button class="more" data-m="'+kind+'|'+esc(id)+'" aria-label="Actions">⋯</button>'+(S.menu&&S.menu.k===kind+'|'+id?menu(kind,id):'')+'</span>';}
-function nbtn(l){
-  if(l.n!==l.n2)return '<span class="nv" style="cursor:default" title="Sur deux niveaux : se change depuis la Production">N'+l.n+'+</span>';
-  var t='N'+l.n,ouvert=S.menu&&S.menu.k==='nv|'+l.c;
-  return '<span class="mw"><button type="button" class="nv" data-niv="'+esc(l.c)+'" title="Changer le niveau">'+t+' ▾</button>'+(ouvert?menu('l',l.c):'')+'</span>';
-}
-/* un titre : dans « Arbre seul », on clique dessus pour le renommer */
-function tt(k,texte,classe){var seul=S.mode==='a',c=(classe||'')+(seul?' tt':'');return '<span'+(c?' class="'+c.trim()+'"':'')+(seul?' data-rt="'+esc(k)+'"':'')+' title="'+esc(texte)+'">'+esc(texte)+'</span>';}
 function champ(k,v){return S.ren===k?'<input class="ren" data-ren="'+esc(k)+'" value="'+esc(v)+'">':null;}
-function ligne(l){
-  var seul=S.mode==='a';
-  return '<div class="ls'+(l.c===S.sel&&!seul?' sel':'')+'" data-c="'+esc(l.c)+'" draggable="true">'+dot(l)+(champ('l|'+l.c,l.t)||tt('l|'+l.c,l.t,'t'))+(seul?'<span class="nvz">'+nbtn(l)+'</span>'+pastille(l):'')+(l.demo?'<span class="tag">démo</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+mbtn('l',l.c)+(seul?'<button type="button" class="ouvrir" data-ouvrir="'+esc(l.c)+'" aria-label="Ouvrir la leçon"><span>Ouvrir </span>→</button>':'')+'</div>';
+var BULLE='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+var MICRO='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function picto(l){
+  var n=(COMS[l.c]||[]).length,t=n?n+' commentaire'+(n>1?'s':''):'Commenter';
+  return '<button type="button" class="com'+(aCommentaire(l)?' has':'')+'" data-com="'+esc(l.c)+'" title="'+t+'" aria-label="'+t+'">'+BULLE+'<span>'+(n||'')+'</span></button>';
 }
+function ligne(l){
+  return '<div class="ls" data-c="'+esc(l.c)+'" draggable="true">'+dot(l)+(S.role==='a'?'<span class="code">'+esc(l.code)+'</span>':'')+(champ('l|'+l.c,l.t)||'<span class="t" title="'+esc(l.t)+'">'+esc(l.t)+'</span>')+(l.demo?'<span class="tag">démo</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+mbtn('l',l.c)+
+    '<span class="droit"><span class="nl">N'+l.n+(l.n2!==l.n?' · N'+l.n2:'')+'</span>'+picto(l)+'</span></div>';
+}
+/* les blocs de l'arbre V1 ; à l'import, ils viendront de la base */
+var BLOCS=[['Pour commencer',/^(DEC|B0)$/],['Avant le chantier',/^(CO|CG|PC)$/],['Réaliser le lettrage peint',/^B[1-7]$/],['Après le chantier',/^CL$/],['Progresser',/^B8$/]];
+function blocDeTheme(c){for(var i=0;i<BLOCS.length;i++)if(BLOCS[i][1].test(c))return i;return BLOCS.length;}
 function arbreThemes(list,key){
-  var h='',global_=key==='t'||key==='a',tri=!!(S.q||S.filtre||triSit()),dnd=(key==='a'||key==='t')&&!tri&&!S.ren;
-  themes.filter(function(t){return !t.arch;}).forEach(function(t){
+  var h='',global_=key==='t',tri=filtreActif(),dnd=key==='t'&&!tri&&!S.ren,bloc_=null;
+  themes.filter(function(t){return !t.arch;}).sort(function(a,b){return blocDeTheme(a.c)-blocDeTheme(b.c);}).forEach(function(t){
     var ps=parts.filter(function(p){return p.thc===t.c&&!p.arch;});
     var ls=list.filter(function(l){return part(l.p).thc===t.c;});
     if(!ls.length&&(!global_||tri))return;
+    var b=blocDeTheme(t.c);
+    if(global_&&b!==bloc_){bloc_=b;h+='<div class="blc">'+esc(BLOCS[b]?BLOCS[b][0]:'Autres')+'</div>';}
     var id=key+t.c,cl=S.closed.has(id)&&!tri;
-    h+='<div class="th'+(cl?' closed':'')+'" data-id="'+id+'"'+(dnd?' draggable="true" data-tid="'+t.c+'"':'')+'><span class="chev">▾</span>'+(champ('t|'+t.c,t.name)||(S.mode==='a'?'<span>'+t.c+' ·</span>'+tt('t|'+t.c,t.name):'<span>'+t.c+' · '+esc(t.name)+'</span>')+' <span class="n" title="'+ls.length+' leçon'+(ls.length>1?'s':'')+' dans ce thème">'+ls.length+' leçon'+(ls.length>1?'s':'')+'</span>')+mbtn('t',t.c)+'</div>';
+    h+='<div class="th'+(cl?' closed':'')+'" data-id="'+id+'"'+(dnd?' draggable="true" data-tid="'+t.c+'"':'')+'><span class="chev">▾</span>'+(champ('t|'+t.c,t.name)||'<span>'+t.c+' · '+esc(t.name)+'</span>'+' <span class="n" title="'+ls.length+' leçon'+(ls.length>1?'s':'')+' dans ce thème">'+ls.length+' leçon'+(ls.length>1?'s':'')+'</span>')+mbtn('t',t.c)+'</div>';
     if(cl)return;
     ps.forEach(function(p){
       var in_=ls.filter(function(l){return l.p===p.id;});
       if(!in_.length&&(!global_||tri))return;
       var pid=key+'p'+p.id,pc=S.closed.has(pid)&&!tri&&S.ren!=='new|'+p.id;
-      h+='<div class="pt'+(pc?' closed':'')+'" data-p="'+p.id+'" data-id="'+pid+'"'+(dnd?' draggable="true"':'')+'><span class="chev">▾</span>'+(champ('p|'+p.id,p.name)||tt('p|'+p.id,p.name)+' <span class="n" title="'+in_.length+' leçon'+(in_.length>1?'s':'')+' dans cette partie">'+in_.length+' leçon'+(in_.length>1?'s':'')+'</span>')+mbtn('p',p.id)+'</div>';
+      h+='<div class="pt'+(pc?' closed':'')+'" data-p="'+p.id+'" data-id="'+pid+'"'+(dnd?' draggable="true"':'')+'><span class="chev">▾</span>'+(champ('p|'+p.id,p.name)||'<span>'+esc(p.name)+'</span>'+' <span class="n" title="'+in_.length+' leçon'+(in_.length>1?'s':'')+' dans cette partie">'+in_.length+' leçon'+(in_.length>1?'s':'')+'</span>')+mbtn('p',p.id)+'</div>';
       if(pc)return;
       h+=in_.map(ligne).join('');
       if(S.ren==='new|'+p.id)h+='<div class="ls"><span class="dot"></span><input class="ren" data-ren="new|'+p.id+'" placeholder="Titre de la nouvelle leçon"></div>';
-      else if(S.mode==='a'&&!tri)h+='<div class="add"><button type="button" data-addl="'+p.id+'">+ Ajouter une leçon ici</button></div>';
     });
     if(S.ren==='newp|'+t.c)h+='<div class="pt"><input class="ren" data-ren="newp|'+t.c+'" placeholder="Nom de la nouvelle partie"></div>';
-    else if(S.mode==='a'&&!tri)h+='<div class="add th1"><button type="button" data-addp="'+t.c+'">+ Ajouter une partie</button></div>';
   });
   return h;
 }
 function draw(){
   var list=visibles(),h='';
   if(S.mode==='n'){
-    LV.forEach(function(n,i){var l=list.filter(function(x){return x.n===i+1;});if(!l.length)return;var id='n'+i,cl=S.closed.has(id)&&!S.q;
-      cl=cl&&!S.filtre;h+='<div class="lv'+(cl?' closed':'')+'" data-id="'+id+'"><span class="chev">▾</span><b>'+n+'</b>'+(S.filtre?'':meter(l))+'</div>';if(!cl)h+=arbreThemes(l,id);});
+    LV.forEach(function(n,i){var l=list.filter(function(x){return x.n===i+1;});if(!l.length)return;var id='n'+i,cl=S.closed.has(id)&&!filtreActif();
+      h+='<div class="lv'+(cl?' closed':'')+'" data-id="'+id+'"><span class="chev">▾</span><b>'+n+'</b>'+(filtreActif()?'':meter(l))+'</div>';if(!cl)h+=arbreThemes(l,id);});
   }else{
-    h=arbreThemes(list,S.mode);
-    h+=S.ren==='newt'?'<div class="th"><input class="ren" data-ren="newt" placeholder="Nom du nouveau thème"></div>':'<div class="add th0"><button type="button" data-newt>+ Ajouter un thème</button></div>';
+    h=arbreThemes(list,'t');
+    if(!filtreActif())h+=S.ren==='newt'?'<div class="th"><input class="ren" data-ren="newt" placeholder="Nom du nouveau thème"></div>':'<div class="add th0"><button type="button" data-newt>+ Ajouter un thème</button></div>';
   }
-  if((S.q||S.filtre||triSit())&&!list.length)h='<p class="hint" style="padding:8px">'+(S.q?'Aucune leçon ne contient « '+esc(S.q)+' ».':S.filtre?'Plus rien à faire ici.':'Aucune leçon ici.')+'</p>';
-  var box=$('tree'),y=box.scrollTop;$('tr').innerHTML=h;box.scrollTop=y;
-  $('arch').textContent='Archives ('+nbArch()+')';
+  if(filtreActif()&&!list.length)h='<p class="hint" style="padding:8px">'+(S.q?'Aucune leçon ne contient « '+esc(S.q)+' ».':'Aucune leçon ici.')+'</p>';
+  $('tr').innerHTML=h;
   var r=$('tr').querySelector('.ren');if(r){r.focus();r.select();}
-  var mn=$('tr').querySelector('.menu');if(mn&&mn.getBoundingClientRect().right>box.getBoundingClientRect().right-4)mn.classList.add('dr');
-  filtresSit();
-  resteAFaire();
+  var mn=$('tr').querySelector('.menu');if(mn&&mn.getBoundingClientRect().right>$('tree').getBoundingClientRect().right-4)mn.classList.add('dr');
+  drawFiltres();
+  drawAfaire();
 }
 /* aux archives : ce qui a été archivé, sans répéter tout le contenu d'un thème ou d'une partie archivés */
 function archives_liste(){
@@ -745,7 +894,7 @@ async function chargerVideos(l,encore){
     var d=await fonction({action:'voir',lecon:l.c});
     var avant=JSON.stringify((videos[l.c]||[]).map(function(v){return [v.video,v.etat];}));
     videos[l.c]=d.videos||[];
-    if(BUNNY!==true){BUNNY=true;$('bandeau').textContent='Copie de test · votre travail est enregistré dans le parcours de test, vidéos comprises';}
+    if(BUNNY!==true){BUNNY=true;$('bandeau').title='Votre travail est enregistré dans le parcours de test, vidéos comprises.';}
     delete demandeV[l.c];
     if(S.sel===l.c&&!enSaisie()&&(!encore||avant!==JSON.stringify(videos[l.c].map(function(v){return [v.video,v.etat];}))))panel();
     else suivre(l);
@@ -882,17 +1031,18 @@ function ecran(l,c,i){
 }
 function panel(){
   var l=byCode[S.sel],P=$('panel');
-  $('avance').hidden=S.role!=='a';
+  if(S.page!=='lecon'){P.innerHTML='';$('retl').innerHTML='';$('repz').innerHTML='';return;}
+  drawRetour(l);
   if(!l||(l.arch)){P.innerHTML='<div class="empty">Choisissez une leçon dans l’arbre.</div>';return;}
   var p=l.p?part(l.p):null,t=p?theme(p.thc):null,adm=S.role==='a',e=etat(l),m=MO[S.cs],ctx=cle(l,m.k),libre=!l.entr;
   var lvl=l.n===l.n2?'N'+l.n:'N'+l.n+' à N'+l.n2;
-  var h=(S.depuisArbre?'<p style="margin:0 0 8px"><button type="button" class="pill" id="retArbre">← Revenir au grand arbre</button></p>':'')+'<div class="card"><p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
+  var h='<div class="card"><p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
   h+=S.renT===l.c?'<h2><input class="ren" id="rt" value="'+esc(l.t)+'"></h2>':'<h2>'+(libre?'<span class="titre" id="titre" title="Cliquez pour renommer">'+esc(l.t)+'</span> <button type="button" class="pen" id="crayon" aria-label="Renommer">✎</button>':esc(l.t))+'</h2>';
   function choix(cle_,libelle,items){return '<span class="mw"><button type="button" data-mm="'+cle_+'">'+libelle+' ▾</button>'+(S.mm===cle_?'<div class="menu">'+items+'</div>':'')+'</span>';}
   h+='<div class="meta">'+(adm?'<span>'+esc(l.code)+'</span>':'');
   h+=libre&&l.n===l.n2?choix('niv',lvl,[1,2,3,4].map(function(n){return menuItem('niv:'+n,LV[n-1]);}).join('')):'<span'+(l.n!==l.n2?' title="Sur deux niveaux : se change depuis la Production"':'')+'>'+lvl+'</span>';
   h+=libre?choix('sav',l.pr?'leçon pratique':'leçon de savoir',menuItem('pr:1','Leçon pratique : un geste')+menuItem('pr:0','Leçon de savoir : sans geste')):'<span>'+(l.pr?'leçon pratique':'leçon de savoir')+'</span>';
-  h+='<span class="'+(e==='brouillon'?'y':e==='relue'?'gr':'')+'">'+e+'</span>'+(adm?'<span class="dk">modèle '+(l.modele||1)+'</span>':'')+(l.demo?'<span class="dm">démo</span>':'')+'</div>';
+  h+=(l.entr?'':pastille(l))+'<span class="'+(e==='brouillon'?'y':e==='relue'?'gr':'')+'">'+lib(e)+'</span>'+(adm?'<span class="dk">modèle '+(l.modele||1)+'</span>':'')+(l.demo?'<span class="dm">démo</span>':'')+'</div>';
   h+='<p class="k">La leçon en 4 moments</p><div class="cases">'+MO.map(function(mm,i){
     var st=etatMoment(l,mm.k),no=i===0&&!l.sur;
     return '<div class="case'+(i===S.cs?' on':'')+(no?' nope':'')+'" data-i="'+i+'"><div class="hd"><span class="L'+(mm.L==='É'?' e':'')+'">'+mm.L+'</span><span class="w">'+mm.w+'</span></div>'+
@@ -904,7 +1054,7 @@ function panel(){
     (e==='à écrire'&&!demandes[l.c]?'<button class="pill" id="prep">Préparer le brouillon</button>':'')+
     ((l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):['actionne','imite','muscle','exerce'].some(function(m){return contenus(l.c,m).length;}))?'<a class="pill" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.code)+'">Parcourir la leçon ↗</a>':'')+
     '<span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
-  h+='<div class="notes">'+(notes[ctx]||[]).map(function(n){
+  h+='<div class="notes">'+(notes[ctx]||[]).concat(notes[l.c+'|']||[]).map(function(n){
     var ouvert=n.statut==='ouvert';
     return '<div class="note'+(ouvert?'':' fait')+'"><small>'+esc(n.quand)+'</small><span>'+(n.url?'<audio controls src="'+esc(n.url)+'"></audio>':esc(n.texte))+'</span>'+(ouvert?(adm?'<button type="button" class="traite" data-tr="'+esc(n.id)+'">Traité</button>':''):'<small>✓ traité</small>')+(adm||n.mienne?'<button type="button" data-dn="'+esc(n.id)+'" title="Retirer le commentaire">×</button>':'')+'</div>';}).join('')+'</div><div id="saisie"></div>';
   if(demandes[l.c])h+='<p class="hint">Brouillon demandé le '+esc(demandes[l.c])+(adm?' <button type="button" class="pill" id="traite">Marquer comme préparé</button>':' : l’équipe le voit.')+'</p>';
@@ -934,10 +1084,82 @@ function replacer(hauts){
   });
   if(neuf){neuf.classList.add('neuf');S.neuf=null;var ph=neuf.closest('.ph');var r=ph.getBoundingClientRect();if(r.top<0||r.bottom>window.innerHeight)ph.scrollIntoView({block:'nearest'});}
 }
-function enSaisie(){return !!document.querySelector('.ed[contenteditable=true],#saisie textarea,#rt');}
+function enSaisie(){return !!document.querySelector('.ed[contenteditable=true],#saisie textarea,#rt,#repz textarea');}
 function ouvrirLecon(code){
-  var l=byCode[code],p=part(l.p);S.depuisArbre=S.mode==='a';S.sel=code;S.cs=l.sur?0:1;S.menu=null;S.mode='t';S.closed.delete('t'+p.thc);S.closed.delete('tp'+p.id);
-  url();boutons();draw();panel();window.scrollTo(0,0);
+  var l=byCode[code];if(!l)return;
+  S.sel=code;S.cs=l.sur?0:1;S.menu=null;S.renT=null;S.mm=null;
+  if(S.page!=='lecon'){S.page='lecon';S.y=window.scrollY;history.pushState({lecon:1},'',location.pathname);}
+  url();montrer();window.scrollTo(0,0);
+}
+function voirArbre(){
+  S.page='arbre';S.rep=false;url();montrer();window.scrollTo(0,S.y||0);
+}
+function drawRetour(l){
+  $('retl').innerHTML='<button type="button" class="ar" id="retArbre">← Arbre</button>'+(l?'<span>'+esc(l.t)+'</span><small>'+(S.role==='a'?esc(l.code)+' · ':'')+'N'+l.n+(l.n2!==l.n?' à N'+l.n2:'')+'</small>':'');
+  $('retArbre').onclick=voirArbre;
+  var z=$('repz');
+  if(!S.rep||!l){z.innerHTML='';return;}
+  if(z.dataset.c===l.c&&z.firstChild)return;   /* ne pas effacer une réponse en cours d'écriture */
+  z.dataset.c=l.c;
+  z.innerHTML='<div class="rep"><h5>Votre réponse</h5><div class="cliste">'+listeComs(l)+'</div>'+champHtml()+'</div>';
+  brancherChamp(z,l,suivante);
+}
+/* « Répondre » : la leçon suivante qui a une question, après chaque réponse */
+function suivante(l){
+  S.faits[l.c]=1;
+  var s=aRepondre()[0];$('repz').innerHTML='';
+  if(s){ouvrirLecon(s.c);toast('Réponse enregistrée. Question suivante.');}
+  else{voirArbre();toast('Réponse enregistrée. Plus de question en attente.');}
+}
+/* les commentaires d'une leçon, et le petit champ pour en ajouter un */
+function listeComs(l){
+  return (COMS[l.c]||[]).map(function(n){
+    var qui=n.moi?'Vous':n.role==='admin'?'L’équipe':'Le maître artisan';
+    return '<div class="cm"><span><small>'+esc(qui+' · '+n.quand)+(n.statut==='ouvert'?'':' · traité')+'</small>'+(n.url?'<audio controls src="'+esc(n.url)+'"></audio>':esc(n.texte))+'</span>'+(n.mienne?'<button type="button" data-cx="'+esc(n.id)+'" title="Retirer">×</button>':'')+'</div>';
+  }).join('');
+}
+function champHtml(){return '<div class="champ"><textarea placeholder="Écrivez votre note ici"></textarea><div class="rang"><button type="button" class="mic">'+MICRO+'<span>Enregistrer un vocal</span></button><button type="button" class="bt">Envoyer</button></div></div>';}
+var enreg=null;
+async function noterLecon(l,texte,chemin){
+  var r=await VSF.sb.from('vsf_form_remarques').insert({parcours_id:PID,module_code:l.c,lieu_libelle:'Leçon',texte:(texte||'Note vocale').slice(0,2000),source:chemin?'voix':'clavier',auteur_id:UID,auteur_role:ADM?'admin':'maitre',fichier:chemin||null}).select('id');
+  if(r.error)throw r.error;
+  await lireTravail();
+}
+function brancherChamp(z,l,apres){
+  var ta=z.querySelector('textarea'),ok=z.querySelector('.champ .bt'),mic=z.querySelector('.mic');
+  ta.focus({preventScroll:true});
+  var rate=function(){toast('Rien n’a été enregistré. Vérifiez votre connexion.');ok.disabled=false;mic.disabled=false;};
+  ok.onclick=function(){var v=ta.value.trim();if(!v){ta.focus();return;}ok.disabled=true;noterLecon(l,v).then(function(){apres(l);},rate);};
+  mic.onclick=async function(){
+    if(enreg){mic.disabled=true;enreg.stop();return;}
+    try{
+      var st=await navigator.mediaDevices.getUserMedia({audio:true}),morceaux=[],rec=new MediaRecorder(st);
+      rec.ondataavailable=function(e){morceaux.push(e.data);};
+      rec.onstop=async function(){
+        st.getTracks().forEach(function(t){t.stop();});enreg=null;
+        if(!document.contains(mic))return;   /* le champ a été fermé : rien n'est envoyé */
+        var type=(rec.mimeType||'audio/webm').split(';')[0],blob=new Blob(morceaux,{type:type});
+        try{var chemin=await televerser(l,blob,type.indexOf('mp4')>=0?'note.m4a':type.indexOf('ogg')>=0?'note.ogg':'note.webm');await noterLecon(l,ta.value.trim(),chemin);apres(l);}
+        catch(e){mic.classList.remove('on');mic.querySelector('span').textContent='Enregistrer un vocal';rate();}
+      };
+      enreg=rec;rec.start();mic.classList.add('on');mic.querySelector('span').textContent='Arrêter et envoyer';
+    }catch(e){toast('Le micro n’est pas disponible sur cet appareil.');}
+  };
+  z.querySelectorAll('[data-cx]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();b.disabled=true;
+    envoyer('vsf_form_maitre_retirer_note',{p_note:b.dataset.cx},l.c).then(function(){return lireTravail();}).then(function(){b.closest('.cm').remove();draw();}).catch(function(){});
+  };});
+}
+function fermerChamp(){var p=$('cpop');if(p){p.remove();if(enreg)enreg.stop();}}
+function ouvrirChamp(code,ancre){
+  var deja=$('cpop')&&$('cpop').dataset.c===code;fermerChamp();if(deja)return;
+  var l=byCode[code],r=ancre.getBoundingClientRect(),p=document.createElement('div');
+  p.id='cpop';p.className='pop cpop';p.dataset.c=code;
+  p.innerHTML='<h5>'+esc(l.t)+'</h5><div class="cliste">'+listeComs(l)+'</div>'+champHtml();
+  document.body.appendChild(p);
+  p.style.left=Math.max(8,r.right+window.scrollX-p.offsetWidth)+'px';
+  p.style.top=(r.bottom+window.scrollY+6)+'px';
+  brancherChamp(p,l,function(){fermerChamp();draw();toast('Commentaire enregistré.');});
+  if(p.getBoundingClientRect().bottom>window.innerHeight)p.scrollIntoView({block:'nearest'});
 }
 /* ---------- écrans : écritures directes, réservées au super admin (la base le vérifie) ---------- */
 function blocDe(id){var t=trouve(id+'~x');return t.b;}
@@ -980,7 +1202,7 @@ function choisirPhoto(l,id,f){
 async function imprimer(l){
   var f=$('feuille'),corr=[];
   imprime=true;
-  f.innerHTML='<h1>'+esc(l.t)+'</h1><p>'+(CH&&CH.nom?esc(CH.nom)+' · ':'')+esc(l.code)+'</p>'+MO.map(function(m,i){
+  f.innerHTML='<h1>'+esc(l.t)+'</h1><p>'+(CH&&CH.nom?esc(CH.nom)+' · ':'')+(S.role==='a'?esc(l.code):'')+'</p>'+MO.map(function(m,i){
     var cs=contenus(l.c,m.k);
     cs.forEach(function(c){(B[c.id]||[]).forEach(function(b){var x=b.champs||{},r=(x.reponses||[]).filter(function(y){return y.bonne;})[0];if(b.type==='question'&&x.format!=='constat'&&x.format!=='pari'&&r)corr.push('<p><b>'+esc(x.question)+'</b><br>✓ '+esc(r.texte)+'</p>');});});
     return cs.length?'<h2>'+m.L+' · '+m.w+'</h2><div class="grille">'+cs.map(function(c){return ecran(l,c,i);}).join('')+'</div>':'';
@@ -993,7 +1215,7 @@ window.addEventListener('afterprint',function(){document.body.classList.remove('
 function brancher(l,m,ctx){
   var P=$('panel');
   P.querySelectorAll('.case').forEach(function(e){e.onclick=function(ev){if(ev.target.closest('label,input'))return;S.cs=+e.dataset.i;url();panel();$('ecrans').scrollIntoView({behavior:'smooth',block:'nearest'});};});
-  if($('retArbre'))$('retArbre').onclick=function(){S.depuisArbre=false;$('vA').click();panel();window.scrollTo(0,0);};
+  var si=P.querySelector('button[data-sit]');if(si)si.onclick=function(ev){ev.stopPropagation();choisirSituation(si.dataset.sit);};
   P.querySelectorAll('[data-vue]').forEach(function(b){b.onclick=function(){S.vue=b.dataset.vue;panel();};});
   $('impr').onclick=function(){imprimer(l);};
   P.querySelectorAll('[data-mm]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.mm=S.mm===b.dataset.mm?null:b.dataset.mm;panel();};});
@@ -1047,7 +1269,7 @@ function brancher(l,m,ctx){
     var bon=!estBon(l,m.k);this.disabled=true;
     envoyer('vsf_form_maitre_bon',{p_module:l.c,p_moment:m.k,p_bon:bon},l.c).then(function(){
       contenus(l.c,m.k).forEach(function(c){c.relecture=bon?'relu':'brouillon';});
-      if(bon){delete chg[ctx];if(etat(l)==='relue')toast('Tous les moments sont bons : la leçon est relue.');}
+      if(bon){delete chg[ctx];if(etat(l)==='relue')toast('Tous les moments sont bons : la leçon est prête.');}
       draw();panel();
     }).catch(function(){});
   };
@@ -1133,13 +1355,19 @@ function saisie(l,m,ctx){
     }catch(e){toast('Le micro n’est pas disponible sur cet appareil.');}
   };
 }
-function url(){var p=new URLSearchParams();p.set('lecon',byCode[S.sel]?byCode[S.sel].code:S.sel);p.set('moment',MO[S.cs].k);history.replaceState(null,'','?'+p.toString());}
-function boutons(){$('vN').classList.toggle('on',S.mode==='n');$('vT').classList.toggle('on',S.mode==='t');$('vA').classList.toggle('on',S.mode==='a');$('cols').classList.toggle('seul',S.mode==='a');$('zoom').hidden=S.mode==='n';$('rM').classList.toggle('on',S.role==='m');$('rA').classList.toggle('on',S.role==='a');}
-
+function url(){
+  if(S.page!=='lecon'){history.replaceState(null,'',location.pathname);return;}
+  var p=new URLSearchParams();p.set('lecon',byCode[S.sel]?byCode[S.sel].code:S.sel);p.set('moment',MO[S.cs].k);history.replaceState(history.state,'','?'+p.toString());
+}
+function boutons(){$('vN').classList.toggle('on',S.mode==='n');$('vT').classList.toggle('on',S.mode==='t');}
+/* le menu « ⋯ », au seul super admin */
+function drawMenuSuper(){
+  $('smenu').innerHTML=!S.sm?'':'<div class="pop" style="left:'+($('plusm').offsetLeft)+'px;top:36px;min-width:250px"><button type="button" class="it" data-s="arch">Archives ('+nbArch()+')</button><button type="button" class="it" data-s="copie">Copier l’arbre</button><a class="it" href="constructeur.html" target="_blank" rel="noopener">Réglages avancés ↗</a><button type="button" class="it" data-s="role">'+(S.role==='a'?'Voir comme le maître artisan':'Revenir à la vue super admin')+'</button></div>';
+}
 /* ---------- prise en main ---------- */
 function aide(){
-  modale('<h3>Prise en main</h3><ol><li><b>Choisissez une leçon</b> dans l’arbre. Le carré vide veut dire « à écrire », le carré noir « brouillon », la coche « relue ».</li><li><b>Ouvrez un des 4 moments</b> : Actionne, Imite, Muscle, Épate. Vous voyez les écrans comme l’apprenant.</li><li><b>Touchez un texte pour le corriger.</b> Ce que vous avez changé reste surligné jusqu’à « C’est bon ».</li><li><b>Ajouter</b> : en haut de chaque écran, « + Texte », « + Question », « + Image ». La croix retire un bloc.</li><li><b>De vous</b> : la photo du beau, la vidéo d’une traite, les ratés. Le bouton « Déposer » suffit.</li><li><b>Arbre seul</b> : cliquez un titre pour le renommer. Les points ⋯ renomment, déplacent, ajoutent ou archivent. Un geste s’annule juste après ; ce qui est archivé se retrouve dans « Archives ».</li></ol><p><button class="pill" data-x>Fermer</button> '+(byCode[ENTRAINEMENT]?'<button class="pill p" id="entr">Essayer sur la leçon d’entraînement</button>':'')+'</p>',function(){
-    var b=$('entr');if(b)b.onclick=function(){fermer();S.sel=ENTRAINEMENT;S.cs=0;draw();panel();$('panel').scrollIntoView();};
+  modale('<h3>Prise en main</h3><ol><li><b>Choisissez une leçon</b> dans l’arbre. La pastille dit où elle en est : grise « à écrire », jaune « en cours », verte « prête ».</li><li><b>Ouvrez un des 4 moments</b> : Actionne, Imite, Muscle, Épate. Vous voyez les écrans comme l’apprenant.</li><li><b>Corrigez, commentez, ou dites « C’est bon ».</b> Touchez un texte pour le corriger ; ce que vous avez changé reste surligné jusqu’à « C’est bon ». La bulle d’une ligne ouvre les commentaires.</li><li><b>Ajouter</b> : en haut de chaque écran, « + Texte », « + Question », « + Image ». La croix retire un bloc.</li><li><b>De vous</b> : la photo du beau, la vidéo d’une traite, les ratés. Le bouton « Déposer » suffit.</li><li><b>Dans l’arbre</b>, les points ⋯ renomment, déplacent, ajoutent ou archivent. Un geste s’annule juste après.</li></ol><p><button class="pill" data-x>Fermer</button> '+(byCode[ENTRAINEMENT]?'<button class="pill p" id="entr">Essayer sur la leçon d’entraînement</button>':'')+'</p>',function(){
+    var b=$('entr');if(b)b.onclick=function(){fermer();ouvrirLecon(ENTRAINEMENT);};
   });
 }
 
@@ -1150,20 +1378,14 @@ $('tr').addEventListener('click',function(e){
   if(e.target.closest('.menu')){e.stopPropagation();return;}
   var m=e.target.closest('.more');
   if(m){e.stopPropagation();S.menu=S.menu&&S.menu.k===m.dataset.m?null:{k:m.dataset.m};draw();return;}
-  var nv=e.target.closest('[data-niv]');
-  if(nv){e.stopPropagation();var k='nv|'+nv.dataset.niv;S.menu=S.menu&&S.menu.k===k?null:{k:k,sub:'niv'};draw();return;}
+  var cm=e.target.closest('[data-com]');
+  if(cm){e.stopPropagation();S.menu=null;ouvrirChamp(cm.dataset.com,cm);return;}
   if(e.target.closest('.ren'))return;
-  var si=e.target.closest('[data-sit]');
-  if(si){e.stopPropagation();S.menu=null;draw();choisirSituation(si.dataset.sit);return;}
-  var o=e.target.closest('[data-ouvrir]');
-  if(o){e.stopPropagation();ouvrirLecon(o.dataset.ouvrir);return;}
   var aj=e.target.closest('[data-addl],[data-addp]');
   if(aj){e.stopPropagation();S.ren=aj.dataset.addl?'new|'+aj.dataset.addl:'newp|'+aj.dataset.addp;draw();return;}
   if(e.target.closest('[data-newt]')){e.stopPropagation();S.ren='newt';draw();return;}
-  var ti=e.target.closest('[data-rt]');
-  if(ti){e.stopPropagation();S.menu=null;S.ren=ti.dataset.rt;draw();return;}
   var l=e.target.closest('.ls[data-c]');
-  if(l){if(S.mode==='a')return;S.sel=l.dataset.c;S.cs=byCode[S.sel].sur?0:1;S.menu=null;S.renT=null;S.mm=null;url();draw();panel();if(window.innerWidth<=980)$('retour').scrollIntoView({behavior:'smooth'});return;}
+  if(l){ouvrirLecon(l.dataset.c);return;}
   var d=e.target.closest('[data-id]');
   if(d){var id=d.dataset.id;if(S.closed.has(id))S.closed.delete(id);else S.closed.add(id);draw();}
 });
@@ -1223,32 +1445,57 @@ $('tr').addEventListener('drop',function(e){
   else draw();
 });
 document.addEventListener('click',function(e){
-  if(S.menu&&!e.target.closest('.menu,.more,[data-niv]')){S.menu=null;draw();}
-  if(S.mm&&!e.target.closest('.meta .mw')){S.mm=null;panel();}
+  var chemin=e.composedPath(),dans=function(sel){return chemin.some(function(x){return x.matches&&x.matches(sel);});};
+  if(S.menu&&!dans('.menu,.more')){S.menu=null;draw();}
+  if(S.mm&&!dans('.meta .mw')){S.mm=null;panel();}
+  if(S.fo&&!dans('.fpop,#bfiltre')){S.fo=false;drawFiltres();}
+  if(S.sm&&!dans('#smenu,#plusm')){S.sm=false;drawMenuSuper();}
+  if($('cpop')&&!dans('#cpop,[data-com]'))fermerChamp();
 });
-$('todo').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b)return;S.filtre=b.dataset.f&&S.filtre!==b.dataset.f?b.dataset.f:null;draw();});
-$('sits').addEventListener('click',function(e){var b=e.target.closest('[data-sf]');if(!b)return;S.sit=b.dataset.sf&&S.sit!==b.dataset.sf?b.dataset.sf:null;draw();});
-$('zoom').addEventListener('click',function(e){
-  var b=e.target.closest('[data-prof]');if(!b)return;S.prof=+b.dataset.prof;
-  var key=S.mode==='a'?'a':'t';
-  themes.forEach(function(t){if(S.prof===1)S.closed.add(key+t.c);else S.closed.delete(key+t.c);});
-  parts.forEach(function(p){if(S.prof===2)S.closed.add(key+'p'+p.id);else S.closed.delete(key+'p'+p.id);});
-  [].forEach.call($('zoom').querySelectorAll('[data-prof]'),function(x){x.classList.toggle('on',x===b);});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;fermerChamp();if(S.fo||S.sm){S.fo=S.sm=false;drawFiltres();drawMenuSuper();}});
+window.addEventListener('popstate',function(){
+  var v=new URLSearchParams(location.search).get('lecon');
+  if(!v){S.page='arbre';S.rep=false;montrer();window.scrollTo(0,S.y||0);return;}
+  if(!byCode[v]&&byCode[v+'@test'])v+='@test';
+  if(byCode[v]){S.sel=v;S.page='lecon';montrer();}
+});
+$('bfiltre').onclick=function(){S.fo=!S.fo;drawFiltres();};
+$('fzone').addEventListener('click',function(e){
+  var b=e.target.closest('[data-k]');if(!b)return;
+  var k=b.dataset.k,v=k==='niv'?+b.dataset.v:k==='com'?true:b.dataset.v;
+  S.f[k]=S.f[k]===v?(k==='com'?false:null):v;draw();
+});
+$('puces').addEventListener('click',function(e){var b=e.target.closest('[data-oter]');if(!b)return;S.f[b.dataset.oter]=b.dataset.oter==='com'?false:null;draw();});
+$('afaire').addEventListener('click',function(e){
+  var b=e.target.closest('[data-go]');if(!b)return;var go=b.dataset.go;
+  if(go==='repondre'){S.rep=true;$('repz').innerHTML='';var q=aRepondre()[0];if(q)ouvrirLecon(q.c);return;}
+  if(go==='depot'){var d=ordreArbre(actives().filter(manque))[0];if(d)ouvrirLecon(d.c);return;}
+  S.f={sit:null,niv:null,etat:go==='relire'?'relire':null,com:go==='voir'};S.q='';$('q').value='';draw();
+});
+function plier(fermer_){
+  themes.forEach(function(t){['t','n0','n1','n2','n3'].forEach(function(k){if(fermer_)S.closed.add(k+t.c);else S.closed.delete(k+t.c);});});
+  parts.forEach(function(p){['t','n0','n1','n2','n3'].forEach(function(k){S.closed.delete(k+'p'+p.id);});});
+  ['n0','n1','n2','n3'].forEach(function(x){if(fermer_)S.closed.add(x);else S.closed.delete(x);});
   draw();
-});
-$('vA').onclick=function(){S.mode='a';S.menu=null;S.ren=null;boutons();draw();};
+}
+$('deplier').onclick=function(){plier(false);};
+$('replier').onclick=function(){plier(true);};
 $('q').oninput=function(e){S.q=e.target.value.toLowerCase();draw();};
 $('vN').onclick=function(){S.mode='n';boutons();draw();};
-$('vT').onclick=function(){S.mode='t';themes.forEach(function(t){if(t.c!=='B1')S.closed.add('t'+t.c);});boutons();draw();};
-$('rM').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','m');}catch(e){}S.role='m';S.menu=null;boutons();draw();panel();};
-$('rA').onclick=function(){try{localStorage.setItem('vsf-constructeur-vue','a');}catch(e){}S.role='a';S.menu=null;boutons();draw();panel();};
-$('arch').onclick=archives;
+$('vT').onclick=function(){S.mode='t';boutons();draw();};
+$('plusm').onclick=function(){S.sm=!S.sm;drawMenuSuper();};
+$('smenu').addEventListener('click',function(e){
+  var b=e.target.closest('.it');if(!b)return;var a=b.dataset.s;S.sm=false;drawMenuSuper();
+  if(a==='arch')archives();
+  else if(a==='copie')copierArbre();
+  else if(a==='role'){S.role=S.role==='a'?'m':'a';S.f.com=false;try{localStorage.setItem('vsf-constructeur-vue',S.role);}catch(x){}draw();panel();}
+});
 $('aide').onclick=aide;
 /* l'arbre en texte simple (thèmes, parties, leçons, niveau, genre, état, situations), à coller ailleurs */
 function arbreEnTexte(){
   var num=function(c){return SIT.indexOf(sitUne(c))+1;},L=[];
   L.push('# Arbre du parcours « Peintre en lettres » (copie de test, '+new Date().toLocaleDateString('fr-FR')+')');
-  L.push('Légende : N1 à N4 = niveau · pratique = leçon de geste, savoir = leçon sans geste · état : à écrire / brouillon / relue · situation : numéro de la situation de travail principale, « aussi » = autres situations pour lesquelles la leçon sert.');
+  L.push('Légende : N1 à N4 = niveau · pratique = leçon de geste, savoir = leçon sans geste · état : à écrire / en cours / prête · situation : numéro de la situation de travail principale, « aussi » = autres situations pour lesquelles la leçon sert.');
   if(SIT.length){L.push('','## Situations de travail');SIT.forEach(function(x,i){L.push((i+1)+'. '+x.nom);});}
   themes.filter(function(t){return !t.arch;}).forEach(function(t){
     L.push('','## '+t.c+' · '+t.name);
@@ -1256,13 +1503,13 @@ function arbreEnTexte(){
       L.push('','### '+p.name);
       lecons.filter(function(l){return l.p===p.id&&!l.arch;}).forEach(function(l){
         var s=sitDe(l.c),sit=s.t==='ch'?'situation à choisir':s.t==='tr'?'transversale':'situation '+s.p.map(num).join('+')+(s.a.length?' (aussi '+s.a.map(num).join(', ')+')':'');
-        L.push('- '+l.code+' · '+l.t+' — N'+l.n+(l.n2!==l.n?'-N'+l.n2:'')+' · '+(l.pr?'pratique':'savoir')+' · '+etat(l)+' · '+sit+(l.demo?' · démo':''));
+        L.push('- '+l.code+' · '+l.t+' — N'+l.n+(l.n2!==l.n?'-N'+l.n2:'')+' · '+(l.pr?'pratique':'savoir')+' · '+lib(etat(l))+' · '+sit+(l.demo?' · démo':''));
       });
     });
   });
   return L.join('\n');
 }
-$('copie').onclick=async function(){
+async function copierArbre(){
   var texte=arbreEnTexte();
   try{await navigator.clipboard.writeText(texte);toast('Arbre copié : collez-le dans l’autre conversation (Ctrl+V).');}
   catch(e){
@@ -1270,8 +1517,7 @@ $('copie').onclick=async function(){
     m.innerHTML='<div style="background:#fff;border-radius:12px;padding:16px;width:min(760px,92vw)"><p style="margin:0 0 8px;font:700 14px Inter,Arial">Copiez ce texte (Ctrl+A puis Ctrl+C), puis fermez.</p><textarea readonly style="width:100%;height:50vh;font:12px/1.4 monospace"></textarea><p style="margin:8px 0 0"><button type="button" class="pill">Fermer</button></p></div>';
     document.body.appendChild(m);var ta=m.querySelector('textarea');ta.value=texte;ta.focus();ta.select();m.querySelector('button').onclick=function(){m.remove();};
   }
-};
-$('retour').onclick=function(){$('tree').scrollIntoView({behavior:'smooth'});};
+}
 window.CT={S:S};
 charger().catch(function(x){erreur('Erreur : '+(x&&x.message||x));});
 })();

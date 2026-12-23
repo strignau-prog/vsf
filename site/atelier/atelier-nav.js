@@ -27,9 +27,12 @@
 })();
 
 // opts.actif : 'atelier' (Devis / Formulaire client / Stock), 'kanban', 'strategie', ou rien (Accueil atelier).
+// opts.base : chemin vers le dossier atelier quand la page est ailleurs ; opts.formation : adresse de « Formation » (entrée absente sans elle).
 function navAtelierHtml(estId, opts){
   opts = opts || {};
-  const u = (page)=> page+'?est='+encodeURIComponent(estId);
+  const b = opts.base || '';
+  window.navAtelierBase = b;
+  const u = (page)=> b+page+'?est='+encodeURIComponent(estId);
   const cls = (cle)=> opts.actif===cle ? ' actif' : '';
   setTimeout(navAtelierPresentations, 0);
   return `
@@ -40,7 +43,7 @@ function navAtelierHtml(estId, opts){
         <a href="${u('devis-interne.html')}">Devis</a>
         <a href="${u('devis-client.html')}">Formulaire client</a>
         <a href="https://estimation.etsgesret.fr" target="_blank" rel="noopener">Formulaire d'estimation public ↗</a>
-        <a class="navPres" href="dossier-presentation-v2.html" style="display:none">Présentations PDF</a>
+        <a class="navPres" href="${b}dossier-presentation-v2.html" style="display:none">Présentations PDF</a>
         <a href="${u('stock-atelier.html')}">Stock &amp; commandes</a>
         <a class="ddSep" href="${u('atelier-compte.html')}&tab=equipe">Compte &amp; équipe</a>
         <a class="ddSep" href="${u('atelier-compte.html')}&tab=temps">Temps de travail</a>
@@ -48,11 +51,12 @@ function navAtelierHtml(estId, opts){
     </div>
     <div class="menuItem${cls('kanban')}"><a class="topLink" href="${u('client-projet.html')}">Kanban clients</a></div>
     <div class="menuItem${cls('strategie')}"><a class="topLink" href="${u('strategie-atelier.html')}">Stratégie atelier</a></div>
-    <div class="menuItem${cls('prospection')}"><a class="topLink" href="prospection.html">Prospection</a></div>
-    <div class="menuItem${cls('realisations')}"><a class="topLink" href="${u('realisations-atelier.html')}">Réalisations</a></div>
+    <div class="menuItem${cls('prospection')}"><a class="topLink" href="${b}prospection.html">Prospection</a></div>
+    <div class="menuItem${cls('realisations')}"><a class="topLink" href="${u('realisations-atelier.html')}">Réalisations</a></div>${opts.formation ? `
+    <div class="menuItem${cls('formation')}"><a class="topLink" href="${opts.formation}">Formation</a></div>` : ''}
     <div class="menuItem"><a class="topLink" href="https://propositions.etsgesret.fr/admin" target="_blank" rel="noopener">Propositions ↗</a></div>
     <div class="navRight">
-      <a class="topLink" href="federation-accueil.html">Site collectif</a>
+      <a class="topLink" href="${b}federation-accueil.html">Site collectif</a>
       <button class="navLogout" onclick="navAtelierDeconnexion()">Déconnexion</button>
     </div>`;
 }
@@ -68,5 +72,5 @@ async function navAtelierPresentations(){
 
 async function navAtelierDeconnexion(){
   try{ await sb.auth.signOut(); }catch(e){ console.error(e); }
-  window.location.href = 'federation-accueil.html';
+  window.location.href = (window.navAtelierBase || '')+'federation-accueil.html';
 }
