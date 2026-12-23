@@ -375,7 +375,7 @@ var PIC={pinceau:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" strok
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var Q=new URLSearchParams(location.search);
-var S={mode:'t',page:'arbre',f:{sit:null,niv:null,etat:null,com:false},fo:false,sm:false,rep:false,faits:{},role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(),neuf:null,entr:false,vue:'tel',renT:null,mm:null};
+var S={mode:'t',page:'arbre',f:{sit:null,niv:null,etat:null,com:false},fo:false,sm:false,rep:false,faits:{},role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(['tSK']),neuf:null,entr:false,vue:'tel',renT:null,mm:null};
 var themes=[],parts=[],lecons=[],byCode={},C={},B={},URLS={},CH=null;
 var notes={},COMS={},chg={},deps={},demandes={},file=Promise.resolve();
 var seq=0;
@@ -464,7 +464,7 @@ async function lireTravail(){
   });
   await signer(r[1].data.map(function(n){return n.fichier;}));
   notes={};COMS={};r[1].data.forEach(function(n){
-    var x={id:n.id,texte:n.texte,quand:quand(n.cree_le),url:n.fichier?URLS[n.fichier]:null,vocal:!!n.fichier,statut:n.statut,role:n.auteur_role,moi:n.auteur_id===UID,mienne:n.auteur_id===UID&&n.statut==='ouvert'};
+    var x={id:n.id,texte:n.texte,quand:quand(n.cree_le),url:n.fichier?URLS[n.fichier]:null,vocal:!!n.fichier,statut:n.statut,role:n.auteur_role,moi:n.auteur_id===UID,skol:n.auteur_id==='00000000-0000-0000-0000-000000000000',mienne:n.auteur_id===UID&&n.statut==='ouvert'};
     (COMS[n.module_code]=COMS[n.module_code]||[]).push(x);
     var ctx=n.module_code+'|'+(n.moment||'');(notes[ctx]=notes[ctx]||[]).push(x);
   });
@@ -615,7 +615,9 @@ function etat(l){
   /* sans essai seul, un « Actionne » vide ne bloque pas la relecture */
   return MO.every(function(m,i){return estBon(l,m.k)||(i===0&&!l.sur&&!contenus(l.c,m.k).length);})?'relue':'brouillon';
 }
-function actives(){return lecons.filter(function(l){var p=part(l.p);return !l.arch&&p&&!p.arch&&!theme(p.thc).arch;});}
+/* la branche ◇ Skolantreuz reste hors de la relecture du maître artisan */
+function cache(c){return c==='SK'&&S.role==='m';}
+function actives(){return lecons.filter(function(l){var p=part(l.p);return !l.arch&&p&&!p.arch&&!theme(p.thc).arch&&!cache(p.thc);});}
 function visibles(){return actives().filter(passe);}
 /* ce qu'il manque au maître : la photo du beau et les ratés (leçon pratique), la note vocale (leçon de savoir). La vidéo n'est pas comptée tant qu'elle n'est pas gardée. */
 function manque(l){
@@ -725,11 +727,11 @@ function ligne(l){
     '<span class="droit"><span class="nl">N'+l.n+(l.n2!==l.n?' · N'+l.n2:'')+'</span>'+picto(l)+'</span></div>';
 }
 /* les blocs de l'arbre V1 ; à l'import, ils viendront de la base */
-var BLOCS=[['Pour commencer',/^(DEC|B0)$/],['Avant le chantier',/^(CO|CG|PC)$/],['Réaliser le lettrage peint',/^B[1-7]$/],['Après le chantier',/^CL$/],['Progresser',/^B8$/]];
+var BLOCS=[['Pour commencer',/^(DEC|B0)$/],['Avant le chantier',/^(CO|CG|PC)$/],['Réaliser le lettrage peint',/^B[1-7]$/],['Après le chantier',/^CL$/],['Progresser',/^B8$/],['Branche ◇',/^SK$/]];
 function blocDeTheme(c){for(var i=0;i<BLOCS.length;i++)if(BLOCS[i][1].test(c))return i;return BLOCS.length;}
 function arbreThemes(list,key){
   var h='',global_=key==='t',tri=filtreActif(),dnd=key==='t'&&!tri&&!S.ren,bloc_=null;
-  themes.filter(function(t){return !t.arch;}).sort(function(a,b){return blocDeTheme(a.c)-blocDeTheme(b.c);}).forEach(function(t){
+  themes.filter(function(t){return !t.arch&&!cache(t.c);}).sort(function(a,b){return blocDeTheme(a.c)-blocDeTheme(b.c);}).forEach(function(t){
     var ps=parts.filter(function(p){return p.thc===t.c&&!p.arch;});
     var ls=list.filter(function(l){return part(l.p).thc===t.c;});
     if(!ls.length&&(!global_||tri))return;
@@ -1114,7 +1116,7 @@ function suivante(l){
 /* les commentaires d'une leçon, et le petit champ pour en ajouter un */
 function listeComs(l){
   return (COMS[l.c]||[]).map(function(n){
-    var qui=n.moi?'Vous':n.role==='admin'?'L’équipe':'Le maître artisan';
+    var qui=n.skol?'Skolantreuz':n.moi?'Vous':n.role==='admin'?'L’équipe':'Le maître artisan';
     return '<div class="cm"><span><small>'+esc(qui+' · '+n.quand)+(n.statut==='ouvert'?'':' · traité')+'</small>'+(n.url?'<audio controls src="'+esc(n.url)+'"></audio>':esc(n.texte))+'</span>'+(n.mienne?'<button type="button" data-cx="'+esc(n.id)+'" title="Retirer">×</button>':'')+'</div>';
   }).join('');
 }
