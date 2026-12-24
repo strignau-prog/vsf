@@ -4,7 +4,7 @@
   <script src="boite-message.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Fédération de peintres en lettres</title>
+  <title>VRAI-SAVOIRFAIRE</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap">
   <style>
     /* V0 — même système typo/couleurs que tout le projet, voir atelier-compte.html. */
@@ -140,7 +140,7 @@ const state = { tab:'accueil', federation:null, numeroMembre:'', maFiche:{nom:''
 
 /* =========================================================================
    AUTHENTIFICATION — email + mot de passe, avec confirmation à l'inscription
-   et récupération de mot de passe. C'est ici, au niveau Fédération, que tout
+   et récupération de mot de passe. C'est ici, au niveau VRAI-SAVOIRFAIRE, que tout
    compte se crée : jamais directement depuis un atelier.
    ========================================================================= */
 function erreurFr(err){
@@ -163,7 +163,7 @@ function renderLogin(msg){
     <button class="ghostBtn" style="margin-bottom:14px" onclick="renderPublicHome()">← Retour</button>
     <div style="font-weight:700;font-size:22px;margin-bottom:24px">VRAI-SAVOIRFAIRE</div>
     <div style="font-weight:700;font-size:21px;margin-bottom:8px">${creer?'Créer mon compte':'Connexion'}</div>
-    <div class="sectionSub">${creer?"Choisis un email et un mot de passe pour créer ton compte Fédération. C'est le même compte que pour MAMAIN.":"Entre ton email et ton mot de passe."}</div>
+    <div class="sectionSub">${creer?"Choisis un email et un mot de passe pour créer ton compte VRAI-SAVOIRFAIRE. C'est le même compte que pour MAMAIN.":"Entre ton email et ton mot de passe."}</div>
     <input id="loginEmail" class="input" type="email" placeholder="ton@email.fr" style="margin-bottom:10px">
     <input id="loginPassword" class="input" type="password" placeholder="Mot de passe" style="margin-bottom:10px">
     ${creer?'<input id="loginPassword2" class="input" type="password" placeholder="Confirme le mot de passe" style="margin-bottom:10px">':''}
@@ -405,7 +405,7 @@ function navAdmin(){
         <button class="ddItem" onclick="setTab('mesAteliers')">Créer un atelier</button>
       </div>
     </div>
-    <div class="menuItem"><span onclick="toggleMenuItem(this)">Ma Fédération</span>
+    <div class="menuItem"><span onclick="toggleMenuItem(this)">Mon espace</span>
       <div class="dropdown">
         <button class="ddItem" onclick="setTab('accueil')">Accueil (admin)</button>
         <button class="ddItem" onclick="setTab('guides')">Référentiels métier</button>
@@ -431,10 +431,10 @@ function navAdmin(){
 function navPublique(){
   const vs = pagePublique('vousetes')?.contenu;
   return `
-    <a class="brand" href="federation-accueil.html">Fédération de peintres en lettres</a>
+    <a class="brand" href="federation-accueil.html">VRAI-SAVOIRFAIRE</a>
     <button class="navToggle" onclick="toggleNav()" aria-label="Menu">☰</button>
     <div class="menuItem"><button class="topLink" onclick="setTab('pub-accueil')">Accueil</button></div>
-    <div class="menuItem"><button class="topLink" onclick="setTab('pub-federation')">La Fédération</button></div>
+    <div class="menuItem"><button class="topLink" onclick="setTab('pub-federation')">VRAI-SAVOIRFAIRE</button></div>
     <div class="menuItem"><button class="topLink" onclick="setTab('pub-peintres')">Nos peintres</button></div>
     <div class="menuItem"><button class="topLink" onclick="setTab('pub-rse')">Responsabilités</button></div>
     <div class="menuItem"><button class="topLink" onclick="setTab('pub-devenir')">Nous rejoindre</button></div>
@@ -481,8 +481,8 @@ function renderMaFiche(){
   return `
   <div class="section" style="max-width:480px">
     <div class="treeTitle">Ma fiche</div>
-    <div class="sectionSub">Tes informations personnelles au niveau Fédération — elles te suivent quel que soit l'atelier où tu travailles. Visibles et modifiables uniquement par toi.</div>
-    <div class="tiny muted" style="margin-bottom:4px">Numéro Fédération</div>
+    <div class="sectionSub">Tes informations personnelles au niveau VRAI-SAVOIRFAIRE — elles te suivent quel que soit l'atelier où tu travailles. Visibles et modifiables uniquement par toi.</div>
+    <div class="tiny muted" style="margin-bottom:4px">Numéro VRAI-SAVOIRFAIRE</div>
     <div style="margin-bottom:14px"><span class="chip">${escapeHtml(state.numeroMembre||'—')}</span></div>
     <div class="tiny muted" style="margin-bottom:4px">Email</div>
     <div style="margin-bottom:14px" class="tiny">${escapeHtml(currentUser?currentUser.email:'')}</div>
@@ -637,12 +637,12 @@ function renderMesDonnees(){
   return `
   <div class="section" style="max-width:640px">
     <div class="treeTitle">Mes données</div>
-    <div class="sectionSub">Ce que la Fédération et Thérèse savent de toi — un accès permanent, pas seulement sur demande.</div>
+    <div class="sectionSub">Ce que VRAI-SAVOIRFAIRE et Thérèse savent de toi — un accès permanent, pas seulement sur demande.</div>
 
     <div style="border:1px solid var(--line,#e7e7e7);border-radius:14px;padding:16px 18px;margin-bottom:18px">
       <div class="treeTitle" style="font-size:16px;margin-bottom:2px">Tes données personnelles</div>
       <div class="sectionSub" style="margin-bottom:10px">Strictement à toi. Jamais partagées, jamais utilisées sans que tu le voies ici.</div>
-      <div class="tiny muted">Numéro Fédération</div>
+      <div class="tiny muted">Numéro VRAI-SAVOIRFAIRE</div>
       <div style="margin-bottom:8px">${escapeHtml(state.numeroMembre||'—')}</div>
       <div class="tiny muted">Nom</div>
       <div style="margin-bottom:8px">${escapeHtml(f.nom||'—')} ${escapeHtml(f.prenom||'')}</div>
@@ -699,7 +699,7 @@ async function handleExporterMesDonnees(){
   }
 }
 async function handleDemandeSuppression(){
-  if(!await confirmer("Envoyer une demande de suppression complète de tes données à la Fédération ? Le comité te recontactera pour la traiter.")) return;
+  if(!await confirmer("Envoyer une demande de suppression complète de tes données à VRAI-SAVOIRFAIRE ? Le comité te recontactera pour la traiter.")) return;
   const el = document.getElementById('rgpdMsg'); if(el) el.textContent = 'Envoi…';
   try{
     const { error } = await sb.from('demandes_rgpd').insert({ personne_id: currentUser.id, type:'suppression' });
@@ -866,7 +866,7 @@ function renderConnexionRequise(){
   return `
   <div class="section" style="max-width:480px">
     <div class="treeTitle">Connecte-toi d'abord</div>
-    <div class="sectionSub">Il faut un compte Fédération avant de créer un atelier.</div>
+    <div class="sectionSub">Il faut un compte VRAI-SAVOIRFAIRE avant de créer un atelier.</div>
     <button class="actionBtn" onclick="startLogin('creer')">Créer mon compte</button>
   </div>`;
 }
@@ -875,22 +875,22 @@ function renderAccueilAdmin(){
   return `
   <div class="section">
     <div class="treeTitle">Bonjour</div>
-    <div class="sectionSub">Vue d'ensemble de la Fédération, tous ateliers membres confondus.</div>
+    <div class="sectionSub">Vue d'ensemble de VRAI-SAVOIRFAIRE, tous ateliers membres confondus.</div>
   </div>
   <div class="statusGrid">
     <div class="statusCard"><div class="num">${state.kpis.ateliers}</div><div class="lbl">Ateliers membres</div></div>
-    <div class="statusCard"><div class="num">${state.kpis.personnes}</div><div class="lbl">Personnes avec un compte Fédération</div></div>
+    <div class="statusCard"><div class="num">${state.kpis.personnes}</div><div class="lbl">Personnes avec un compte VRAI-SAVOIRFAIRE</div></div>
     <div class="statusCard"><div class="num">0</div><div class="lbl">Demandes de reconversion en cours</div></div>
   </div>
   <div class="section">
     <div class="treeTitle" style="font-size:18px">Accès rapide</div>
     <div class="cardGrid">
       <a class="card" onclick="setTab('guides')"><div class="t">Référentiels métier</div><div class="s">Comment on travaille &amp; comment on peint</div></a>
-      <a class="card" onclick="setTab('pub-devenir')"><div class="t">Nous rejoindre (Constellation &amp; Reconversion)</div><div class="s">Comparer un métier passé à un métier de la Fédération</div></a>
+      <a class="card" onclick="setTab('pub-devenir')"><div class="t">Nous rejoindre (Constellation &amp; Reconversion)</div><div class="s">Comparer un métier passé à un métier de VRAI-SAVOIRFAIRE</div></a>
       ${currentUser.email===COMITE_EMAIL_FEDERATION ? `<a class="card" href="federation-editos.html"><div class="t">Éditos du site public</div><div class="s">Modifier les textes des pages publiques</div></a>` : ''}
     </div>
   </div>
-  <div class="note">Un nouvel atelier crée toujours son entité depuis la Fédération — c'est ici, pas dans un outil séparé, que commence le parcours de tout nouveau membre.</div>
+  <div class="note">Un nouvel atelier crée toujours son entité depuis VRAI-SAVOIRFAIRE — c'est ici, pas dans un outil séparé, que commence le parcours de tout nouveau membre.</div>
   `;
 }
 
@@ -1109,7 +1109,7 @@ function renderFichePeintre(){
     <div style="flex:1;min-width:220px">
       <div class="treeTitle">${escapeHtml(m.prenom||'')} ${escapeHtml(m.nom||'')}${m.nom_atelier?` — ${escapeHtml(m.nom_atelier)}`:''}</div>
       <div class="sectionSub">${escapeHtml(ROLES_PUBLICS[m.role_public]||m.role_public||'')} · ${escapeHtml(m.ville_intervention||'')}</div>
-      <div class="tiny muted" style="margin-top:6px"><span class="chip">Membre de la Fédération${m.membre_depuis?' depuis '+new Date(m.membre_depuis).getFullYear():''}</span></div>
+      <div class="tiny muted" style="margin-top:6px"><span class="chip">Membre de VRAI-SAVOIRFAIRE${m.membre_depuis?' depuis '+new Date(m.membre_depuis).getFullYear():''}</span></div>
       ${m.presentation ? `<div style="margin-top:14px;white-space:pre-wrap">${escapeHtml(m.presentation)}</div>` : ''}
       ${(m.tags_specialites||[]).length ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">${(m.tags_specialites||[]).map(t=>`<span class="chip">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
       ${m.annees_experience ? `<div class="tiny muted" style="margin-top:8px">${m.annees_experience} ans d'expérience déclarés</div>` : ''}
@@ -1241,7 +1241,7 @@ function renderGuides(){
   return `
   <div class="section">
     <div class="treeTitle">Référentiels métier</div>
-    <div class="sectionSub">Le Guide du comment on travaille et le Guide du comment on peint — tous deux intouchables, gérés uniquement par le comité référentiel de la Fédération.</div>
+    <div class="sectionSub">Le Guide du comment on travaille et le Guide du comment on peint — tous deux intouchables, gérés uniquement par le comité référentiel de VRAI-SAVOIRFAIRE.</div>
   </div>
   <div class="toggleBar">
     <a class="toggleBtn active" href="guide-production-mindmap.html">Consulter le référentiel</a>
@@ -1252,7 +1252,7 @@ function renderGuides(){
       <div class="refCard ${guide.slug==='comment_on_travaille'?'cadre':'metier'}">
         <span class="tag">${escapeHtml(guide.titre)}</span>
         <p>${escapeHtml(guide.description||'')}</p>
-        ${(guide.sections||[]).map(s=>`<div class="treeLine"><span>${escapeHtml(s.titre)}</span><span class="lockPill">verrouillé — comité Fédération</span></div>`).join('')}
+        ${(guide.sections||[]).map(s=>`<div class="treeLine"><span>${escapeHtml(s.titre)}</span><span class="lockPill">verrouillé — comité VRAI-SAVOIRFAIRE</span></div>`).join('')}
       </div>`).join('')}
   </div>
   <div class="note">Le contenu réel (processus, situations de travail, niveaux) se consulte et se pilote dans le référentiel ci-dessus. Les rubriques listées par carte (charte, RSE, etc.) restent à rédiger par le comité référentiel — pas encore éditables ici.</div>
@@ -1263,7 +1263,7 @@ function renderCreerAtelier(){
   return `
   <div class="section" style="max-width:520px">
     <div class="treeTitle">Créer un atelier</div>
-    <div class="sectionSub">Donne un nom à ton atelier pour commencer. Il sera automatiquement rattaché à la Fédération, et ce sera le même atelier que dans MAMAIN si tu l'utilises aussi.</div>
+    <div class="sectionSub">Donne un nom à ton atelier pour commencer. Il sera automatiquement rattaché à VRAI-SAVOIRFAIRE, et ce sera le même atelier que dans MAMAIN si tu l'utilises aussi.</div>
     <input id="obName" class="input" placeholder="Nom de ton atelier" style="margin-bottom:14px">
     <div class="tiny muted" style="margin-bottom:6px">Tu travailles seul·e ou en équipe ?</div>
     <div style="margin-bottom:16px">
@@ -1277,7 +1277,7 @@ function renderCreerAtelier(){
 async function handleCreateAtelier(){
   const name=document.getElementById('obName').value.trim();
   if(!name) return alert('Merci de donner un nom à ton atelier.');
-  if(!state.federation) return alert("La Fédération n'a pas pu être chargée, recharge la page.");
+  if(!state.federation) return alert("Le chargement a échoué, recharge la page.");
   const mode=document.querySelector('input[name="obMode"]:checked').value;
   const msgEl=document.getElementById('obMsg'); msgEl.textContent='Création en cours…';
   try{
