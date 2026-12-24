@@ -70,26 +70,32 @@ button{font:inherit;color:inherit}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px}
 .meta span{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:#f3f3f3}
 .meta .y{background:#fff4cc;color:#6b4421}.meta .gr{background:#dff0e3;color:#1f6b3d}.meta .dk{background:#111;color:#fff}.meta .dm{background:#fff;border:1px solid #bbb;color:#555}
-.cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 18px}
-@media(max-width:1180px){.cases{grid-template-columns:1fr 1fr}}
-@media(max-width:460px){.cases{grid-template-columns:1fr}}
-.case{border:2px solid #e8e8e8;border-radius:14px;padding:12px 12px 10px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:6px}
-.case:hover{border-color:#bbb}.case.on{border-color:#A60000;box-shadow:0 0 0 3px #f6dede}
-.case.nope{background:#f4f4f4}.case.nope .L{background:#bbb}
-.case .hd{display:flex;align-items:center;gap:8px}
-.L{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#A60000;color:#fff;font:400 18px/1 'Fjalla One',Inter,sans-serif;flex:none}
-.L.e,.fil span.on.e{background:#7B4FB8}.case.nope .L.e{background:#bbb}
-.case .w{font-weight:900;font-size:16px}
-.case .v{font-size:13.5px;color:#222;margin:0 0 4px;line-height:1.45}
+.fil span.on.e{background:#7B4FB8}
 .ap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;font-weight:700;margin:2px 0 4px}.ap>span{flex:1 0 100%}
 .ap i{font-style:normal;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 7px;background:#eee;color:#555;flex:none}
 .ap i.pv{background:#fde7c7;color:#7a4300}.ap i.ok{background:#dff0e3;color:#1f6b3d}
 .ap label{font-size:11.5px;font-weight:800;border:1.5px solid #111;border-radius:999px;background:#fff;padding:1px 8px;cursor:pointer}
 .none{font-size:12.5px;color:#999;font-weight:600}
-.etm{margin-top:auto;padding-top:6px;font-size:12px;color:#8a8a8a;font-style:italic}.etm.g{color:#1f6b3d;font-weight:800;font-style:normal}.etm.c{color:#8a5a00;font-weight:800;font-style:normal}
-.scrhd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 10px}
-.scrhd h3{margin:0;font-size:18px;font-weight:900}
 .hint{font-size:12.5px;color:#767676}
+/* la leçon : quatre onglets, une rangée de boutons, un écran à la fois */
+.ong{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.o{display:flex;align-items:center;gap:8px;text-align:left;border:2px solid #e8e8e8;border-radius:12px;background:#fff;padding:8px 10px;cursor:pointer;font:inherit;color:#111;min-width:0}
+.o:hover{border-color:#bbb}.o.on{border-color:#A60000;box-shadow:0 0 0 3px #f6dede}
+.o i{flex:none;width:28px;height:28px;border-radius:50%;background:#111;color:#fff;font:400 16px/28px 'Fjalla One',Inter,sans-serif;font-style:normal;text-align:center}
+.o.on i{background:#A60000}.o.nope{background:#f4f4f4}.o.nope i{background:#bbb}
+.o span{min-width:0}.o b{display:block;font-size:14.5px;line-height:1.2}
+.o small{display:block;font-size:11.5px;color:#8a8a8a}.o small.g{color:#1f6b3d;font-weight:800}.o small.c{color:#8a5a00;font-weight:800}
+@media(max-width:700px){.o{flex-direction:column;gap:3px;text-align:center;padding:6px 2px}.o b{font-size:12px}.o small{font-size:10px}}
+.devous{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;margin:0 0 12px}.devous>b{font-weight:800}
+.devous .ap{margin:0;font-size:13px}.devous .ap>span{flex:none}
+.acts .pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;vertical-align:-3px}
+.acts .seg{margin-left:auto}.acts .menu{top:34px}
+.acts .mi{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:7px;cursor:pointer;font:inherit;color:#111;text-decoration:none}.acts .mi:hover{background:#f3f3f3}
+.scene{display:flex;align-items:center;justify-content:center;gap:18px}
+.fl{flex:none;width:44px;height:44px;border:2px solid #111;border-radius:50%;background:#fff;color:#111;font:400 24px/1 Inter,Arial,sans-serif;cursor:pointer;padding:0 0 4px}.fl:disabled{opacity:.25;cursor:default}
+.num{text-align:center;font-weight:800;font-size:13.5px;margin:10px 0 0}
+@media(max-width:600px){.scene{gap:5px}.fl{width:32px;height:32px;font-size:18px}}
+.toucher{display:block;cursor:pointer;position:relative}.toucher:hover .vide{border-color:#111;color:#111}
 .phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:clamp(14px,1.2vw,24px)}
 .ph{background:var(--fond,#F6F4F2);border:9px solid #1d1d1d;border-radius:30px;overflow:hidden;font-size:14px;color:#1d1d1d;align-self:start;display:flex;flex-direction:column;height:max(460px,min(640px,calc(100vh - 60px)))}
 @media(max-width:460px){.ph{border-width:5px;border-radius:20px}}
@@ -216,6 +222,7 @@ button.s{cursor:pointer}button.s:hover{border-color:#111}
 .meta button{font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;background:#fff;border:1.5px solid #999;cursor:pointer;color:#111}
 .meta .mw>.menu{font-size:13.5px}
 .vues{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;font-weight:700;color:#666;margin:0 0 12px}
+.scene .phones{display:block;width:100%;max-width:360px;min-width:0}.scene .phones .ph{width:100%}.scene .phones.ord{max-width:760px}
 .phones.ord{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
 .phones.ord .ph{border:1.5px solid #ddd;border-radius:12px}.phones.ord .pbar{display:none}
 .bloc{position:relative}
@@ -353,16 +360,6 @@ var ENTRAINEMENT='DEMO-ENTRAINEMENT';
 var PID=null,UID=null,SUPER=false,ADM=false,PEUT=false,occupe=false;
 var LV=['Niveau 1 · Comprendre','Niveau 2 · Faire avec repères','Niveau 3 · Réaliser seul·e','Niveau 4 · Maîtriser et transmettre'];
 var MO=[{L:'A',k:'actionne',w:'Actionne'},{L:'I',k:'imite',w:'Imite'},{L:'M',k:'muscle',w:'Muscle'},{L:'É',k:'exerce',w:'Épate'}];
-/* pour celui qui construit, une phrase par moment : quoi faire, ce que vit l'apprenant, la note — leçon pratique, puis leçon de savoir */
-var PHRASE=[
- ['Écrivez la consigne du premier essai et joignez la photo du beau : l’apprenant essaie seul et repère ses erreurs, sans note.',
-  'Filmez votre geste d’une traite et photographiez 2 à 4 ratés : l’apprenant regarde puis refait comme vous, sans note.',
-  'Relisez les séries et le quiz : l’apprenant répète à son rythme et dit « ça vient » ou « pas encore ». Rien à fournir.',
-  'Rien à fournir : une semaine puis un mois après, l’apprenant refait le geste de mémoire et le correcteur valide (2 réussites : acquis).'],
- ['Écrivez une question qui fait parier : l’apprenant répond avant d’apprendre, sans note.',
-  'Déposez une note vocale de 5 minutes, vos documents si vous voulez : l’apprenant vous écoute, sans note.',
-  'Relisez les quiz et les cas courts : l’apprenant s’entraîne à retenir, sans note. Rien à fournir.',
-  'Rien à fournir : une semaine puis un mois après, l’apprenant répond de mémoire à un quiz corrigé par l’appli.']];
 /* « + Ajouter » : les écrans possibles par moment, et ce que chacun accepte */
 var DU_MOMENT={actionne:['ce_qu_on_attend','poste','consigne_essai','constat'],imite:['capsule_video','planche_geste','fiche_geste'],muscle:['series_guidees','quiz_deux_versions'],exerce:['exerce']};
 var PERMIS={ce_qu_on_attend:['carte','image'],poste:['carte'],consigne_essai:['carte','image','question','exercice'],constat:['carte','question','image'],capsule_video:['video','question'],planche_geste:['image'],fiche_geste:['carte','image'],series_guidees:['exercice','carte','image'],quiz_deux_versions:['question'],exerce:['carte','image','question']};
@@ -375,7 +372,7 @@ var PIC={pinceau:'<svg viewBox="0 0 64 64"><g fill="none" stroke="#1a1a1a" strok
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var Q=new URLSearchParams(location.search);
-var S={mode:'t',page:'arbre',f:{sit:null,niv:null,etat:null,com:false},fo:false,sm:false,rep:false,faits:{},role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(['tSK']),neuf:null,entr:false,vue:'tel',renT:null,mm:null};
+var S={mode:'t',page:'arbre',f:{sit:null,niv:null,etat:null,com:false},fo:false,sm:false,rep:false,faits:{},role:'m',sel:null,cs:0,q:'',menu:null,ren:null,closed:new Set(['tSK']),neuf:null,ecr:{},entr:false,vue:'tel',renT:null,mm:null};
 var themes=[],parts=[],lecons=[],byCode={},C={},B={},URLS={},CH=null;
 var notes={},COMS={},chg={},deps={},demandes={},file=Promise.resolve();
 var seq=0;
@@ -748,6 +745,7 @@ function arbreThemes(list,key){
       if(pc)return;
       h+=in_.map(ligne).join('');
       if(S.ren==='new|'+p.id)h+='<div class="ls"><span class="dot"></span><input class="ren" data-ren="new|'+p.id+'" placeholder="Titre de la nouvelle leçon"></div>';
+      else if(PEUT&&key==='t'&&!tri)h+='<div class="add"><button type="button" data-addl="'+p.id+'">+ Leçon</button></div>';
     });
     if(S.ren==='newp|'+t.c)h+='<div class="pt"><input class="ren" data-ren="newp|'+t.c+'" placeholder="Nom de la nouvelle partie"></div>';
   });
@@ -844,6 +842,7 @@ function valider(inp){
     var ajouter=async function(choix){
       var code=null;
       await geste('Leçon ajoutée.','vsf_form_arbre_ajouter',{p_type:'module',p_parent:p[1],p_titre:v,p_niveau:1},function(d){code=d.ref;S.sel=d.ref;S.cs=0;url();});
+      if(code&&byCode[code])ouvrirLecon(code);
       if(code&&choix&&byCode[code])enregistrerSituation(code,lignesPour(code,choix,[]),'Leçon ajoutée · '+(choix==='tr'?'Transversale':sitUne(choix).court),false);
     };
     if(PEUT&&SIT.length)demanderSituation(v,ajouter);else ajouter(null);
@@ -972,10 +971,14 @@ function T(ctx,b,chemin){
 /* ce qu'on attend à cette place, écrit dans le cadre provisoire (« photo du peintre, à venir »…) */
 var ATTENTES=['photo du peintre, à venir','vidéo du peintre, à venir','extrait de la voix du peintre, à venir','schéma à préparer par Claude','photo tirée de vos supports, à confirmer','photo d\'un raté du peintre, à venir'];
 function attente(b){var t=b&&b.champs&&b.champs.emplacement;return ATTENTES.indexOf(t)>=0?t.charAt(0).toUpperCase()+t.slice(1):'';}
+/* le super admin compose les écrans ; le maître artisan corrige les textes et met ses photos */
+function edite(){return PEUT&&!imprime&&S.role==='a';}
+function touche(){return PEUT&&!imprime&&S.role==='m';}
 function photo(b,leg){
-  var u=b&&b.fichier&&URLS[b.fichier];
-  if(u)return '<div class="img"><img src="'+esc(u)+'" alt="'+esc(leg)+'">';
-  return '<div class="img"><div class="vide">'+esc(attente(b)||'Photo à venir')+'</div>';
+  var u=b&&b.fichier&&URLS[b.fichier],t=b&&touche();
+  var x=u?'<img src="'+esc(u)+'" alt="'+esc(leg)+'">':'<div class="vide"><div>'+esc(attente(b)||'Photo à venir')+(t?'<br><b>Touchez pour mettre votre photo</b>':'')+'</div></div>';
+  if(!t)return '<div class="img">'+x;
+  return '<div class="img"><label class="toucher" title="Touchez pour mettre votre photo">'+x+'<input type="file" hidden accept="image/*" data-photo="'+b.id+'"></label>';
 }
 function brique(ctx,l,c,b){
   var x=b.champs||{},h='';
@@ -1011,7 +1014,7 @@ function nomEcran(t,d){return t==='exerce'?(d==='1 mois'?'Épate · un mois apr�
 /* les écrans prévus pour ce moment qui n'existent pas encore : un clic les crée avec leur premier bloc */
 function manquants(l,m){
   var la=contenus(l.c,m.k),h='';
-  if(!PEUT||(m.k==='actionne'&&!l.sur&&!la.length))return '';
+  if(!edite()||(m.k==='actionne'&&!l.sur&&!la.length))return '';
   DU_MOMENT[m.k].forEach(function(t){
     if(!PERMIS[t])return;
     (t==='exerce'?['1 semaine','1 mois']:[null]).forEach(function(d){
@@ -1022,7 +1025,7 @@ function manquants(l,m){
 }
 function ecran(l,c,i){
   var ctx=cle(l,MO[i].k),bs=B[c.id]||[],nom=nomEcran(c.type,c.delai);
-  var adm=PEUT&&!imprime;
+  var adm=edite();
   function un(b){
     var x=brique(ctx,l,c,b);
     if(!adm)return x;
@@ -1048,27 +1051,35 @@ function panel(){
   h+=libre&&l.n===l.n2?choix('niv',lvl,[1,2,3,4].map(function(n){return menuItem('niv:'+n,LV[n-1]);}).join('')):'<span'+(l.n!==l.n2?' title="Sur deux niveaux : se change depuis la Production"':'')+'>'+lvl+'</span>';
   h+=libre?choix('sav',l.pr?'leçon pratique':'leçon de savoir',menuItem('pr:1','Leçon pratique : un geste')+menuItem('pr:0','Leçon de savoir : sans geste')):'<span>'+(l.pr?'leçon pratique':'leçon de savoir')+'</span>';
   h+=(l.entr?'':pastille(l))+'<span class="'+(e==='brouillon'?'y':e==='relue'?'gr':'')+'">'+lib(e)+'</span>'+(adm?'<span class="dk">modèle '+(l.modele||1)+'</span>':'')+(l.demo?'<span class="dm">démo</span>':'')+'</div>';
-  h+='<p class="k">La leçon en 4 moments</p><div class="cases">'+MO.map(function(mm,i){
+  h+='<div class="ong">'+MO.map(function(mm,i){
     var st=etatMoment(l,mm.k),no=i===0&&!l.sur;
-    return '<div class="case'+(i===S.cs?' on':'')+(no?' nope':'')+'" data-i="'+i+'"><div class="hd"><span class="L'+(mm.L==='É'?' e':'')+'">'+mm.L+'</span><span class="w">'+mm.w+'</span></div>'+
-      '<p class="v">'+(no?'Pas d’essai seul ici : la leçon commence à Imite.':PHRASE[l.pr?0:1][i])+'</p>'+apports(l,mm.k)+'<div class="etm '+st[0]+'">'+st[1]+'</div></div>';
+    return '<button type="button" class="o'+(i===S.cs?' on':'')+(no?' nope':'')+'" data-i="'+i+'"><i>'+mm.L+'</i><span><b>'+mm.w+'</b><small class="'+(no?'':st[0])+'">'+(no?'pas d’essai seul':st[1])+'</small></span></button>';
   }).join('')+'</div>';
+  var dv=apports(l,m.k);if(dv)h+='<div class="devous"><b>De vous</b>'+dv+'</div>';
   var cs=contenus(l.c,m.k);
-  h+='<div class="scrhd" id="ecrans"><h3>'+m.L+' · '+m.w+' : ce que voit l’apprenant</h3><span class="hint">Touchez un texte pour le corriger.</span></div>';
-  h+='<div class="acts"><button class="pill g" id="okb"'+(cs.length?'':' disabled')+'>'+(estBon(l,m.k)?'Retirer « C’est bon »':'C’est bon pour '+m.w)+'</button><button class="pill" id="nb">Commentaire pour l’équipe</button>'+
-    (e==='à écrire'&&!demandes[l.c]?'<button class="pill" id="prep">Préparer le brouillon</button>':'')+
-    ((l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):['actionne','imite','muscle','exerce'].some(function(m){return contenus(l.c,m).length;}))?'<a class="pill" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.c)+'">Parcourir la leçon ↗</a>':'')+
-    '<span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span><button type="button" class="pill" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button></div>';
+  var lire=(l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):MO.some(function(x){return contenus(l.c,x.k).length;}));
+  var plus=(e==='à écrire'&&!demandes[l.c]?'<button type="button" class="mi" id="prep">Préparer le brouillon</button>':'')+
+    (lire?'<a class="mi" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.c)+'">Parcourir la leçon ↗</a>':'')+
+    '<button type="button" class="mi" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button>';
+  h+='<div class="acts" id="ecrans"><button class="pill g" id="okb"'+(cs.length?'':' disabled')+'>'+(estBon(l,m.k)?'Retirer « C’est bon »':'C’est bon pour '+m.w)+'</button>'+
+    '<button type="button" class="pill" id="nb" title="Commentaire" aria-label="Commentaire">'+BULLE+'</button>'+
+    '<span class="mw"><button type="button" class="pill" data-mm="plus" title="Autres actions" aria-label="Autres actions">⋯</button>'+(S.mm==='plus'?'<div class="menu">'+plus+'</div>':'')+'</span>'+
+    '<span class="seg"><button type="button" data-vue="tel"'+(S.vue==='tel'?' class="on"':'')+'>Téléphone</button><button type="button" data-vue="ord"'+(S.vue==='ord'?' class="on"':'')+'>Ordinateur</button></span></div>';
   h+='<div class="notes">'+(notes[ctx]||[]).concat(notes[l.c+'|']||[]).map(function(n){
     var ouvert=n.statut==='ouvert';
     return '<div class="note'+(ouvert?'':' fait')+'"><small>'+esc(n.quand)+'</small><span>'+(n.url?'<audio controls src="'+esc(n.url)+'"></audio>':esc(n.texte))+'</span>'+(ouvert?(adm?'<button type="button" class="traite" data-tr="'+esc(n.id)+'">Traité</button>':''):'<small>✓ traité</small>')+(adm||n.mienne?'<button type="button" data-dn="'+esc(n.id)+'" title="Retirer le commentaire">×</button>':'')+'</div>';}).join('')+'</div><div id="saisie"></div>';
   if(demandes[l.c])h+='<p class="hint">Brouillon demandé le '+esc(demandes[l.c])+(adm?' <button type="button" class="pill" id="traite">Marquer comme préparé</button>':' : l’équipe le voit.')+'</p>';
   var seule=videosDe(l,m.k)[0];
   if(seule&&!cs.some(function(c){return c.type==='capsule_video';}))h+='<div style="max-width:520px;margin:0 0 14px">'+lecteur(seule)+'</div>';
-  h+=manquants(l,m);
-  if(cs.length)h+='<div class="phones'+(S.vue==='ord'?' ord':'')+'">'+cs.map(function(c){return ecran(l,c,S.cs);}).join('')+'</div>';
+  if(cs.length){
+    /* un seul écran à la fois ; un bloc qu'on vient d'ajouter fait venir son écran */
+    if(S.neuf)cs.forEach(function(c,i){if((B[c.id]||[]).some(function(b){return b.id===S.neuf;}))S.ecr[ctx]=i;});
+    var ie=Math.max(0,Math.min(S.ecr[ctx]||0,cs.length-1));S.ecr[ctx]=ie;
+    h+='<div class="scene"><button type="button" class="fl" data-ec="'+(ie-1)+'" aria-label="Écran précédent"'+(ie?'':' disabled')+'>‹</button><div class="phones'+(S.vue==='ord'?' ord':'')+'">'+ecran(l,cs[ie],S.cs)+'</div><button type="button" class="fl" data-ec="'+(ie+1)+'" aria-label="Écran suivant"'+(ie<cs.length-1?'':' disabled')+'>›</button></div><p class="num">écran '+(ie+1)+' sur '+cs.length+'</p>';
+  }
   else if(S.cs===0&&!l.sur)h+='<div class="empty">Pas d’essai seul ici : l’apprenant commence à Imite.</div>';
   else h+='<div class="empty">Pas encore d’écrans. '+(l.pr?'Déposez la photo du beau, la vidéo et vos ratés : le brouillon des 4 moments sera préparé à partir d’eux.':'Déposez une note vocale de 5 minutes : le brouillon des 4 moments sera préparé à partir d’elle.')+'</div>';
+  h+=manquants(l,m);
   h+='</div>';
   var hauts={};P.querySelectorAll('.ph[data-cid] .body').forEach(function(x){hauts[x.parentNode.dataset.cid]=x.scrollTop;});   /* chaque écran garde sa place */
   var y=window.scrollY;P.innerHTML=h;window.scrollTo(0,y);
@@ -1219,10 +1230,11 @@ async function imprimer(l){
 window.addEventListener('afterprint',function(){document.body.classList.remove('impr');$('feuille').innerHTML='';});
 function brancher(l,m,ctx){
   var P=$('panel');
-  P.querySelectorAll('.case').forEach(function(e){e.onclick=function(ev){if(ev.target.closest('label,input'))return;S.cs=+e.dataset.i;url();panel();$('ecrans').scrollIntoView({behavior:'smooth',block:'nearest'});};});
+  P.querySelectorAll('.o[data-i]').forEach(function(e){e.onclick=function(){S.cs=+e.dataset.i;S.mm=null;url();panel();};});
+  P.querySelectorAll('[data-ec]').forEach(function(b){b.onclick=function(){S.ecr[ctx]=+b.dataset.ec;panel();};});
   var si=P.querySelector('button[data-sit]');if(si)si.onclick=function(ev){ev.stopPropagation();choisirSituation(si.dataset.sit);};
   P.querySelectorAll('[data-vue]').forEach(function(b){b.onclick=function(){S.vue=b.dataset.vue;panel();};});
-  $('impr').onclick=function(){imprimer(l);};
+  var im=$('impr');if(im)im.onclick=function(){S.mm=null;panel();imprimer(l);};
   P.querySelectorAll('[data-mm]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.mm=S.mm===b.dataset.mm?null:b.dataset.mm;panel();};});
   P.querySelectorAll('.meta [data-a]').forEach(function(d){d.onclick=function(ev){
     ev.stopPropagation();var a=d.dataset.a;S.mm=null;panel();
@@ -1452,7 +1464,7 @@ $('tr').addEventListener('drop',function(e){
 document.addEventListener('click',function(e){
   var chemin=e.composedPath(),dans=function(sel){return chemin.some(function(x){return x.matches&&x.matches(sel);});};
   if(S.menu&&!dans('.menu,.more')){S.menu=null;draw();}
-  if(S.mm&&!dans('.meta .mw')){S.mm=null;panel();}
+  if(S.mm&&!dans('.mw')){S.mm=null;panel();}
   if(S.fo&&!dans('.fpop,#bfiltre')){S.fo=false;drawFiltres();}
   if(S.sm&&!dans('#smenu,#plusm')){S.sm=false;drawMenuSuper();}
   if($('cpop')&&!dans('#cpop,[data-com]'))fermerChamp();
