@@ -248,10 +248,47 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSes
 const PAGES_PUBLIQUES = 'https://propositions.etsgesret.fr';
 const MOTS = ['pinceau','dorure','vernis','pochoir','chevalet','palette','enseigne','lettre','filet','ocre','vermillon','gouache','laque','patine','brosse','godet','gabarit','relief','serif','cursive'];
 const CIBLES = { premium:'Premium', prescripteur:'Prescripteurs', cible2:'Cible 2 · petits commerces' };
+// Segments d'une cible : calculés à partir des champs existants (groupe_cible, activite, notes, dept) — rien n'est ajouté à la base.
+const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const actDe = p => sansAccent(p.activite), notesDe = p => sansAccent(p.notes).trim();
+const estMairie = p => /mairie/.test(actDe(p));
+const estEurope = p => /vieille marque europe/.test(actDe(p));
+const estRelais = p => /institution\s*[·.\-–]?\s*relais/.test(actDe(p));      // CAUE, UDAP/ABF, DRAC… : jamais dans un lot commercial
+const enAlsace = p => /^(67|68)(?![a-z0-9])/i.test(String(p.dept || '').trim());
+const lotNote = (p, l) => new RegExp('^lot\\s*' + l + '(?![a-z])').test(notesDe(p));
+const SEGMENTS = [
+  { cle:'premium', base:'premium', lib:'Tout Premium', test:() => true },
+  { cle:'marques', base:'premium', lib:'Marques et maisons, France', court:'Marques et maisons', test:p => !estMairie(p) && !estEurope(p) },
+  { cle:'mairies', base:'premium', lib:'Mairies · toutes', court:'Mairies', test:estMairie },
+  { cle:'mairies_aisees', base:'premium', lib:'Communes aisées et touristiques', court:'Mairies · communes aisées', fils:true, test:p => lotNote(p, 'a') || /commune aisee/.test(actDe(p)) },
+  { cle:'mairies_alsace', base:'premium', lib:'Communes labellisées d’Alsace', court:'Mairies Alsace', fils:true, test:p => lotNote(p, 'b') || (estMairie(p) && enAlsace(p)) },
+  { cle:'mairies_pcc', base:'premium', lib:'Petites Cités de Caractère', court:'Petites Cités de Caractère', fils:true, test:p => /petite cite de caractere/.test(actDe(p)) },
+  { cle:'alsace', base:'premium', lib:'Alsace · maisons, hôtels, vieilles enseignes', court:'Alsace', test:p => /·\s*alsace/.test(actDe(p)) && !estMairie(p) },
+  { cle:'europe', base:'premium', lib:'Europe · vieilles marques', court:'Europe · vieilles marques', test:estEurope },
+  { cle:'prescripteur', base:'prescripteur', lib:'Tous prescripteurs', test:() => true },
+  { cle:'prescripteur_alsace', base:'prescripteur', lib:'Prescripteurs patrimoine Alsace', court:'patrimoine Alsace', test:p => lotNote(p, 'd') || enAlsace(p) },
+  { cle:'cible2', base:'cible2', lib:'Cible 2 · petits commerces', test:() => true }
+];
+const segDe = cle => SEGMENTS.find(x => x.cle === cle);
+// Département (facultatif) : codes séparés par des virgules ; le champ « dept » contient aussi le code pays des marques européennes (BE, CH, IT…)
+function deptOk(p, texte){
+  const codes = String(texte || '').toUpperCase().split(/[,;\s]+/).map(c => c.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+  if(!codes.length) return true;
+  const d = String(p.dept || '').trim().toUpperCase();
+  return codes.some(c => new RegExp('^' + c + '(?![A-Z0-9])').test(d));
+}
+// Le segment est écrit dans le champ « cible » du lot : « premium|mairies|56, 29 » (cible|segment|département). Les anciens lots (« premium ») restent valables.
+const codeCible = o => o.seg && o.seg !== o.cible || o.dept ? [o.cible, o.seg && o.seg !== o.cible ? o.seg : '', String(o.dept || '').trim()].join('|').replace(/\|+$/, '') : o.cible;
+function decoderCible(code){ const [cible, seg, dept] = String(code || '').split('|'); return { cible, seg:seg || cible, dept:dept || '' }; }
+function libelleCible(code, long){
+  const d = decoderCible(code), sg = segDe(d.seg), base = long ? CIBLES[d.cible] : COURT[d.cible];
+  const suite = d.cible === 'cible2' || !sg || sg.cle === d.cible || sg.cle === 'premium' ? '' : sg.court;
+  return (base || d.cible) + (suite ? ' · ' + suite : '') + (d.dept ? ' · dép. ' + d.dept : '');
+}
 const PAGES_PDF = [['couverture','Couverture'],['trajectoire','La trajectoire du pinceau'],['reseau','Le réseau national'],['rapproche','Ce qui nous rapproche (3 textes)'],['deroule','Le déroulé d’un chantier'],['vivante','L’enseigne vivante'],['realisations','Quelques réalisations'],['maintenant','Et maintenant ?']];
 const STATUTS_ITEM = { a_relire:'À relire', a_corriger:'À corriger', valide:'Validé, prêt à envoyer', retire:'Retiré', envoye:'Envoyé' };
 const STATUTS_LOT = { a_relire:'À relire', brouillons_prets:'Prêt à envoyer', envoye:'Envoyé', abandonne:'Abandonné' };
-const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, courant:null, remarques:[], remarquesPretes:false, moi:'', commande:{ cible:'premium', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
+const etat = { droit:null, est:'', prospects:[], lots:[], items:[], reglages:{}, pages:[], outlook:{ configure:false, connecte:false, dispo:false }, lot:null, courant:null, remarques:[], remarquesPretes:false, moi:'', commande:{ cible:'premium', seg:'premium', dept:'', source:'S51', canal:'mail', nombre:15, zone:'', quand:'', pdf:'dossier', video:'fiers' } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[m]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -410,7 +447,8 @@ const joignable = (p, canal) => canal === 'instagram' ? !!p.instagram : !!p.emai
 function dejaPris(){ const actifs = new Set(etat.lots.filter(l => l.statut !== 'abandonne').map(l => l.id)); return new Set(etat.items.filter(i => actifs.has(i.lot_id) && i.statut !== 'retire').map(i => i.prospect_id)); }
 function eligibles(o){
   const pris = dejaPris();
-  let l = etat.prospects.filter(p => p.groupe_cible === o.cible && !exclu(p) && !p.nb_mails && joignable(p, o.canal) && !pris.has(p.id)
+  const seg = o.seg && segDe(o.seg);
+  let l = etat.prospects.filter(p => p.groupe_cible === o.cible && !estRelais(p) && (!seg || seg.test(p)) && deptOk(p, o.dept) && !exclu(p) && !p.nb_mails && joignable(p, o.canal) && !pris.has(p.id)
     && (!o.zone || (o.zone === 'Bretagne' ? String(p.zone || '').startsWith('Bretagne') : p.zone === o.zone))
     && (o.source !== 'S51' || p.shortlist === 'S51')
     && (o.cible === 'cible2' || ouiProjet(p) === (o.video === 'fiers')));   // « Enseigne Vivante » = Oui ↔ lot avec Fiers de lettres
@@ -453,7 +491,7 @@ async function preparerLot(){
   if(!choisis.length) return toast('Aucun prospect ne remplit les conditions pour ce choix.', true);
   if(!(await confirmer(`Préparer un lot de ${choisis.length} prospect(s) ?\n${choisis.map(p => '· ' + p.nom + (p.commune ? ' (' + p.commune + ')' : '')).join('\n')}${choisis.length < o.nombre ? `\n\nSeulement ${choisis.length} sur ${o.nombre} demandés : les autres n'ont pas de contact utilisable ou font doublon (même commune ou même groupe).` : ''}`, 'Préparer'))) return;
   try{
-    const lot = verifier(await sb.from('pros_lots').insert({ cible:o.cible, nombre:choisis.length, zone:o.zone || null, quand:o.quand || aujourdhui(), source:o.source || null, pdf_choix:o.pdf, video_choix:o.video }).select().single());
+    const lot = verifier(await sb.from('pros_lots').insert({ cible:codeCible(o), nombre:choisis.length, zone:o.zone || null, quand:o.quand || aujourdhui(), source:o.source || null, pdf_choix:o.pdf, video_choix:o.video }).select().single());
     verifier(await sb.from('pros_lot_items').insert(choisis.map((p, i) => ({ lot_id:lot.id, prospect_id:p.id, ordre:i + 1, contenu:contenuInitial(p, o) }))));
     etat.lot = lot.id; await recharger(); window.scrollTo(0, 0);
   }catch(e){ toast('Lot non créé : ' + e.message, true); }
@@ -464,6 +502,12 @@ function compteurs(cible){
   const l = etat.prospects.filter(p => p.groupe_cible === cible);
   const a = l.filter(p => !exclu(p) && !p.nb_mails);
   return { a:a.length, mail:a.filter(p => p.email).length, insta:a.filter(p => !p.email && p.instagram).length, c:l.filter(p => p.nb_mails > 0).length, r:l.filter(p => /répon|positif|négatif/i.test(p.statut || '')).length };
+}
+function menuCible(c){
+  const nb = x => eligibles({ ...c, cible:x.base, seg:x.cle, source: x.cle === 'premium' ? c.source : '', canal: x.base === 'cible2' ? 'instagram' : c.cible === 'cible2' ? 'mail' : c.canal }).length;
+  const opt = x => `<option value="${x.cle}" ${c.seg === x.cle ? 'selected' : ''}>${x.fils ? '\u00a0\u00a0↳ ' : ''}${esc(x.lib)} (${nb(x)})</option>`;
+  const groupe = (titre, base) => `<optgroup label="${titre}">${SEGMENTS.filter(x => x.base === base).map(opt).join('')}</optgroup>`;
+  return groupe('Premium', 'premium') + groupe('Prescripteurs', 'prescripteur') + groupe('Cible 2', 'cible2');
 }
 function dessinerAccueil(){
   const c = etat.commande, zones = [...new Set(etat.prospects.map(p => p.zone).filter(Boolean))].sort();
@@ -506,9 +550,10 @@ function dessinerAccueil(){
   </div>
   <div class="tb"><div>
     <section class="carreau"><h2>Lots en cours</h2>${lots.length ? `<table class="tbl"><thead><tr><th>Lot du</th><th>Cible</th><th>Vidéo</th><th class="num">Fiches</th><th class="num">Validées</th><th class="num">Envoyées</th><th>Relecture</th><th>À faire</th><th></th></tr></thead><tbody>
-      ${lots.map(x => `<tr class="${x.remarques ? 'remNeuve' : ''}" onclick="ouvrirLot('${x.l.id}')"><td><b>${dateFr(x.l.quand)}</b></td><td>${esc(COURT[x.l.cible] || x.l.cible)}</td><td>${{ fiers:'avec Fiers', generique:'sans Fiers' }[x.l.video_choix] || 'aucune'}</td><td class="num">${x.n}</td><td class="num">${x.valides + x.envoyes}</td><td class="num">${x.envoyes}</td><td><div class="jauge" title="${x.fait} % relu"><i style="width:${x.fait}%"></i></div></td><td><b>${x.reste}</b>${x.remarques ? ` <span class="bulle">💬 ${x.remarques}</span>` : ''}</td><td>Ouvrir →</td></tr>`).join('')}</tbody></table>` : '<p class="sous" style="margin:0">Aucun lot pour le moment.</p>'}</section>
+      ${lots.map(x => `<tr class="${x.remarques ? 'remNeuve' : ''}" onclick="ouvrirLot('${x.l.id}')"><td><b>${dateFr(x.l.quand)}</b></td><td>${esc(libelleCible(x.l.cible))}</td><td>${{ fiers:'avec Fiers', generique:'sans Fiers' }[x.l.video_choix] || 'aucune'}</td><td class="num">${x.n}</td><td class="num">${x.valides + x.envoyes}</td><td class="num">${x.envoyes}</td><td><div class="jauge" title="${x.fait} % relu"><i style="width:${x.fait}%"></i></div></td><td><b>${x.reste}</b>${x.remarques ? ` <span class="bulle">💬 ${x.remarques}</span>` : ''}</td><td>Ouvrir →</td></tr>`).join('')}</tbody></table>` : '<p class="sous" style="margin:0">Aucun lot pour le moment.</p>'}</section>
     <section class="carreau"><h2>Nouveau lot</h2><div class="commande">
-      <label class="f">Cible${sel('cible', Object.entries(CIBLES))}</label>
+      <label class="f">Cible<select data-cmd="seg">${menuCible(c)}</select></label>
+      <label class="f">Département<input type="text" data-cmd="dept" value="${esc(c.dept)}" placeholder="56, 29" title="Facultatif : un ou plusieurs codes séparés par des virgules (ex. 56, 29 ou 74, 73 ; BE, CH, IT pour l'Europe)" style="width:92px"></label>
       <label class="f">Canal${sel('canal', [['mail', 'E-mail (Outlook)'], ['instagram', 'Instagram / Facebook']])}</label>
       <label class="f">À partir de${c.cible === 'premium' ? sel('source', [['S51', `Shortlist S51 (${s51.length})`], ['', 'Tout le vivier']]) : '<select disabled><option>Tout le vivier</option></select>'}</label>
       <label class="f">Nombre<input type="number" min="1" max="15" value="${c.nombre}" data-cmd="nombre"></label>
@@ -539,7 +584,7 @@ $('main').addEventListener('change', async e => {
   const t = e.target;
   if(t.dataset.cmd){
     etat.commande[t.dataset.cmd] = t.value;
-    if(t.dataset.cmd === 'cible'){ etat.commande.canal = t.value === 'cible2' ? 'instagram' : 'mail'; etat.commande.source = t.value === 'premium' ? 'S51' : ''; }
+    if(t.dataset.cmd === 'seg'){ const g = segDe(t.value) || SEGMENTS[0]; Object.assign(etat.commande, { seg:g.cle, cible:g.base, canal:g.base === 'cible2' ? 'instagram' : 'mail', source:g.cle === 'premium' ? 'S51' : '' }); }
     dessiner(); return;
   }
   if(t.dataset.video){
@@ -849,7 +894,7 @@ function dessinerLot(){
   if(!items.some(i => i.id === etat.courant)) etat.courant = (items.find(i => i.statut === 'a_relire' || i.statut === 'a_corriger') || items.find(i => i.statut !== 'retire') || items[0] || {}).id || null;
   const o = etat.outlook;
   $('main').innerHTML = `
-  <div class="lotTete"><button class="btn" onclick="retour()">← Retour</button><h1>Lot du ${dateFr(lot.quand)}</h1><span class="sous">${esc(CIBLES[lot.cible] || lot.cible)} · ${nomVideo(lot.video_choix)}</span>
+  <div class="lotTete"><button class="btn" onclick="retour()">← Retour</button><h1>Lot du ${dateFr(lot.quand)}</h1><span class="sous">${esc(libelleCible(lot.cible, true))} · ${nomVideo(lot.video_choix)}</span>
     <span id="iaBarre" class="sous"></span><span style="margin-left:auto"></span>
     <button class="lienb danger" onclick="abandonner()">Abandonner le lot</button>
     ${!o.dispo || !o.configure ? '' : o.connecte ? '<span class="sous">✓ Outlook de Tristan connecté · <button class="lienb" onclick="connecterOutlook()">reconnecter</button></span>' : '<button class="btn" onclick="connecterOutlook()">Connecter l’Outlook de Tristan</button>'}</div>
@@ -1046,7 +1091,7 @@ const remettre = id => statutItem(id, 'a_relire');
 async function remplacer(id){
   const i = item(id), lot = etat.lots.find(l => l.id === i.lot_id), p = prospect(i.prospect_id);
   const autres = etat.items.filter(x => x.lot_id === lot.id && x.statut !== 'retire' && x.id !== id).map(x => prospect(x.prospect_id)).filter(Boolean);
-  const o = { cible:lot.cible, canal:i.contenu.canal, zone:lot.zone || '', quand:lot.quand, source:lot.source || '', video:lot.video_choix, pdf:lot.pdf_choix };
+  const o = { ...decoderCible(lot.cible), canal:i.contenu.canal, zone:lot.zone || '', quand:lot.quand, source:lot.source || '', video:lot.video_choix, pdf:lot.pdf_choix };
   const n = choisir(o, 1, [...autres, p])[0];
   if(!n) return toast('Aucun autre prospect disponible pour ce lot.', true);
   if(!(await confirmer(`Remplacer « ${p.nom} » par « ${n.nom} » (${n.commune || ''}) ?`, 'Remplacer'))) return;
