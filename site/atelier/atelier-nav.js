@@ -72,5 +72,7 @@ async function navAtelierPresentations(){
 
 async function navAtelierDeconnexion(){
   try{ await sb.auth.signOut(); }catch(e){ console.error(e); }
-  window.location.href = (window.navAtelierBase || '')+'federation-accueil.html';
+  const b = window.navAtelierBase || '';
+  const page = location.pathname.split('/').pop() + location.search;
+  window.location.href = b + 'connexion-dossier.html' + (!b && /^[A-Za-z0-9_\-]+\.html(\?[^#]*)?$/.test(page) ? '?suite=' + encodeURIComponent(page) : '');
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Connexion au dossier de présentation</title>
+<title>Connexion</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
@@ -36,7 +36,7 @@
 
   <section id="vueConnexion">
     <h1>Connexion</h1>
-    <p>Dossier de présentation</p>
+    <p id="sousTitre">Dossier de présentation</p>
     <form id="formConnexion" autocomplete="on">
       <label for="mail">Adresse e-mail</label>
       <input id="mail" type="email" autocomplete="username" inputmode="email" required placeholder="prenom@etsgesret.fr">
@@ -89,6 +89,7 @@ const $ = id => document.getElementById(id);
 // Destination après connexion : seulement une page de ce dossier (jamais une adresse extérieure).
 const demande = new URLSearchParams(location.search).get('suite') || '';
 const SUITE = /^[A-Za-z0-9_\-]+\.html(\?[^#]*)?$/.test(demande) ? demande : 'dossier-presentation-v2.html';
+if(!/^dossier-presentation/.test(SUITE)) $('sousTitre').textContent = 'Espace de travail';
 function vue(nom){ ['vueConnexion', 'vueConnecte', 'vueMdp', 'vueCode'].forEach(v => $(v).classList.toggle('cache', v !== nom)); }
 function message(el, texte, ok){ el.textContent = texte || ''; el.classList.toggle('ok', !!ok); }
 function erreurFrancais(e){
