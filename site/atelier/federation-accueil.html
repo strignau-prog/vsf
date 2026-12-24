@@ -191,7 +191,7 @@ async function handleSignUp(){
   if(password!==password2) return msgEl.textContent='Les deux mots de passe ne correspondent pas.';
   msgEl.textContent='Création du compte…';
   try{
-    const {data, error}=await sb.auth.signUp({ email, password, options:{ emailRedirectTo: window.location.origin + '/federation-accueil.html'} });
+    const {data, error}=await sb.auth.signUp({ email, password, options:{ emailRedirectTo: window.location.origin + window.location.pathname} });
     if(error) throw error;
     if(!data.session){
       msgEl.textContent="Compte créé ! Vérifie ta boîte mail (et les spams) pour confirmer ton adresse, puis reviens te connecter avec ton mot de passe.";
@@ -219,7 +219,7 @@ async function handleForgotPassword(){
   const email=document.getElementById('forgotEmail').value.trim(); if(!email) return;
   const msgEl=document.getElementById('forgotMsg'); msgEl.textContent='Envoi…';
   try{
-    const {error}=await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/federation-accueil.html' });
+    const {error}=await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
     if(error) throw error;
     msgEl.textContent="Lien envoyé si ce compte existe. Vérifie ta boîte mail.";
   }catch(err){
