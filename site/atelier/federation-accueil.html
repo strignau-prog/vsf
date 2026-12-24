@@ -143,6 +143,17 @@ const state = { tab:'accueil', federation:null, numeroMembre:'', maFiche:{nom:''
    et récupération de mot de passe. C'est ici, au niveau Fédération, que tout
    compte se crée : jamais directement depuis un atelier.
    ========================================================================= */
+function erreurFr(err){
+  const m = String((err && err.message) || err || '');
+  const s = m.match(/after (\d+) seconds?/i);
+  if(s) return "Pour des raisons de sécurité, patiente " + s[1] + " secondes avant de recommencer.";
+  if(/rate limit|too many/i.test(m)) return "Trop de demandes de mail pour le moment. Patiente quelques minutes, puis recommence.";
+  if(/password should be at least/i.test(m)) return "Le mot de passe est trop court.";
+  if(/new password should be different/i.test(m)) return "Le nouveau mot de passe doit être différent de l'ancien.";
+  if(/auth session missing|session.*(missing|not found)/i.test(m)) return "Ce lien n'est plus valable. Redemande un lien depuis « Mot de passe oublié ».";
+  if(/network|failed to fetch/i.test(m)) return "Connexion impossible : vérifie ton accès à internet.";
+  return "Erreur : " + m;
+}
 let loginIntent = 'connexion';
 function startLogin(intent){ loginIntent = intent; renderLogin(); }
 function renderLogin(msg){
@@ -178,7 +189,7 @@ async function handleSignIn(){
       ? "Email ou mot de passe incorrect."
       : err.message==='Email not confirmed'
         ? "Confirme d'abord ton adresse email (regarde ta boîte mail), puis reviens te connecter."
-        : "Erreur : "+(err.message||err);
+        : erreurFr(err);
   }
 }
 async function handleSignUp(){
@@ -200,7 +211,7 @@ async function handleSignUp(){
   }catch(err){
     msgEl.textContent = err.message==='User already registered'
       ? "Un compte existe déjà avec cet email — connecte-toi plutôt."
-      : "Erreur : "+(err.message||err);
+      : erreurFr(err);
   }
 }
 function renderForgotPassword(){
@@ -223,7 +234,7 @@ async function handleForgotPassword(){
     if(error) throw error;
     msgEl.textContent="Lien envoyé si ce compte existe. Vérifie ta boîte mail.";
   }catch(err){
-    msgEl.textContent="Erreur : "+(err.message||err);
+    msgEl.textContent=erreurFr(err);
   }
 }
 function renderResetPassword(){
@@ -254,7 +265,7 @@ async function handleResetPassword(){
     currentUser = session ? session.user : null;
     await afterLogin();
   }catch(err){
-    msgEl.textContent="Erreur : "+(err.message||err);
+    msgEl.textContent=erreurFr(err);
   }
 }
 async function logout(){ try{ await sb.auth.signOut(); }catch(e){ console.error(e); } currentUser=null; await renderPublicHome(); }
