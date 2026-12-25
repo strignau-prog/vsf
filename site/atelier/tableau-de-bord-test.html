@@ -114,7 +114,7 @@ td select,td input[type=date]{font-size:12.5px;border:1px solid #ddd;border-radi
 const sb = supabase.createClient('https://uuuigousvpijskbdhcal.supabase.co', 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const nf = n => Math.round(Number(n)).toLocaleString('fr-FR');
+const nf = n => Math.round(Number(n)).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');   // espace des milliers bien visible
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const AUJ = iso(new Date());
 const MOIS = AUJ.slice(0, 7);
