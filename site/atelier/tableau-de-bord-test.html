@@ -99,6 +99,7 @@ td select,td input[type=date]{font-size:12.5px;border:1px solid #ddd;border-radi
   .mk{grid-template-columns:repeat(7,104px);overflow-x:auto}
   .kb{grid-template-columns:repeat(7,190px)}
   .fun div{grid-template-columns:90px minmax(0,1fr) 96px}
+  .nbs{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px 16px}
   table.outils thead{display:none}
   table.outils,table.outils tbody,table.outils tr,table.outils td{display:block;width:100%}
   table.outils tr{padding:9px 0;border-bottom:1px solid #eee}
@@ -337,7 +338,7 @@ function accueil(){
       <div class="mk">${mk}</div>
       ${inconnus ? `<span class="alerte">${inconnus} projet(s) dans une étape non classée.</span>` : ''}
       ${chiffresDuMois()}
-      <div>Estimation en ligne : ${D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>'} · <a href="atelier-compte.html?est=${EST}">Changer →</a></div>
+      <div>Estimation en ligne : ${D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>'} · <a href="atelier-compte.html?est=${EST}" style="white-space:nowrap">Changer →</a></div>
     </section>
     <section class="volet"><div class="haut"><h2>Maurice se met en route</h2><a class="ouvrir" href="#route">Ouvrir →</a></div>
       <span class="sous">${D.outils.length} outils · 1er trimestre 2027</span>
