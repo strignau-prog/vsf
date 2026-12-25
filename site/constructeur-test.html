@@ -298,20 +298,24 @@ nav.topnav .navToggle{display:none}
 @media(max-width:820px){.telm{display:block}.wrap,#cpop{display:none!important}nav.topnav .menuItem,nav.topnav .navRight{display:none!important}}
 /* 24 déc. : l'arbre tient dans une colonne ; les quatre niveaux se distinguent d'un coup d'œil */
 #pArbre{max-width:720px}
-.arbre .blc{font-size:12px;color:#8a847b;padding:30px 4px 4px;letter-spacing:.12em}
-.arbre .th{font-size:19px;font-weight:800;text-transform:none;letter-spacing:-.01em;padding:8px 8px 8px 4px;margin-top:6px}
-.arbre .th .n{font-size:12.5px}
-.arbre .pt{font-size:15.5px;font-weight:700;margin:8px 0 2px 26px;padding:5px 8px 5px 4px}
-.arbre .ls{font-size:14.5px;padding:9px 8px 9px 54px;gap:10px}
+/* 25 déc. : resserré. La taille, la graisse et le retrait distinguent les niveaux ; seul un bloc a de l'air au-dessus. */
+.arbre .blc{font-size:11px;line-height:20px;color:#8a847b;padding:0;margin-top:16px;letter-spacing:.09em}
+.arbre .blc:first-child{margin-top:0}
+.arbre .th{font-size:15px;font-weight:600;line-height:20px;min-height:28px;text-transform:none;letter-spacing:0;margin:0;padding:0 8px 0 0;gap:6px}
+.arbre .th .n{font-size:12px;font-weight:400}
+.arbre .pt{font-size:14px;font-weight:500;line-height:20px;min-height:26px;margin:0;padding:0 8px 0 20px}
+.arbre .ls{font-size:14px;line-height:20px;min-height:26px;margin:0;padding:0 8px 0 40px;gap:8px}
+.arbre .lv{margin:0;padding:0 8px 0 0;min-height:28px}.arbre .lv b{font-size:15px;font-weight:600}
 .arbre .ls::before{content:none}
-.arbre .ls .droit{margin-left:4px;gap:8px}
+.arbre .ls .droit{margin-left:0;gap:8px}
 .arbre .com{width:auto;min-width:22px;justify-content:flex-start}
-.arbre .add{padding-left:54px}.arbre .add.th0{padding-left:4px;margin-top:14px}
+.arbre .add{padding:0 8px 0 40px;min-height:26px;display:flex;align-items:center}.arbre .add.th0{padding-left:0;margin-top:0}
+.arbre .add button{line-height:18px;padding:0 9px;font-size:12px}
 .outils .bt.sec{white-space:nowrap}.outils .bt.sec.on{background:#111;color:#fff}
 .outils{flex-wrap:wrap;gap:8px;margin:14px 0 0}.outils .search{flex:1 1 200px;width:auto;max-width:330px}
 .cs_{width:17px;height:17px;flex:none;margin:0;accent-color:#111;cursor:pointer}
 .arbre .ls.sel{background:#f4f2ee}
-.arbre .ls[data-c] .cs_{margin-left:-28px}
+.arbre .ls[data-c] .cs_{margin-left:-25px}
 .barre{position:fixed;left:clamp(16px,2.2vw,48px);bottom:16px;z-index:24;width:min(720px,calc(100vw - 32px));display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1c1a17;color:#fff;border-radius:14px;padding:11px 14px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .barre>b{margin-right:auto}
 .barre button{font-weight:700;font-size:13px;border:0;border-radius:999px;background:#fff;color:#111;padding:6px 14px;cursor:pointer}
@@ -1577,8 +1581,10 @@ $('tr').addEventListener('click',function(e){
   var l=e.target.closest('.ls[data-c]');
   if(l){ouvrirLecon(l.dataset.c);return;}
   var d=e.target.closest('[data-id]');
-  if(d){var id=d.dataset.id;if(S.closed.has(id))S.closed.delete(id);else S.closed.add(id);draw();}
+  if(d){var id=d.dataset.id,th=d.classList.contains('th'),ouvre=S.closed.has(id);if(ouvre)S.closed.delete(id);else S.closed.add(id);draw();if(ouvre&&th)caler(id);}
 });
+/* le thème qu'on ouvre remonte sous le menu : ses leçons se lisent sans faire défiler */
+function caler(id){var e=$('tr').querySelector('.th[data-id="'+id+'"]');if(!e)return;var y=e.getBoundingClientRect().top,n=document.querySelector('nav.topnav');if(y>innerHeight/4)window.scrollBy(0,y-(n?n.offsetHeight:0)-4);}
 $('tr').addEventListener('keydown',function(e){var i=e.target.closest('.ren');if(!i)return;if(e.key==='Enter')valider(i);else if(e.key==='Escape'){S.ren=null;draw();}});
 $('tr').addEventListener('focusout',function(e){var i=e.target.closest('.ren');if(i&&S.ren)setTimeout(function(){if(S.ren===i.dataset.ren&&document.contains(i))valider(i);},0);});
 var glisse=null,glisseT=null;
