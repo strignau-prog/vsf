@@ -765,7 +765,7 @@ function menu(kind,id){
   if(m.sub==='move'){h+='<p>Déplacer vers</p>'+parts.filter(function(p){return !p.arch&&!cache(p.thc);}).sort(function(a,b){return a.thc.localeCompare(b.thc);}).map(function(p){return menuItem('to:'+p.id,p.thc+' · '+p.name);}).join('');}
   else if(m.sub==='niv'){h+='<p>Niveau</p>'+[1,2,3,4].map(function(n){return menuItem('niv:'+n,LV[n-1]);}).join('');}
   else if(m.sub==='pmove'){h+='<p>Déplacer vers le thème</p>'+themes.filter(function(t){return !t.arch&&!cache(t.c);}).map(function(t){return menuItem('pto:'+t.c,t.c+' · '+t.name);}).join('');}
-  else if(kind==='l'){h+=menuItem('ouvrir','Ouvrir la leçon')+menuItem('ren','Renommer')+menuItem('sub:move','Déplacer vers…')+menuItem('sub:niv','Changer de niveau')+menuItem('savoir',byCode[id].pr?'En faire une leçon de savoir':'En faire une leçon pratique')+menuItem('arc','Archiver');}
+  else if(kind==='l'){h+=menuItem('ouvrir','Ouvrir la leçon')+menuItem('ren','Renommer')+menuItem('sub:move','Déplacer vers…')+menuItem('sub:niv','Changer de niveau')+(adm?menuItem('savoir',byCode[id].pr?'Forcer : leçon de savoir':'Forcer : leçon pratique'):'')+menuItem('arc','Archiver');}
   else if(kind==='p'){h+=menuItem('ren','Renommer la partie')+menuItem('sub:pmove','Déplacer vers un autre thème')+menuItem('addl','+ Ajouter une leçon ici')+menuItem('arc','Archiver la partie');}
   else {h+=menuItem('ren','Renommer le thème')+menuItem('addp','+ Ajouter une partie')+menuItem('arc','Archiver le thème');}
   if(adm&&!m.sub)h+='<p>Super admin</p>'+menuItem('rest','Voir les archives');
@@ -1187,7 +1187,6 @@ function panel(){
   function choix(cle_,libelle,items){return '<span class="mw"><button type="button" data-mm="'+cle_+'">'+libelle+' ▾</button>'+(S.mm===cle_?'<div class="menu">'+items+'</div>':'')+'</span>';}
   h+='<div class="meta">'+(adm?'<span>'+esc(l.code)+'</span>':'');
   h+=libre&&l.n===l.n2?choix('niv',lvl,[1,2,3,4].map(function(n){return menuItem('niv:'+n,LV[n-1]);}).join('')):'<span'+(l.n!==l.n2?' title="Sur deux niveaux : se change depuis la Production"':'')+'>'+lvl+'</span>';
-  h+=libre?choix('sav',l.pr?'leçon pratique':'leçon de savoir',menuItem('pr:1','Leçon pratique : un geste')+menuItem('pr:0','Leçon de savoir : sans geste')):'<span>'+(l.pr?'leçon pratique':'leçon de savoir')+'</span>';
   h+=(l.entr?'':pastille(l))+'<span class="'+(e==='brouillon'?'y':e==='relue'?'gr':'')+'">'+lib(e)+'</span>'+(adm?'<span class="dk">modèle '+(l.modele||1)+'</span>':'')+(l.demo?'<span class="dm">démo</span>':'')+'</div>';
   h+='<div class="ong">'+MO.map(function(mm,i){
     var st=etatMoment(l,mm.k),no=i===0&&!l.sur;
@@ -1196,7 +1195,7 @@ function panel(){
   var dv=C[l.c]&&C[l.c].length?'':apports(l,m.k);if(dv)h+='<div class="devous"><b>De vous</b>'+dv+'</div>';   /* la liste ne reste que pour une leçon encore sans écrans */
   var cs=contenus(l.c,m.k);
   var lire=(l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):MO.some(function(x){return contenus(l.c,x.k).length;}));
-  var plus=(e==='à écrire'&&!demandes[l.c]?'<button type="button" class="mi" id="prep">Préparer le brouillon</button>':'')+
+  var plus=(adm&&libre?'<button type="button" class="mi" id="forcer">Forcer : leçon '+(l.pr?'de savoir':'pratique')+'</button>':'')+
     (lire?'<a class="mi" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.c)+'">Parcourir la leçon ↗</a>':'')+
     '<button type="button" class="mi" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button>';
   h+='<div class="acts" id="ecrans"><button class="pill g" id="okb"'+(cs.length?'':' disabled')+'>'+(estBon(l,m.k)?'Retirer « C’est bon »':'C’est bon pour '+m.w)+'</button>'+
@@ -1213,7 +1212,8 @@ function panel(){
     h+='<div class="scene"><button type="button" class="fl" data-ec="'+(ie-1)+'" aria-label="Écran précédent"'+(ie?'':' disabled')+'>‹</button><div class="phones'+(S.vue==='ord'?' ord':'')+'">'+ecran(l,cs[ie],S.cs)+'</div><button type="button" class="fl" data-ec="'+(ie+1)+'" aria-label="Écran suivant"'+(ie<cs.length-1?'':' disabled')+'>›</button></div><p class="num">écran '+(ie+1)+' sur '+cs.length+'</p>';
   }
   else if(S.cs===0&&!l.sur)h+='<div class="empty">Pas d’essai seul ici : l’apprenant commence à Imite.</div>';
-  else h+='<div class="empty">Pas encore d’écrans. '+(l.pr?'Déposez la photo du beau, la vidéo et vos ratés : le brouillon des 4 moments sera préparé à partir d’eux.':'Déposez une note vocale de 5 minutes : le brouillon des 4 moments sera préparé à partir d’elle.')+'</div>';
+  else if(C[l.c]&&C[l.c].length)h+='<div class="empty">Pas encore d’écrans.</div>';
+  else h+='<div class="empty">Pas encore d’écrans. Claude prépare un brouillon à partir du titre ; vous le corrigerez ensuite.'+(libre&&!demandes[l.c]?'<p><button type="button" class="pill p" id="prep">Demander le brouillon</button></p>':'')+'</div>';
   h+=manquants(l,m);
   h+='</div>';
   var hauts={};P.querySelectorAll('.ph[data-cid] .body').forEach(function(x){hauts[x.parentNode.dataset.cid]=x.scrollTop;});   /* chaque écran garde sa place */
@@ -1310,9 +1310,19 @@ function blocDe(id){var t=trouve(id+'~x');return t.b;}
 async function ecrire(l,faire,message){
   if(occupe){toast('Un instant : le geste précédent s’enregistre.');return;}
   occupe=true;
+  var avant=nature(l);
   try{await faire();toast(message);}catch(e){toast(e&&e.message||'Rien n’a été enregistré. Vérifiez votre connexion.');}
   try{await relire(l.c);}catch(e){}
+  var apres=nature(l);
+  if(apres&&apres!==avant){try{await rpc('vsf_form_arbre_savoir',{p_code:l.c,p_savoir:apres==='savoir'});l.pr=apres==='pratique';}catch(e){}}
   occupe=false;draw();panel();
+}
+/* pratique ou savoir, d'après l'Épate : un dépôt de photo = pratique ; des questions sans dépôt = savoir ; sinon on ne touche à rien.
+   La base n'est corrigée que si un changement de l'Épate fait basculer la nature : un choix forcé tient jusque-là. */
+function nature(l){
+  var bs=[];contenus(l.c,'exerce').forEach(function(c){bs=bs.concat(B[c.id]||[]);});
+  if(bs.some(function(b){return b.type==='depot'&&['vocal','video','fichier'].indexOf((b.champs||{}).genre)<0;}))return 'pratique';
+  return bs.some(function(b){return b.type==='question';})?'savoir':null;
 }
 function verifie(r){if(r.error)throw r.error;if(!r.data||(Array.isArray(r.data)&&!r.data.length))throw new Error('La base a refusé : réservé au super administrateur.');return r.data;}
 function poserBloc(l,m,type,cible){
@@ -1439,9 +1449,9 @@ function brancher(l,m,ctx){
   P.querySelectorAll('[data-mm]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.mm=S.mm===b.dataset.mm?null:b.dataset.mm;panel();};});
   P.querySelectorAll('.meta [data-a]').forEach(function(d){d.onclick=function(ev){
     ev.stopPropagation();var a=d.dataset.a;S.mm=null;panel();
-    if(a.indexOf('niv:')===0){action('l',l.c,a);return;}
-    var pr=a==='pr:1';if(pr!==l.pr)geste(pr?'C’est maintenant une leçon pratique.':'C’est maintenant une leçon de savoir.','vsf_form_arbre_savoir',{p_code:l.c,p_savoir:!pr},null,true);
+    if(a.indexOf('niv:')===0)action('l',l.c,a);
   };});
+  var fo=$('forcer');if(fo)fo.onclick=function(){S.mm=null;panel();geste(l.pr?'C’est maintenant une leçon de savoir.':'C’est maintenant une leçon pratique.','vsf_form_arbre_savoir',{p_code:l.c,p_savoir:l.pr},null,true);};
   ['titre','crayon'].forEach(function(i){var e=$(i);if(e)e.onclick=function(){S.renT=l.c;panel();var c=$('rt');c.focus();c.select();};});
   var rt=$('rt');if(rt){
     var fini=function(garder){if(S.renT!==l.c)return;var v=rt.value.trim();S.renT=null;panel();if(garder&&v&&v!==l.t)geste('Leçon renommée.','vsf_form_arbre_renommer',{p_type:'module',p_ref:l.c,p_titre:v});};
