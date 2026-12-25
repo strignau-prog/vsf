@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tableau de bord (copie de test) · Maurice</title>
+<script src="boite-message.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="atelier-nav.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--pale:#FDE3E3;--gris:#f5f5f4;--encre:#111;--doux:#666}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--encre);font:15px/1.45 Inter,Arial,sans-serif}
+main{padding:22px clamp(16px,2vw,32px) 40px}
+h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em}
+h2{margin:0;font-size:18px;font-weight:800}
+h3{margin:0 0 8px;font-size:15px}
+a{color:#111}
+button,input,select{font:inherit;color:#111}
+.test{display:inline-block;font-size:12px;color:#7a5b00;background:#fff3c4;border-radius:999px;padding:2px 10px;font-weight:600;margin-bottom:12px}
+.sous{color:var(--doux);font-size:13px}
+.tete{display:flex;justify-content:space-between;gap:24px;align-items:center;background:var(--gris);padding:16px 20px;margin-bottom:14px}
+.tete>div:first-child{flex:1}
+.tete h2{margin-bottom:8px}
+.prio{display:flex;gap:10px;align-items:center;margin:6px 0}
+.prio input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--vert);flex:none;cursor:pointer}
+.prio input[type=text]{flex:1;max-width:620px;border:0;border-bottom:1px solid #ccc;background:transparent;padding:3px 2px}
+.prio input[type=text]:placeholder-shown{background:var(--pale)}
+.prio.fait span,.prio.fait input[type=text]{text-decoration:line-through;color:var(--doux)}
+.j{text-align:right;flex:none}.j b{display:block;font-size:44px;font-weight:800;line-height:1}
+.grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.volet{border:1px solid #e4e4e1;padding:16px 20px;display:flex;flex-direction:column;gap:11px}
+.large{grid-column:1/-1}
+.haut{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ouvrir{font-weight:700;white-space:nowrap;font-size:14px;text-decoration:none}
+.mk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mk div{background:var(--gris);padding:9px 11px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
+.mk i{font-style:normal;font-size:12.5px;font-weight:600}
+.mk b{font-size:26px;font-weight:800;line-height:1}
+.mk div.al{box-shadow:inset 0 0 0 2px var(--rouge)}
+.mk small{color:var(--rouge);font-weight:700;font-size:11.5px}
+.nbs{display:flex;flex-wrap:wrap;gap:10px 30px}
+.nb b{display:block;font-size:24px;font-weight:800;line-height:1.2}
+.nb span{display:block;font-size:12.5px;color:var(--doux)}
+.nb.vide b{font-size:13.5px;font-weight:500;color:var(--doux);line-height:29px}
+.nb.saisir b{display:inline-block;font-size:13.5px;font-weight:500;background:var(--pale);border-radius:3px;padding:0 8px;line-height:29px}
+.aremplir{background:var(--pale);padding:1px 8px;border-radius:3px}
+.alerte{color:var(--rouge);font-weight:700;font-size:13px}
+.pst{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:3px;white-space:nowrap;border:1px solid transparent}
+.pst.jaune{background:var(--jaune)}.pst.vert{background:var(--vert);color:#fff}.pst.pale{background:var(--pale)}
+.pst.gris{background:#e7e7e4}.pst.rouge{background:var(--rouge);color:#fff}
+.ligne{display:flex;flex-wrap:wrap;gap:6px}
+.fun{display:grid;gap:5px}
+.fun div{display:grid;grid-template-columns:100px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:13.5px}
+.fun s{display:block;height:11px;background:#111;text-decoration:none;min-width:2px}
+.fun b{text-align:right}
+.fun em{font-style:normal;font-size:12px;color:var(--doux)}
+.fun em.aremplir{justify-self:start;color:#111}
+.pied{margin-top:14px;background:var(--gris);padding:14px 20px;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center}
+.pied .g{font-size:17px;font-weight:800}
+.bas{margin-top:14px;font-size:13px;color:var(--doux)}
+.retour{display:inline-block;border:1.5px solid #111;padding:6px 14px;font-weight:700;font-size:14px;margin-bottom:14px;text-decoration:none}
+.btn{border:1.5px solid #111;background:#fff;border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.btn.plein{background:#111;color:#fff}
+.lienb{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer;font-size:13px;color:#111}
+.filtres{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.filtres button{border:1.5px solid #111;background:#fff;padding:4px 13px;font-weight:600;font-size:13.5px;cursor:pointer}
+.filtres button.on{background:#111;color:#fff}
+.defile{overflow-x:auto}
+.kb{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:6px}
+.col{background:var(--gris);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:230px}
+.col h4{margin:0;display:flex;justify-content:space-between;font-size:13px}
+.kc{background:#fff;padding:8px 9px;font-size:12.5px;overflow-wrap:anywhere}
+.kc.al{box-shadow:inset 0 0 0 2px var(--rouge)}
+.kc a{display:block;font-size:13.5px;font-weight:700;text-decoration:none}
+.kc small{display:block;color:var(--doux)}.kc.al small{color:var(--rouge);font-weight:700}
+.kc label{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:12px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--doux);font-weight:600;padding:6px 10px;border-bottom:1.5px solid #111}
+td{padding:6px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+tr.g td{font-weight:800;padding-top:13px;border-bottom:1.5px solid #111}
+td select,td input[type=date]{font-size:12.5px;border:1px solid #ddd;border-radius:4px;padding:1px 4px;background:#fff}
+.epv{font-size:12px;background:var(--gris);padding:1px 7px;white-space:nowrap}
+.compte{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.compte>div{background:var(--gris);padding:10px 16px;min-width:120px}
+.compte b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.compte span{font-size:12.5px}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:14px}
+.saisie{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--gris);padding:12px 16px;margin-top:10px}
+.saisie label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--doux)}
+.saisie input{border:1px solid #ccc;border-radius:4px;padding:4px 8px;width:140px;background:#fff}
+@media(max-width:900px){
+  main{padding:14px 12px 30px}
+  .grille,.deux{grid-template-columns:minmax(0,1fr)}
+  .tete{flex-direction:column;align-items:stretch;gap:12px}.j{text-align:left}
+  .mk{grid-template-columns:repeat(7,104px);overflow-x:auto}
+  .kb{grid-template-columns:repeat(7,190px)}
+  .fun div{grid-template-columns:90px minmax(0,1fr) 96px}
+  table.outils thead{display:none}
+  table.outils,table.outils tbody,table.outils tr,table.outils td{display:block;width:100%}
+  table.outils tr{padding:9px 0;border-bottom:1px solid #eee}
+  table.outils td{border:0;padding:2px 0}
+  table.outils tr.g{border-bottom:1.5px solid #111;padding:14px 0 2px}
+}
+</style>
+</head>
+<body>
+<nav class="topnav" id="nav"></nav>
+<main id="m"><p class="sous">Chargement…</p></main>
+<script>
+const sb = supabase.createClient('https://uuuigousvpijskbdhcal.supabase.co', 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const nf = n => Math.round(Number(n)).toLocaleString('fr-FR');
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const AUJ = iso(new Date());
+const MOIS = AUJ.slice(0, 7);
+const LUNDI = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
+const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+const dateFr = (s, opt) => s ? new Date(s.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', opt || { day:'numeric', month:'long', year:'numeric' }) : '';
+const court = s => dateFr(s, { day:'numeric', month:'short' });
+const moisFr = m => { const t = new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month:'long', year:'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+const COLONNES = [['demande','Demande'],['estimation','Estimation'],['devis','Devis'],['bat','BAT'],['preparation','Préparation'],['chantier','Chantier'],['facture','Facture']];
+const ETATS = { actif_a_tester:['actif, à tester','jaune'], a_activer:['à activer','jaune'], a_faire:['à faire','pale'], question:['question','gris'], en_service:['en service','vert'] };
+const HG = ['premium','prescripteur'];
+
+let EST = null, SUPER = false, D = null, FILTRE = 'tous';
+
+async function lire(promesse){ const r = await promesse; if(r.error) throw r.error; return r.data; }
+async function toutLire(table, colonnes){
+  let lignes = [], de = 0;
+  for(;;){
+    const lot = await lire(sb.from(table).select(colonnes).order('id').range(de, de + 999));
+    lignes = lignes.concat(lot); if(lot.length < 1000) return lignes; de += 1000;
+  }
+}
+
+async function demarrer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ location.href = 'connexion-dossier.html?suite=tableau-de-bord-test.html'; return; }
+  EST = new URLSearchParams(location.search).get('est');
+  if(!EST){
+    const r = await sb.from('tdb_reglages').select('establishment_id').limit(1);
+    EST = r.data && r.data[0] && r.data[0].establishment_id;
+  }
+  if(!EST){
+    const m = await sb.from('members').select('establishment_id').eq('user_id', session.user.id).limit(1);
+    EST = m.data && m.data[0] && m.data[0].establishment_id;
+  }
+  // Le droit est vérifié par la base. Les autres comptes vont au Kanban.
+  const droit = await sb.rpc('tdb_peut_lire', { p_est: EST });
+  if(droit.data !== true){ location.replace('client-projet.html' + (EST ? '?est=' + EST : '')); return; }
+  SUPER = (await sb.rpc('vsf_est_super_admin')).data === true;
+  $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
+  await charger();
+  window.addEventListener('hashchange', () => { dessiner(); window.scrollTo(0, 0); });
+}
+
+async function charger(){
+  const par = t => sb.from(t).select('*').eq('establishment_id', EST);
+  const [reglages, priorites, projets, colonnes, plus, etapes, devis, outils, mois, tournages] = await Promise.all([
+    lire(par('tdb_reglages').single()),
+    lire(par('tdb_priorites').eq('semaine', LUNDI).order('rang')),
+    lire(sb.from('projets').select('id,nom,nom_projet,client_nom,client_email,etape,devis_id').eq('establishment_id', EST).order('created_at')),
+    lire(par('tdb_colonnes')),
+    lire(par('tdb_projets')),
+    lire(sb.from('etapes_kanban').select('cle,label')),
+    lire(sb.from('devis').select('id,statut,historique,created_at,notes_client').eq('establishment_id', EST)),
+    lire(par('tdb_outils').order('ordre')),
+    lire(par('tdb_mois').order('mois')),
+    lire(par('tdb_tournages').order('le'))
+  ]);
+  D = { reglages, priorites, projets, colonnes, plus, etapes, devis, outils, mois, tournages, prospects:null, lecons:null, ouverte:null };
+  // Ces trois lectures viennent d'ailleurs : si l'une échoue, on le dit au lieu d'afficher zéro.
+  await Promise.all([
+    toutLire('pros_prospects', 'id,email,groupe_cible,statut,ajoute_le,dernier_mail,nb_mails').then(x => { D.prospects = x; }).catch(e => console.error(e)),
+    lire(sb.rpc('tdb_lecons', { p_est: EST })).then(x => { D.lecons = x && x[0]; }).catch(e => console.error(e)),
+    lire(sb.from('devis_reglages').select('estimation_ouverte').eq('establishment_id', EST).maybeSingle()).then(x => { D.ouverte = x ? x.estimation_ouverte !== false : true; }).catch(e => console.error(e))
+  ]);
+  dessiner();
+}
+
+/* ---------- calculs ---------- */
+const nbHtml = (n, t) => `<div class="nb"><b>${n}</b><span>${t}</span></div>`;
+const vide = t => `<div class="nb vide"><b>Pas encore de données</b><span>${t}</span></div>`;
+const saisir = t => `<div class="nb saisir"><b>à saisir</b><span>${t}</span></div>`;
+const illisible = t => `<div class="nb vide"><b>Lecture impossible</b><span>${t}</span></div>`;
+
+function plusDe(p){ return D.plus.find(x => x.projet_id === p.id); }
+function hautDeGamme(p){
+  const x = plusDe(p);
+  if(x && x.haut_de_gamme !== null) return x.haut_de_gamme;
+  const mail = (p.client_email || '').trim().toLowerCase();
+  return !!mail && (D.prospects || []).some(o => HG.includes(o.groupe_cible) && (o.email || '').trim().toLowerCase() === mail);
+}
+function colonneDe(p){ const c = D.colonnes.find(x => x.etape_cle === p.etape); return c ? c.colonne : null; }
+// Pas de rouge avant l'activation du Kanban, ni tant qu'on ignore depuis quand le projet est dans sa colonne.
+function attente(p){
+  const actif = D.reglages.kanban_actif_le, x = plusDe(p);
+  if(AUJ < actif || !x || !x.colonne_depuis) return null;
+  const depuis = x.colonne_depuis.slice(0, 10);
+  return jours(depuis > actif ? depuis : actif, AUJ);
+}
+const evenements = statut => D.devis.flatMap(d => (d.historique || []).filter(h => h.statut === statut && h.date).map(h => ({ devis:d.id, date:h.date })));
+const duMois = (liste, champ) => liste.filter(x => String(x[champ] || '').slice(0, 7) === MOIS);
+const moisSaisi = () => D.mois.find(m => m.mois.slice(0, 7) === MOIS) || {};
+
+function chiffresDuMois(){
+  const enLigne = D.devis.filter(d => d.notes_client && d.notes_client.envoiEstimationClient);
+  const envoyes = evenements('envoye'), signes = evenements('signe'), m = moisSaisi();
+  const distincts = l => new Set(duMois(l, 'date').map(x => x.devis)).size;
+  const nom = moisFr(MOIS).split(' ')[0].toLowerCase();
+  return `<div class="nbs">
+    ${D.devis.length ? nbHtml(duMois(D.devis, 'created_at').length, 'demandes de chiffrage en ' + nom) : vide('demandes de chiffrage')}
+    ${enLigne.length ? nbHtml(duMois(enLigne, 'created_at').length, 'estimations en ligne en ' + nom) : vide('estimations en ligne')}
+    ${envoyes.length ? nbHtml(distincts(envoyes), 'devis envoyés en ' + nom) : vide('devis envoyés')}
+    ${signes.length ? nbHtml(distincts(signes), 'devis signés en ' + nom) : vide('devis signés')}
+    ${m.factures_meg != null ? nbHtml(nf(m.factures_meg), 'facturés dans MEG Compta') : saisir('facturés dans MEG Compta')}
+  </div>`;
+}
+
+function prospection(){
+  if(!D.prospects) return null;
+  const v = D.prospects.filter(p => p.statut !== 'Hors cible');
+  const hg = v.filter(p => HG.includes(p.groupe_cible));
+  const mails = duMois(D.prospects, 'dernier_mail');
+  const contactes = hg.filter(p => p.nb_mails > 0 || /contacté/i.test(p.statut));
+  const envoyes = new Set(evenements('envoye').map(x => x.devis));
+  const projetsHg = D.projets.filter(hautDeGamme);
+  const rdv = D.mois.filter(m => m.rendez_vous != null);
+  const signes = evenements('signe');
+  const annee = '2027';
+  return {
+    v, hg, contactes,
+    prescripteurs: v.filter(p => p.groupe_cible === 'prescripteur').length,
+    commerces: v.filter(p => p.groupe_cible === 'cible2').length,
+    nouveaux: duMois(D.prospects, 'ajoute_le').filter(p => p.statut !== 'Hors cible').length,
+    mailsCommerces: mails.filter(p => p.groupe_cible === 'cible2').length,
+    mailsHg: mails.filter(p => HG.includes(p.groupe_cible)).length,
+    aDesMails: D.prospects.some(p => p.dernier_mail),
+    rdv: rdv.length ? rdv.reduce((s, m) => s + m.rendez_vous, 0) : null,
+    devis: envoyes.size ? projetsHg.filter(p => envoyes.has(p.devis_id)).length : null,
+    signes: signes.length ? projetsHg.filter(p => signes.some(x => x.devis === p.devis_id && x.date.slice(0, 4) === annee)).length : null
+  };
+}
+
+function entonnoir(x){
+  const max = Math.max(x.hg.length, 1);
+  const barre = (nom, n, absent, suffixe) => `<div><span>${nom}</span>${n === null
+    ? `<em class="${absent === 'à saisir' ? 'aremplir' : ''}">${absent}</em><b>${suffixe || ''}</b>`
+    : `<s style="width:${n ? Math.max(n / max * 100, 1) : 0}%"></s><b>${nf(n)}${suffixe ? ' ' + suffixe : ''}</b>`}</div>`;
+  return `<div class="fun">
+    ${barre('Pistes', x.hg.length)}
+    ${barre('Contactés', x.contactes.length)}
+    ${barre('Rendez-vous', x.rdv, 'à saisir')}
+    ${barre('Devis', x.devis, 'Pas encore de données')}
+    ${barre('Signés', x.signes, 'Pas encore de données', '/ ' + D.reglages.objectif_haut_de_gamme)}
+  </div>`;
+}
+
+function etatOutil(o){
+  const limite = o.prevu_le || o.decision_le;
+  const retard = o.etat !== 'en_service' && limite && limite < AUJ;
+  const [texte, couleur] = ETATS[o.etat];
+  return `<span class="pst ${retard ? 'rouge' : couleur}">${texte}${retard ? ' · en retard' : ''}</span>`;
+}
+const outilsParMois = m => D.outils.filter(o => String(o.prevu_le || o.decision_le || '').slice(0, 7) === m).length;
+
+/* ---------- les écrans ---------- */
+function entete(){
+  const r = D.reglages;
+  const lignes = [1, 2, 3].map(rang => {
+    const p = D.priorites.find(x => x.rang === rang);
+    if(!p && !SUPER) return '';
+    return `<div class="prio${p && p.cochee_le ? ' fait' : ''}">
+      <input type="checkbox" ${p ? `data-cocher="${p.id}"` : 'disabled'} ${p && p.cochee_le ? 'checked' : ''} aria-label="Priorité ${rang} faite">
+      ${SUPER ? `<input type="text" data-prio="${rang}" value="${esc(p ? p.texte : '')}" placeholder="Priorité ${rang} à écrire">` : `<span>${esc(p.texte)}</span>`}
+    </div>`;
+  }).join('');
+  const cible = AUJ <= r.bilan1 ? ['Bilan 1', r.bilan1] : ['Bilan 2', r.bilan2];
+  return `<div class="tete">
+    <div><h2>Cette semaine</h2>${lignes || '<span class="sous">Pas encore de priorités cette semaine.</span>'}</div>
+    <div class="j">${AUJ <= r.bilan2 ? `<b>J-${jours(AUJ, cible[1])}</b><span class="sous">avant le ${cible[0]} · ${dateFr(cible[1])}</span>` : '<span class="sous">Les deux bilans sont passés.</span>'}
+      ${SUPER ? '<div><button class="lienb" data-ouvre="dates">modifier les dates</button></div>' : ''}</div>
+  </div>
+  <form class="saisie" id="dates" hidden style="margin:-8px 0 14px">
+    <label>Bilan 1<input type="date" name="bilan1" value="${r.bilan1}" required></label>
+    <label>Bilan 2<input type="date" name="bilan2" value="${r.bilan2}" required></label>
+    <button class="btn plein">Enregistrer</button>
+  </form>`;
+}
+
+function piedFixe(){
+  const m = moisSaisi();
+  const v = x => x != null ? nf(x) + ' €' : '<span class="aremplir">à saisir</span>';
+  return `<div class="pied">
+    <span class="g">Fixe du mois : ${v(m.fixe_total)}, tout compris</span>
+    <span>LinkedIn Business ${v(m.fixe_linkedin)}</span><span>Maurice ${v(m.fixe_maurice)}</span>
+    <span>IA ${v(m.fixe_ia)}</span><span>Lusha ${v(m.fixe_lusha)}</span>
+    <span class="sous">compte rendu détaillé le 1er du mois</span>
+    ${SUPER ? '<button class="btn" data-ouvre="saisieMois">Saisir le mois</button>' : ''}
+  </div>
+  ${SUPER ? formulaireMois() : ''}`;
+}
+function formulaireMois(){
+  const m = moisSaisi();
+  const c = (nom, texte) => `<label>${texte}<input type="number" min="0" step="1" name="${nom}" value="${m[nom] != null ? Math.round(m[nom]) : ''}"></label>`;
+  return `<form class="saisie" id="saisieMois" hidden><b style="width:100%">${moisFr(MOIS)}</b>
+    ${c('fixe_total','Fixe, tout compris (€)')}${c('fixe_linkedin','LinkedIn Business (€)')}${c('fixe_maurice','Maurice (€)')}${c('fixe_ia','IA (€)')}${c('fixe_lusha','Lusha (€)')}
+    ${c('lusha_emails','E-mails trouvés par Lusha')}${c('rendez_vous','Rendez-vous')}${c('factures_meg','Factures MEG Compta')}
+    <button class="btn plein">Enregistrer</button></form>`;
+}
+
+function accueil(){
+  const ouverts = D.projets.filter(p => colonneDe(p) && colonneDe(p) !== 'hors_tableau');
+  const inconnus = D.projets.filter(p => !colonneDe(p)).length;
+  const mk = COLONNES.map(([cle, nom]) => {
+    const l = ouverts.filter(p => colonneDe(p) === cle), tard = l.filter(p => attente(p) > 10).length;
+    return `<div class="${tard ? 'al' : ''}"><i>${nom}</i><b>${l.length}</b>${tard ? `<small>${tard} depuis + de 10 jours</small>` : ''}</div>`;
+  }).join('');
+  const nbEtat = e => D.outils.filter(o => o.etat === e).length;
+  const retards = D.outils.filter(o => o.etat !== 'en_service' && (o.prevu_le || o.decision_le) && (o.prevu_le || o.decision_le) < AUJ).length;
+  const etats = ['en_service','actif_a_tester','a_activer','a_faire','question'].filter(nbEtat)
+    .map(e => `<span class="pst ${ETATS[e][1]}">${nbEtat(e)} · ${ETATS[e][0]}</span>`).join('');
+  const x = prospection(), m = moisSaisi();
+  const faites = D.tournages.filter(t => t.fait).length;
+  const prochain = D.tournages.find(t => !t.fait && t.le >= AUJ);
+  const L = D.lecons, r = D.reglages;
+  return `<span class="test">copie de test, non reliée au menu</span>
+  ${entete()}
+  <div class="grille">
+    <section class="volet large"><div class="haut"><h2>Les projets clients</h2><a class="ouvrir" href="#projets">Ouvrir →</a></div>
+      <div class="mk">${mk}</div>
+      ${inconnus ? `<span class="alerte">${inconnus} projet(s) dans une étape non classée.</span>` : ''}
+      ${chiffresDuMois()}
+      <div>Estimation en ligne : ${D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>'} · <a href="atelier-compte.html?est=${EST}">Changer →</a></div>
+    </section>
+    <section class="volet"><div class="haut"><h2>Maurice se met en route</h2><a class="ouvrir" href="#route">Ouvrir →</a></div>
+      <span class="sous">${D.outils.length} outils · 1er trimestre 2027</span>
+      <div class="ligne">${etats}</div>
+      ${retards ? `<span class="alerte">${retards} date(s) dépassée(s)</span>` : ''}
+      <div class="nbs">${nbHtml(outilsParMois('2027-01'), 'prévus en janvier')}${nbHtml(outilsParMois('2027-02'), 'en février')}${nbHtml(outilsParMois('2027-03'), 'en mars')}</div>
+      <b>1er avril : test global, dossier EPV</b>
+    </section>
+    <section class="volet"><div class="haut"><h2>La prospection</h2><a class="ouvrir" href="#prospection">Ouvrir →</a></div>
+      ${x ? `<div class="nbs">${nbHtml(nf(x.v.length), 'pistes dans le vivier')}${nbHtml('+ ' + nf(x.nouveaux), 'ajoutées ce mois-ci')}
+          ${x.aDesMails ? nbHtml(x.mailsCommerces, 'mails petits commerces ce mois') + nbHtml(x.mailsHg, 'mails haut de gamme ce mois') : vide('mails du mois')}</div>
+        <span class="sous">Haut de gamme : ${nf(x.hg.length)} pistes, dont prescripteurs : ${nf(x.prescripteurs)}</span>
+        ${entonnoir(x)}` : illisible('page Prospection')}
+      <div class="nbs">${m.lusha_emails != null ? nbHtml(nf(m.lusha_emails), 'e-mails trouvés par Lusha ce mois') : saisir('e-mails trouvés par Lusha ce mois')}</div>
+    </section>
+    <section class="volet large"><div class="haut"><h2>Le parcours Ambassadeur</h2><a class="ouvrir" href="#parcours">Ouvrir →</a></div>
+      <div class="nbs">
+        ${L ? nbHtml(`${L.validees} sur ${L.total}`, 'leçons du 1er niveau validées') : illisible('leçons du 1er niveau')}
+        ${D.tournages.length ? nbHtml(`${faites} sur ${r.tournages_objectif}`, 'journées de tournage faites') : saisir(`journées de tournage (sur ${r.tournages_objectif})`)}
+        ${prochain ? nbHtml(court(prochain.le), 'prochain tournage') : saisir('prochain tournage')}
+        ${r.preinscrits != null ? nbHtml(`${r.preinscrits} sur ${r.preinscrits_objectif}`, 'apprenants préinscrits') : saisir(`apprenants préinscrits (sur ${r.preinscrits_objectif})`)}
+      </div>
+    </section>
+  </div>
+  ${piedFixe()}
+  <p class="bas"><a href="atelier-compte.html?est=${EST}">Ancien accueil →</a></p>`;
+}
+
+const retour = '<a class="retour" href="#">← Retour au tableau de bord</a><br>';
+
+function ecranProjets(){
+  const liste = D.projets.filter(p => colonneDe(p) && colonneDe(p) !== 'hors_tableau')
+    .filter(p => FILTRE === 'tous' || (FILTRE === 'hg') === hautDeGamme(p));
+  const cols = COLONNES.map(([cle, nom]) => {
+    const l = liste.filter(p => colonneDe(p) === cle);
+    return `<div class="col"><h4>${nom}<span>${l.length}</span></h4>${l.map(p => {
+      const a = attente(p);
+      return `<div class="kc${a > 10 ? ' al' : ''}"><a href="client-projet.html?est=${EST}">${esc(p.nom_projet || p.nom || p.client_nom || 'Sans nom')}</a>
+        ${p.client_nom && p.client_nom !== (p.nom_projet || p.nom) ? `<small>${esc(p.client_nom)}</small>` : ''}
+        ${a > 10 ? `<small>${a} jours dans cette colonne</small>` : ''}
+        <label><input type="checkbox" data-gamme="${p.id}" ${hautDeGamme(p) ? 'checked' : ''}> haut de gamme</label></div>`;
+    }).join('')}</div>`;
+  }).join('');
+  const b = (cle, texte) => `<button type="button" data-filtre="${cle}" class="${FILTRE === cle ? 'on' : ''}">${texte}</button>`;
+  return `${retour}<h1>Les projets clients</h1>
+    <div class="filtres">${b('tous','Tous')}${b('commerces','Petits commerces')}${b('hg','Haut de gamme')}</div>
+    <div class="defile"><div class="kb">${cols}</div></div>
+    <h3 style="margin-top:22px">${moisFr(MOIS)}</h3>${chiffresDuMois()}
+    <p class="bas">Les cartes se déplacent dans le Kanban des chantiers, pas ici.${AUJ < D.reglages.kanban_actif_le ? ` Le compteur des 10 jours démarre le ${dateFr(D.reglages.kanban_actif_le)}.` : ''}</p>`;
+}
+
+function ecranRoute(){
+  let etape = '';
+  const lignes = D.outils.map(o => {
+    const titre = o.etape !== etape ? `<tr class="g"><td colspan="5">${esc(o.etape)}</td></tr>` : '';
+    etape = o.etape;
+    const date = o.prevu_le ? court(o.prevu_le) : o.decision_le ? 'décision ' + court(o.decision_le) : '—';
+    return titre + `<tr><td>${esc(o.nom)}</td>
+      <td>${etatOutil(o)}${SUPER ? ` <select data-etat="${o.id}" aria-label="État de ${esc(o.nom)}">${Object.entries(ETATS).map(([k, v]) => `<option value="${k}"${k === o.etat ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>` : ''}</td>
+      <td>${date}</td><td>${esc(o.gain)}</td><td>${o.preuve_epv ? `<span class="epv">${esc(o.preuve_epv)}</span>` : ''}</td></tr>`;
+  }).join('');
+  const service = D.outils.filter(o => o.etat === 'en_service').length;
+  return `${retour}<h1>Maurice se met en route</h1><p class="sous">1er trimestre 2027</p>
+    <div class="compte"><div><b>${outilsParMois('2027-01')}</b><span>janvier</span></div><div><b>${outilsParMois('2027-02')}</b><span>février</span></div>
+      <div><b>${outilsParMois('2027-03')}</b><span>mars</span></div><div><b>${service}</b><span>en service</span></div>
+      <div style="background:#111;color:#fff"><b>1er avril</b><span>test global, dossier EPV</span></div></div>
+    <table class="outils"><thead><tr><th>Outil</th><th>État</th><th>Date</th><th>Ce que ça apporte</th><th>Preuve EPV</th></tr></thead><tbody>${lignes}</tbody></table>`;
+}
+
+function ecranProspection(){
+  const x = prospection();
+  if(!x) return `${retour}<h1>La prospection</h1>${illisible('page Prospection')}`;
+  const mois = [...new Set(D.prospects.flatMap(p => [p.ajoute_le, p.dernier_mail]).filter(Boolean).map(s => s.slice(0, 7)))].sort().reverse().slice(0, 6);
+  const m = moisSaisi();
+  return `${retour}<h1>La prospection</h1><p class="sous">Lu dans la page Prospection, qui ne change pas. <a href="prospection.html">Ouvrir la Prospection →</a></p>
+    <div class="deux"><div><h3>Mois par mois</h3><table><thead><tr><th>Mois</th><th>Pistes ajoutées</th><th>Derniers mails envoyés</th></tr></thead><tbody>
+      ${mois.map(k => `<tr><td>${moisFr(k)}</td><td>+ ${nf(D.prospects.filter(p => (p.ajoute_le || '').slice(0, 7) === k && p.statut !== 'Hors cible').length)}</td><td>${nf(D.prospects.filter(p => (p.dernier_mail || '').slice(0, 7) === k).length)}</td></tr>`).join('')}
+      </tbody></table>
+      <p class="sous">Seule la date du dernier mail de chaque piste est gardée.</p>
+      <div class="nbs">${nbHtml(nf(x.v.length), 'pistes, sans les « Hors cible »')}${nbHtml(nf(x.hg.length), `haut de gamme, dont prescripteurs : ${nf(x.prescripteurs)}`)}${nbHtml(nf(x.commerces), 'petits commerces')}</div></div>
+    <div><h3>Haut de gamme : des pistes à la signature</h3>${entonnoir(x)}
+      <p class="sous">Devis et signatures : comptés sur les projets marqués « haut de gamme ». Signatures de 2027.</p>
+      <div class="nbs">${m.lusha_emails != null ? nbHtml(nf(m.lusha_emails), 'e-mails Lusha ce mois') : saisir('e-mails Lusha ce mois')}</div></div></div>`;
+}
+
+function ecranParcours(){
+  const L = D.lecons, r = D.reglages;
+  return `${retour}<h1>Le parcours Ambassadeur</h1><p class="sous">Les leçons sont lues dans la formation, en lecture seule.</p>
+    <div class="deux"><div><h3>Leçons du 1er niveau</h3>
+      <div class="nbs">${L ? nbHtml(`${L.validees} sur ${L.total}`, 'validées : les 4 moments sont « C’est bon »') : illisible('leçons')}</div>
+      <p class="bas"><a href="../constructeur-test.html">Ouvrir le constructeur →</a></p>
+      <h3 style="margin-top:20px">Apprenants préinscrits</h3>
+      <div class="nbs">${r.preinscrits != null ? nbHtml(`${r.preinscrits} sur ${r.preinscrits_objectif}`, 'préinscrits') : saisir(`préinscrits (sur ${r.preinscrits_objectif})`)}</div>
+      ${SUPER ? `<form class="saisie" id="preins"><label>Nombre<input type="number" min="0" name="preinscrits" value="${r.preinscrits != null ? r.preinscrits : ''}"></label><button class="btn plein">Enregistrer</button></form>` : ''}
+    </div>
+    <div><h3>Journées de tournage</h3>
+      ${D.tournages.length ? `<table><thead><tr><th>Date</th><th>Faite</th>${SUPER ? '<th></th>' : ''}</tr></thead><tbody>${D.tournages.map(t => `<tr><td>${dateFr(t.le)}</td>
+        <td>${SUPER ? `<input type="checkbox" data-fait="${t.id}" ${t.fait ? 'checked' : ''} aria-label="Faite">` : t.fait ? '<span class="pst vert">faite</span>' : '<span class="pst jaune">prévue</span>'}</td>
+        ${SUPER ? `<td><button class="lienb" data-retirer="${t.id}">retirer</button></td>` : ''}</tr>`).join('')}</tbody></table>` : saisir(`tournages (sur ${r.tournages_objectif})`)}
+      ${SUPER ? '<form class="saisie" id="tournage"><label>Nouvelle date<input type="date" name="le" required></label><button class="btn plein">Ajouter</button></form>' : ''}
+    </div></div>`;
+}
+
+function dessiner(){
+  const vue = { '#projets':ecranProjets, '#route':ecranRoute, '#prospection':ecranProspection, '#parcours':ecranParcours }[location.hash] || accueil;
+  $('m').innerHTML = vue();
+}
+
+/* ---------- les gestes ---------- */
+async function ecrire(promesse){
+  const r = await promesse;
+  if(r.error) alert('Enregistrement impossible : ' + r.error.message);
+  await charger();
+}
+const nombre = v => v === '' || v == null ? null : Number(v);
+
+$('m').addEventListener('click', async e => {
+  const o = e.target.closest('[data-ouvre]');
+  if(o){ const f = $(o.dataset.ouvre); f.hidden = !f.hidden; return; }
+  const f = e.target.closest('[data-filtre]');
+  if(f){ FILTRE = f.dataset.filtre; dessiner(); return; }
+  const r = e.target.closest('[data-retirer]');
+  if(r && await confirmer('Retirer cette journée de tournage ?')) await ecrire(sb.from('tdb_tournages').delete().eq('id', r.dataset.retirer));
+});
+
+$('m').addEventListener('change', async e => {
+  const t = e.target, d = t.dataset;
+  if(d.cocher) await ecrire(sb.rpc('tdb_cocher_priorite', { p_id:d.cocher, p_fait:t.checked }));
+  else if(d.gamme) await ecrire(sb.rpc('tdb_gamme', { p_projet:d.gamme, p_haut_de_gamme:t.checked }));
+  else if(d.etat) await ecrire(sb.from('tdb_outils').update({ etat:t.value }).eq('id', d.etat));
+  else if(d.fait) await ecrire(sb.from('tdb_tournages').update({ fait:t.checked }).eq('id', d.fait));
+  else if(d.prio){
+    const texte = t.value.trim(), rang = Number(d.prio);
+    if(texte) await ecrire(sb.from('tdb_priorites').upsert({ establishment_id:EST, semaine:LUNDI, rang, texte }, { onConflict:'establishment_id,semaine,rang' }));
+    else await ecrire(sb.from('tdb_priorites').delete().eq('establishment_id', EST).eq('semaine', LUNDI).eq('rang', rang));
+  }
+});
+
+$('m').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f));
+  const maj = new Date().toISOString();
+  if(f.id === 'dates') await ecrire(sb.from('tdb_reglages').update({ bilan1:v.bilan1, bilan2:v.bilan2, maj_le:maj }).eq('establishment_id', EST));
+  else if(f.id === 'preins') await ecrire(sb.from('tdb_reglages').update({ preinscrits:nombre(v.preinscrits), maj_le:maj }).eq('establishment_id', EST));
+  else if(f.id === 'tournage') await ecrire(sb.from('tdb_tournages').insert({ establishment_id:EST, le:v.le }));
+  else if(f.id === 'saisieMois'){
+    const ligne = { establishment_id:EST, mois:MOIS + '-01', maj_le:maj };
+    Object.keys(v).forEach(k => { ligne[k] = nombre(v[k]); });
+    await ecrire(sb.from('tdb_mois').upsert(ligne, { onConflict:'establishment_id,mois' }));
+  }
+});
+
+demarrer().catch(e => { console.error(e); $('m').innerHTML = `<p>Le tableau de bord n'a pas pu être lu : ${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>
