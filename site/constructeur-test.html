@@ -130,8 +130,29 @@ button{font:inherit;color:inherit}
 .img .vide{display:grid;place-items:center;min-height:90px;border:2px dashed #C4AE8F;border-radius:10px;color:#8a7d6b;font-weight:800;font-size:12.5px;text-align:center;padding:10px}
 .ph .q .r{display:block;width:100%;text-align:left;border:1.5px solid #C4AE8F;background:#fff;border-radius:999px;padding:6px 12px;margin:5px 0 0;font-weight:600;font-size:13px}
 .ph .yn{display:flex;gap:6px;margin-top:6px}.ph .yn span{flex:1;text-align:center;border:1.5px solid #C4AE8F;border-radius:999px;padding:4px;font-weight:700;font-size:13px;background:#fff}
-.dep{border:2px dashed #C4AE8F;border-radius:12px;padding:10px 12px;margin:0 0 9px;font-size:13px;background:#fbf9f6}
-.dep b{color:#A60000}
+.depa{margin:0 0 9px;font-size:13.5px}
+.depa .bande{margin:0 0 7px;padding:3px 8px;background:#efeae3;border-radius:6px;font-size:11px;font-weight:700;color:#6b5d4a}
+.depa p{margin:0 0 7px}
+.depa .rouge{display:block;text-align:center;background:#A60000;color:#fff;border-radius:999px;padding:9px 12px;font-weight:800}
+.depa .conseil{margin:6px 0 0;font-size:11.5px;color:#7a7a7a}
+.ph .qui{margin:0 0 4px;font-size:11px;color:#7a7a7a}
+.o small.dep_{text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.reste{margin:0 0 14px;background:#fff;border:1px solid #e4e4e1;border-radius:12px;padding:12px 14px;text-align:left}
+.reste h3{font:400 19px/1.2 'Fjalla One',Inter,sans-serif;margin:0 0 6px}
+.reste .li_{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:9px 0;cursor:pointer}
+.reste .li_ p{margin:2px 0 0;font-size:13.5px;line-height:1.45}
+.reste .li_ small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#A60000}
+.reste .li_ .dp{flex:none;margin:0}
+#tournage{position:fixed;inset:0;z-index:80;background:#fff;overflow:auto;padding:18px 26px 40px;text-align:left}
+#tournage h2{font:400 26px/1.2 'Fjalla One',Inter,sans-serif;margin:0 0 10px}
+#tournage h3{font:400 19px/1.2 'Fjalla One',Inter,sans-serif;margin:22px 0 4px}
+#tournage .outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tournage .outils .pill.on{background:#111;color:#fff}
+.tl{display:flex;gap:10px;align-items:flex-start;padding:7px 0;max-width:1100px;font-size:14px;line-height:1.45}
+.tl input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#A60000}
+.tl b{font-weight:800}
+.tl blockquote{margin:4px 0 0;background:#fbf9f6;border-radius:8px;padding:8px 10px}
+.tl input:checked~div{color:#8a8a8a;text-decoration:line-through}
 .vid{background:#1d1d1d;color:#fff;border-radius:12px;padding:16px 12px;margin:0 0 9px;font-size:13px}
 .vid b{font:400 17px/1.1 'Fjalla One',Inter,sans-serif;display:block;margin-bottom:4px}
 .vid .pv{display:inline-block;font-size:10.5px;font-weight:800;background:#fde7c7;color:#7a4300;border-radius:999px;padding:1px 7px;margin-top:6px}
@@ -450,7 +471,7 @@ async function charger(){
   var ad=await sb.rpc('vsf_est_admin');ADM=ad.error?SUPER:ad.data===true;
   S.role=SUPER?'a':'m';
   if(SUPER){try{if(localStorage.getItem('vsf-constructeur-vue')==='m')S.role='m';}catch(e){}}   /* « voir comme le maître artisan » est gardé d'une visite à l'autre */
-  $('plusm').hidden=!SUPER;
+  $('plusm').hidden=!PEUT;
   await poserMenu(sb);
   try{await lireArbre();}catch(e){return erreur('Lecture impossible : '+e.message);}
   if(!lecons.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
@@ -690,7 +711,7 @@ function actives(){return lecons.filter(function(l){var p=part(l.p);return !l.ar
 function visibles(){return actives().filter(passe);}
 /* ce qu'il manque au maître : la photo du beau et les ratés (leçon pratique), la note vocale (leçon de savoir). La vidéo n'est pas comptée tant qu'elle n'est pas gardée. */
 function manque(l){
-  if(C[l.c]&&C[l.c].length)return MO.some(function(m){return aDeposer(l,m.k)>0;});
+  if(C[l.c]&&C[l.c].length)return MO.some(function(m){return restes(l,m.k).length>0;});
   return (l.pr?['beau','rates']:['vocal']).some(function(id){
     if(deps[l.c+'|'+id])return false;
     var f=id==='beau'?fichiers(l,['ce_qu_on_attend'],'image'):id==='rates'?fichiers(l,['constat'],'image'):[];
@@ -1064,10 +1085,25 @@ function rempli(l,c,b,g){
   if(g==='video'&&c.type==='capsule_video'&&videosDe(l,'imite')[0])return true;
   return !!b.fichier&&!b.provisoire;
 }
-function aDeposer(l,mk){
-  var n=0;
-  contenus(l.c,mk).forEach(function(c){(B[c.id]||[]).forEach(function(b){var g=genreSlot(b);if((g==='photo'||g==='video'||g==='voix')&&!rempli(l,c,b,g))n++;});});
-  return n;
+/* ce qui reste à donner pour un moment : photos, vidéos, textes à dire (les photos réutilisées et les schémas ne comptent pas) */
+function restes(l,mk){
+  var t=[];
+  contenus(l.c,mk).forEach(function(c){(B[c.id]||[]).forEach(function(b){var g=genreSlot(b);if((g==='photo'||g==='video'||g==='voix')&&!rempli(l,c,b,g))t.push({c:c,b:b,g:g});});});
+  return t;
+}
+function combienReste(t){
+  var n={photo:0,video:0,voix:0};t.forEach(function(x){n[x.g]++;});
+  var p=[],un=function(k,a,b){if(n[k])p.push(n[k]+' '+(n[k]>1?b:a));};
+  un('photo','photo','photos');un('video','vidéo','vidéos');un('voix','vocal','vocaux');
+  return p.join(', ')+(p.length>1?' à donner':n.voix?' à enregistrer':p.length?' à déposer':'');
+}
+function listeReste(l,m){
+  var t=restes(l,m.k);if(!S.liste||!t.length)return '';
+  return '<div class="reste"><h3>Ce qu’on attend de vous</h3>'+t.map(function(r){
+    var x=r.b.champs||{},nom={photo:'Photo',video:'Vidéo',voix:'Vocal'}[r.g],quoi=r.g==='voix'?'« '+String(x.texte_a_lire)+' »':x.consigne||x.legende||x.titre||'';
+    var bt=r.g==='voix'?'<button type="button" class="dp rec" data-rec="'+numeroVoix(l,r.b.id)+'">● Enregistrer</button>':deposerBt('Déposer',(r.g==='video'?'data-video="':'data-slot="')+r.b.id+'"',r.g==='video'?'video/*':'image/*');
+    return '<div class="li_" data-voir="'+r.b.id+'"><div><small>'+nom+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+'</small><p>'+esc(quoi)+'</p></div>'+bt+'</div>';
+  }).join('')+'</div>';
 }
 /* la photo du beau de la leçon : celle que les emplacements « reprise » réutilisent */
 function photoDuBeau(l){return fichiers(l,['ce_qu_on_attend'],'image').filter(function(b){return !b.provisoire;})[0]||null;}
@@ -1118,6 +1154,17 @@ function photo(b,leg){
   return '<div class="img"><label class="toucher" title="Touchez pour mettre votre photo">'+x+'<input type="file" hidden accept="image/*" data-photo="'+b.id+'"></label>';
 }
 function brique(ctx,l,c,b){return hypothese(b,corps_(ctx,l,c,b));}
+/* le dépôt de l'apprenant tel qu'il le verra ; la bande du dessus n'existe que dans le constructeur */
+function depot(ctx,b){
+  var x=b.champs||{},bande=!imprime&&PEUT?'<p class="bande">Dépôt de l’apprenant · '+(x.destinataire==='toi seul'?'pour lui seul, personne ne corrige':'corrigé par le correcteur')+'</p>':'';
+  var bouton={vocal:'Enregistrer mon vocal',video:'Filmer',fichier:'Joindre mon fichier'}[x.genre]||'Prendre la photo';
+  var quoi=x.quoi?'<p>'+T(ctx,b,'quoi')+'</p>':'',con=x.consigne?T(ctx,b,'consigne'):'';
+  /* une consigne qui dit quoi faire s'affiche en texte normal ; une consigne qui ne dit que comment s'y prendre reste en petit, sous le bouton */
+  var haut=!x.quoi&&/^\s*(photo|prends|filme|montre|envoie|dis |enregistre)/i.test(x.consigne||'');
+  return '<div class="depa">'+bande+quoi+(haut?'<p>'+con+'</p>':'')+'<span class="rouge">'+bouton+'</span>'+(!haut&&con?'<p class="conseil">'+con+'</p>':'')+'</div>';
+}
+/* qui corrige la question : dit au constructeur seulement, d'après son format */
+function quiCorrige(x){return imprime||!PEUT?'':'<p class="qui">'+(x.format==='constat'||x.format==='pari'?'pas de bonne réponse':'corrigée par l’appli')+'</p>';}
 function corps_(ctx,l,c,b){
   var x=b.champs||{},h='',g=!imprime&&PEUT?genreSlot(b):null;
   if(g){
@@ -1130,11 +1177,11 @@ function corps_(ctx,l,c,b){
     case 'pictos':return '<div class="b"><p class="bs">'+esc(x.bloc||'')+(BS[x.boussole]?' · '+BS[x.boussole]:'')+'</p>'+(x.sous_titre?'<p class="st">'+T(ctx,b,'sous_titre')+'</p>':'')+'<div class="pic">'+(x.items||[]).map(function(it,i){return '<div>'+(PIC[it.picto]||'')+T(ctx,b,'items.'+i+'.titre')+(it.detail?'<small>'+T(ctx,b,'items.'+i+'.detail')+'</small>':'')+'</div>';}).join('')+'</div></div>';
     case 'liste':return '<div class="b"><p class="bs">'+esc(x.bloc||'')+(BS[x.boussole]?' · '+BS[x.boussole]:'')+'</p>'+(x.sous_titre?'<p class="st">'+T(ctx,b,'sous_titre')+'</p>':'')+(x.items||[]).map(function(it,i){return '<p class="li"><b>'+T(ctx,b,'items.'+i+'.titre')+'</b> '+T(ctx,b,'items.'+i+'.texte')+'</p>';}).join('')+'</div>';
     case 'question':
-      if(x.format==='constat')return '<div class="b q"><p>'+T(ctx,b,'question')+'</p><div class="yn"><span>Oui</span><span>Non'+(x.si_non_fiche?' → fiche '+esc(x.si_non_fiche):'')+'</span></div></div>';
-      return '<div class="b q"><p><b>'+T(ctx,b,'question')+'</b></p>'+(x.reponses||[]).map(function(r,i){
+      if(x.format==='constat')return '<div class="b q">'+quiCorrige(x)+'<p>'+T(ctx,b,'question')+'</p><div class="yn"><span>Oui</span><span>Non'+(x.si_non_fiche?' → fiche '+esc(x.si_non_fiche):'')+'</span></div></div>';
+      return '<div class="b q">'+quiCorrige(x)+'<p><b>'+T(ctx,b,'question')+'</b></p>'+(x.reponses||[]).map(function(r,i){
         var c_='';if(!imprime&&x.format==='choix')c_=PEUT?'<button type="button" class="coche" data-juste="'+b.id+'|'+i+'" title="Bonne réponse (invisible pour l’apprenant)">'+(r.bonne?'✓':'○')+'</button>':(r.bonne?'<i class="coche" title="Bonne réponse (invisible pour l’apprenant)">✓</i>':'');
         return '<span class="r">'+c_+T(ctx,b,'reponses.'+i+'.texte')+'</span>';}).join('')+'</div>';
-    case 'depot':return '<div class="dep"><b>'+({vocal:'Ton vocal',video:'Ta vidéo',fichier:'Ton fichier'}[x.genre]||'Ta photo')+'</b> · '+(x.destinataire==='correcteur'?'envoyée au correcteur':x.destinataire==='toi seul'?'pour toi seul':x.destinataire==='exerce_du_mois'?'au correcteur':'à déposer')+'<br>'+T(ctx,b,'consigne')+'</div>';
+    case 'depot':return depot(ctx,b);
     case 'outil_fil_a_plomb':return '<div class="b"><p><b>Le fil à plomb</b> : un trait rouge à faire glisser sur ta photo, bâton par bâton.</p></div>';
     case 'fiche_astuce':
       var img=fichiers(l,['constat'],'image').filter(function(i){return String(i.champs.fiche)===String(x.numero);})[0];
@@ -1170,7 +1217,7 @@ function ecran(l,c,i){
   var adm=edite();
   function un(b){
     var x=brique(ctx,l,c,b);
-    if(!adm)return x;
+    if(!adm)return imprime?x:'<div data-bloc="'+b.id+'">'+x+'</div>';
     return '<div class="bloc" data-bloc="'+b.id+'">'+x+'<button type="button" class="sup" data-sup="'+b.id+'" title="Retirer ce bloc">×</button>'+(b.type==='image'&&!genreSlot(b)?'<label class="photo-adm">'+(b.fichier?'Changer la photo':'Choisir la photo')+'<input type="file" hidden accept="image/*" data-photo="'+b.id+'"></label>':'')+'</div>';
   }
   var h=c.type==='planche_geste'?'<div class="grid2">'+bs.map(un).join('')+'</div>':bs.map(un).join('');
@@ -1194,8 +1241,8 @@ function panel(){
   h+=(l.entr?'':pastille(l))+'<span class="'+(e==='brouillon'?'y':e==='relue'?'gr':'')+'">'+lib(e)+'</span>'+(adm?'<span class="dk">modèle '+(l.modele||1)+'</span>':'')+(l.demo?'<span class="dm">démo</span>':'')+'</div>';
   h+='<div class="ong">'+MO.map(function(mm,i){
     var st=etatMoment(l,mm.k),no=i===0&&!l.sur;
-    return '<button type="button" class="o'+(i===S.cs?' on':'')+(no?' nope':'')+'" data-i="'+i+'"><i>'+mm.L+'</i><span><b>'+mm.w+'</b><small class="'+(no?'':st[0])+'">'+(no?'pas d’essai seul':st[1])+'</small>'+(!no&&aDeposer(l,mm.k)?'<small class="dep_">'+aDeposer(l,mm.k)+' à déposer</small>':'')+'</span></button>';
-  }).join('')+'</div>';
+    return '<button type="button" class="o'+(i===S.cs?' on':'')+(no?' nope':'')+'" data-i="'+i+'"><i>'+mm.L+'</i><span><b>'+mm.w+'</b><small class="'+(no?'':st[0])+'">'+(no?'pas d’essai seul':st[1])+'</small>'+(!no&&restes(l,mm.k).length?'<small class="dep_" data-reste="'+i+'" title="Voir ce qu’on attend de vous">'+combienReste(restes(l,mm.k))+'</small>':'')+'</span></button>';
+  }).join('')+'</div>'+listeReste(l,m);
   var dv=C[l.c]&&C[l.c].length?'':apports(l,m.k);if(dv)h+='<div class="devous"><b>De vous</b>'+dv+'</div>';   /* la liste ne reste que pour une leçon encore sans écrans */
   var cs=contenus(l.c,m.k);
   var lire=(l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):MO.some(function(x){return contenus(l.c,x.k).length;}));
@@ -1429,7 +1476,12 @@ async function imprimer(l){
 window.addEventListener('afterprint',function(){document.body.classList.remove('impr');$('feuille').innerHTML='';});
 function brancher(l,m,ctx){
   var P=$('panel');
-  P.querySelectorAll('.o[data-i]').forEach(function(e){e.onclick=function(){S.cs=+e.dataset.i;S.mm=null;url();panel();};});
+  P.querySelectorAll('.o[data-i]').forEach(function(e){e.onclick=function(){S.cs=+e.dataset.i;S.mm=null;S.liste=false;url();panel();};});
+  P.querySelectorAll('[data-reste]').forEach(function(s){s.onclick=function(ev){ev.stopPropagation();var i=+s.dataset.reste;S.liste=!(S.liste&&S.cs===i);S.cs=i;S.mm=null;url();panel();};});
+  P.querySelectorAll('[data-voir]').forEach(function(d){d.onclick=function(ev){
+    if(ev.target.closest('.dp'))return;   /* le bouton dépose ; le reste de la ligne montre l'emplacement dans l'aperçu */
+    S.neuf=d.dataset.voir;panel();
+  };});
   P.querySelectorAll('[data-ec]').forEach(function(b){b.onclick=function(){S.ecr[ctx]=+b.dataset.ec;hypOuvert=null;panel();};});
   P.querySelectorAll('[data-slot]').forEach(function(i){i.onchange=function(){if(i.files.length)photoSlot(l,i.dataset.slot,i.files[0]);};});
   P.querySelectorAll('[data-video]').forEach(function(i){i.onchange=function(){
@@ -1561,9 +1613,64 @@ function url(){
   var p=new URLSearchParams();p.set('lecon',byCode[S.sel]?byCode[S.sel].code:S.sel);p.set('moment',MO[S.cs].k);history.replaceState(history.state,'','?'+p.toString());
 }
 function boutons(){$('vN').classList.toggle('on',S.mode==='n');$('vT').classList.toggle('on',S.mode==='t');}
-/* le menu « ⋯ », au seul super admin */
+/* le menu « ⋯ » : la liste de tournage pour le maître artisan, le reste au super admin */
 function drawMenuSuper(){
-  $('smenu').innerHTML=!S.sm?'':'<div class="pop" style="left:'+($('plusm').offsetLeft)+'px;top:36px;min-width:250px"><button type="button" class="it" data-s="arch">Archives ('+nbArch()+')</button><button type="button" class="it" data-s="copie">Copier l’arbre</button><a class="it" href="constructeur.html" target="_blank" rel="noopener">Réglages avancés ↗</a><button type="button" class="it" data-s="role">'+(S.role==='a'?'Voir comme le maître artisan':'Revenir à la vue super admin')+'</button></div>';
+  $('smenu').innerHTML=!S.sm?'':'<div class="pop" style="left:'+($('plusm').offsetLeft)+'px;top:36px;min-width:250px"><button type="button" class="it" data-s="tournage">Liste de tournage</button>'+(SUPER?'<button type="button" class="it" data-s="arch">Archives ('+nbArch()+')</button><button type="button" class="it" data-s="copie">Copier l’arbre</button><a class="it" href="constructeur.html" target="_blank" rel="noopener">Réglages avancés ↗</a><button type="button" class="it" data-s="role">'+(S.role==='a'?'Voir comme le maître artisan':'Revenir à la vue super admin')+'</button>':'')+'</div>';
+}
+/* ---------- la liste de tournage : tout ce qui reste à donner dans les leçons en brouillon, dans l'ordre de l'arbre ---------- */
+var tourTheme='';
+function cochees(){try{return JSON.parse(localStorage.getItem('vsf-tournage')||'[]');}catch(e){return [];}}
+function aTourner(){
+  var t_=[];
+  themes.filter(function(t){return !t.arch&&!cache(t.c);}).sort(function(a,b){return blocDeTheme(a.c)-blocDeTheme(b.c);}).forEach(function(t){
+    var ls=[];
+    parts.filter(function(p){return p.thc===t.c&&!p.arch;}).forEach(function(p){
+      actives().filter(function(l){return l.p===p.id&&etat(l)==='brouillon';}).forEach(function(l){
+        var r=[];MO.forEach(function(m){restes(l,m.k).forEach(function(x){x.m=m;r.push(x);});});
+        if(r.length)ls.push({l:l,r:r});
+      });
+    });
+    if(ls.length)t_.push({t:t,ls:ls});
+  });
+  return t_;
+}
+function lignesTournage(tous,papier){
+  var faites=cochees();
+  return tous.map(function(g){
+    return g.ls.map(function(o){
+      return '<h3>'+(SUPER&&S.role==='a'?esc(o.l.code)+' · ':'')+esc(o.l.t)+'</h3>'+o.r.map(function(r){
+        var x=r.b.champs||{},nom={photo:'Photo',video:'Vidéo',voix:'Vocal'}[r.g],oui=faites.indexOf(r.b.id)>=0;
+        var corps='<div><b>'+nom+'</b>'+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+' · '+r.m.w+(x.consigne?'<br>'+esc(x.consigne):'')+(r.g==='voix'?'<blockquote>« '+esc(x.texte_a_lire)+' »</blockquote>':'')+'</div>';
+        return papier?'<div class="tl"><span>'+(oui?'☑':'☐')+'</span>'+corps+'</div>':'<label class="tl"><input type="checkbox" data-fait="'+r.b.id+'"'+(oui?' checked':'')+'>'+corps+'</label>';
+      }).join('');
+    }).join('');
+  }).join('');
+}
+function fermerTournage(){var v=$('tournage');if(v)v.remove();document.body.style.overflow='';}
+function tournage(){
+  var tous=aTourner();
+  if(tourTheme&&!tous.some(function(g){return g.t.c===tourTheme;}))tourTheme='';
+  var choisis=tous.filter(function(g){return !tourTheme||g.t.c===tourTheme;});
+  var n=0;choisis.forEach(function(g){g.ls.forEach(function(o){n+=o.r.length;});});
+  var v=$('tournage');if(!v){v=document.createElement('div');v.id='tournage';document.body.appendChild(v);document.body.style.overflow='hidden';}
+  v.innerHTML='<h2>Liste de tournage</h2><div class="outils"><button type="button" class="pill'+(tourTheme?'':' on')+'" data-th="">Tous les thèmes</button>'+
+    tous.map(function(g){return '<button type="button" class="pill'+(tourTheme===g.t.c?' on':'')+'" data-th="'+esc(g.t.c)+'">'+esc(g.t.c+' · '+g.t.name)+'</button>';}).join('')+
+    '<button type="button" class="pill g" data-imp>Imprimer</button><button type="button" class="pill" data-clore>Fermer</button></div>'+
+    '<p class="aide_">'+(n?n+' élément'+(n>1?'s':'')+' à donner. Les cases cochées restent sur cet appareil.':'Il ne reste rien à donner dans les leçons en brouillon.')+'</p>'+lignesTournage(choisis,false);
+  v.onclick=function(e){
+    var th=e.target.closest('[data-th]');
+    if(th){tourTheme=th.dataset.th;tournage();return;}
+    if(e.target.closest('[data-clore]'))fermerTournage();
+    else if(e.target.closest('[data-imp]')){
+      $('feuille').innerHTML='<h1>Liste de tournage</h1>'+(CH&&CH.nom?'<p>'+esc(CH.nom)+'</p>':'')+lignesTournage(choisis,true);
+      document.body.classList.add('impr');window.print();
+    }
+  };
+  v.onchange=function(e){
+    var c=e.target.dataset.fait;if(!c)return;
+    var f=cochees().filter(function(i){return i!==c;});if(e.target.checked)f.push(c);
+    try{localStorage.setItem('vsf-tournage',JSON.stringify(f));}catch(x){}
+  };
 }
 /* ---------- prise en main ---------- */
 function aide(){
@@ -1743,7 +1850,8 @@ $('vT').onclick=function(){S.mode='t';boutons();draw();};
 $('plusm').onclick=function(){S.sm=!S.sm;drawMenuSuper();};
 $('smenu').addEventListener('click',function(e){
   var b=e.target.closest('.it');if(!b)return;var a=b.dataset.s;S.sm=false;drawMenuSuper();
-  if(a==='arch')archives();
+  if(a==='tournage')tournage();
+  else if(a==='arch')archives();
   else if(a==='copie')copierArbre();
   else if(a==='role'){S.role=S.role==='a'?'m':'a';S.f.com=false;try{localStorage.setItem('vsf-constructeur-vue',S.role);}catch(x){}draw();panel();}
 });
