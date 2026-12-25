@@ -94,7 +94,7 @@
   table.base td.ok{background:#e7f3e3}
   table.base td.manque{background:#fdecea;color:#8f2d1d}
   table.base td.faible{background:#fff4e0;color:#7a4a0a}
-  table.base td.fait{background:#e6f1fb;color:#185fa5;font-weight:600}
+  table.base td.fait{background:#ececec;color:#333;font-weight:600}
   table.base input[type=checkbox]{width:15px;height:15px;vertical-align:middle}
   .legende{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0 0}
   .legende i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -684,7 +684,7 @@ function dessinerBase(){
     ${sel('mail', [['', 'E-mail : tous'], ['oui', 'E-mail disponible'], ['non', 'E-mail manquant']])}${sel('contact', [['', 'Contacté : tous'], ['non', 'Pas encore contacté'], ['oui', 'Déjà contacté']])}
     ${sel('statut', [['', 'Tous les statuts'], ...statuts.map(x => [x, x])])}${sel('liste', [['', 'Toute la base'], ['s51', 'Shortlist S51'], ['coches', 'Seulement les cochés']])}</div>
   <div class="cadre" id="baseListe"></div>
-  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fff4e0"></i>à préciser, ou e-mail pas au nom du contact</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#e6f1fb"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
+  <div class="legende"><span><i style="background:#e7f3e3"></i>information disponible</span><span><i style="background:#fff4e0"></i>à préciser, ou e-mail pas au nom du contact</span><span><i style="background:#fdecea"></i>manquante</span><span><i style="background:#ececec"></i>déjà contacté</span><span>Cliquez sur une ligne pour la modifier, sur un titre pour trier.</span></div>
   <div id="choixBarre"></div>`;
   dessinerListeBase();
 }

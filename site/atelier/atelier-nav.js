@@ -1,72 +1,189 @@
-/* Menu principal des pages Atelier — une seule définition pour Devis, Formulaire client, Stock,
-   Kanban clients, Stratégie et Accueil atelier (avant : recopié à la main dans chaque page).
+/* Menu de Maurice — une seule définition pour toutes les pages de l'atelier, rangée selon les processus :
+   Pilotage · Clients · Chantiers · Communication · Atelier · Formation, puis le prénom.
    Prérequis dans la page : un client Supabase global `sb`.
-   Un seul bouton est surligné à la fois : celui de la page réellement affichée (opts.actif). */
+   Un seul mot est souligné : l'entrée qui contient la page réellement affichée. Les sous-menus s'ouvrent au clic. */
 (function(){
   if(document.getElementById('atelierNavCss')) return;
+  const police = document.createElement('link');
+  police.rel = 'stylesheet';
+  police.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@600;700;900&display=swap';
+  document.head.appendChild(police);
+
+  const F = "Inter,'Helvetica Neue',Helvetica,Arial,sans-serif";
   const st = document.createElement('style');
   st.id = 'atelierNavCss';
   st.textContent = `
     .app{display:block !important}
-    nav.topnav{position:sticky;top:0;z-index:100}
     .topbar{top:52px !important}
-    nav.topnav .navRight{margin-left:auto;display:flex;align-items:center;gap:6px;height:100%}
-    nav.topnav .navRight a.topLink{padding:0 12px;color:#d7dbe4;text-decoration:none;font-size:14px}
-    nav.topnav .navRight a.topLink:hover{color:#fff}
-    nav.topnav .navRight .navLogout{border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:8px 16px;font-size:14px;background:none;cursor:pointer}
-    nav.topnav .navRight .navLogout:hover{background:rgba(255,255,255,.08)}
-    nav.topnav .menuItem.actif>a.topLink,nav.topnav .menuItem.actif>span{background:#a8461f;color:#fff;border-radius:8px;padding:9px 18px;font-weight:600}
-    nav.topnav .dropdown a.ddSep{border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
-    @media (max-width:820px){
+    @media screen{
+      nav.topnav{position:sticky;top:0;z-index:100}
+      html nav.topnav{display:flex;flex-wrap:nowrap;align-items:center;gap:0;height:52px;padding:0 clamp(16px,2vw,32px);background:#fff;color:#111;border:0;box-shadow:0 6px 14px -12px rgba(0,0,0,.45);font:700 14px/1.2 ${F};letter-spacing:0;text-transform:none}
+      html nav.topnav a.mMarque{flex:none;margin:0 28px 0 0;font:900 17px/1.2 ${F};letter-spacing:-.02em;color:#111;text-decoration:none}
+      html nav.topnav .mListe{flex:1;display:flex;align-items:center;gap:clamp(12px,1.8vw,28px);height:100%;min-width:0}
+      html nav.topnav .mG{position:relative;display:flex;align-items:center;height:100%}
+      html nav.topnav .mT{display:inline-flex;align-items:center;gap:5px;min-height:44px;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;width:auto;font:700 14px/1.2 ${F};letter-spacing:0;text-transform:none;color:#111;text-decoration:none;white-space:nowrap;cursor:pointer}
+      html nav.topnav .mT:hover{color:#555}
+      html nav.topnav .mG.on>.mT .mL{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;text-decoration-color:#111}
+      html nav.topnav .mChev{font-size:13px;line-height:1;transition:transform .15s}
+      html nav.topnav .mG.ouvert>.mT .mChev{transform:rotate(180deg)}
+      html nav.topnav .mS{display:none;position:absolute;top:calc(100% - 6px);left:-14px;min-width:220px;padding:6px;background:#fff;border:2px solid #111;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);z-index:120}
+      html nav.topnav .mG.ouvert>.mS{display:block}
+      html nav.topnav .mS a,html nav.topnav .mS button,html nav.topnav .mS .mAvenir{display:block;width:100%;box-sizing:border-box;margin:0;padding:10px 12px;text-align:left;background:none;border:0;border-radius:8px;box-shadow:none;font:700 14px/1.3 ${F};letter-spacing:0;text-transform:none;color:#111;text-decoration:none;white-space:nowrap;cursor:pointer}
+      html nav.topnav .mS a:hover,html nav.topnav .mS button:hover{background:#f3f3f3}
+      html nav.topnav .mS .mAvenir{color:#a6a6a6;cursor:default}
+      html nav.topnav .mAvenir small{margin-left:6px;font-size:11px;font-weight:600}
+      html nav.topnav .mUser{margin-left:auto}
+      html nav.topnav .mUser>.mS{left:auto;right:-8px}
+      html nav.topnav .mToggle{display:none}
+      html nav.topnav [hidden]{display:none !important}
+      html nav.topnav a:focus-visible,html nav.topnav button:focus-visible{outline:2px solid #111;outline-offset:3px}
+    }
+    @media screen and (max-width:900px){
       .topbar{position:static !important}
-      nav.topnav .navRight{display:none;width:100%;height:auto;flex-direction:column;align-items:stretch;margin-left:0}
-      nav.topnav.navOpen .navRight{display:flex}
-      nav.topnav .menuItem.actif>a.topLink,nav.topnav .menuItem.actif>span{display:inline-block;margin:8px 0;padding:9px 18px}
-    }`;
+      html nav.topnav .mToggle{display:block;margin:0 0 0 auto;padding:0 4px;min-height:44px;background:none;border:0;font:900 12px/1 ${F};letter-spacing:.08em;text-transform:uppercase;color:#111;cursor:pointer}
+      html nav.topnav .mToggle .f,html nav.topnav.navOpen .mToggle .m{display:none}
+      html nav.topnav.navOpen .mToggle .f{display:inline}
+      html nav.topnav .mListe{display:none;position:absolute;left:0;right:0;top:52px;height:calc(100vh - 52px);height:calc(100dvh - 52px);overflow:auto;box-sizing:border-box;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 60px;background:#fff}
+      html nav.topnav.navOpen .mListe{display:flex}
+      html nav.topnav .mG{display:block;height:auto;margin:0}
+      html nav.topnav .mT{width:100%;min-height:48px;justify-content:space-between;font-size:17px}
+      html nav.topnav .mS{position:static;min-width:0;border:0;box-shadow:none;padding:0 0 6px 16px}
+      html nav.topnav .mS a,html nav.topnav .mS button,html nav.topnav .mS .mAvenir{font-size:15px;white-space:normal}
+      html nav.topnav .mUser{margin-left:0}
+    }
+    @media print{ nav.topnav .mS, nav.topnav .mToggle{display:none !important} }`;
   document.head.appendChild(st);
+
+  // Un clic sur un titre ouvre son sous-menu (et ferme les autres) ; un clic ailleurs ou Échap ferme tout.
+  function fermer(sauf){
+    document.querySelectorAll('nav.topnav .mG.ouvert').forEach(g => {
+      if(g === sauf) return;
+      g.classList.remove('ouvert'); g.querySelector('button.mT').setAttribute('aria-expanded','false');
+    });
+  }
+  document.addEventListener('click', e => {
+    const el = e.target && e.target.closest ? e.target : null;
+    const titre = el && el.closest('nav.topnav .mG > button.mT');
+    const groupe = titre ? titre.parentElement : null;
+    fermer(groupe);
+    if(groupe) titre.setAttribute('aria-expanded', String(groupe.classList.toggle('ouvert')));
+    const bouton = el && el.closest('nav.topnav .mToggle');
+    if(bouton) bouton.setAttribute('aria-expanded', String(bouton.closest('nav.topnav').classList.toggle('navOpen')));
+  }, true);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') fermer(null); });
 })();
 
-// opts.actif : 'atelier' (Devis / Formulaire client / Stock), 'kanban', 'strategie', ou rien (Accueil atelier).
-// opts.base : chemin vers le dossier atelier quand la page est ailleurs ; opts.formation : adresse de « Formation » (entrée absente sans elle).
+// Quelle entrée contient la page ouverte ? On regarde le nom de la page ; opts.actif ne sert que de secours.
+function navAtelierActif(opts){
+  const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+  if(page === 'atelier-compte'){
+    const onglet = (typeof state !== 'undefined' && state && state.tab) || new URLSearchParams(location.search).get('tab');
+    return (onglet === 'equipe' || onglet === 'temps') ? 'atelier' : '';
+  }
+  if(page === 'dossier-presentation') return '';   // ancienne version : elle n'est dans aucune entrée
+  const parPage = {
+    'strategie-atelier':'pilotage', 'prospection':'clients',
+    'client-projet':'chantiers', 'devis-client':'chantiers', 'devis-interne':'chantiers', 'dossier-presentation-v2':'chantiers', 'poncifs-optimisation':'chantiers',
+    'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation'
+  };
+  const secours = { kanban:'chantiers', strategie:'pilotage', prospection:'clients', realisations:'communication', formation:'formation' };
+  return parPage[page] || secours[opts.actif] || '';
+}
+
+// opts.base : chemin vers le dossier atelier quand la page est ailleurs ; opts.formation : adresse de « Formation » quand on y est déjà.
 function navAtelierHtml(estId, opts){
   opts = opts || {};
   const b = opts.base || '';
+  const racine = b ? '' : '../';   // les pages du site (connexion, constructeur, admin) sont un dossier au-dessus
   window.navAtelierBase = b;
   const u = (page)=> b+page+'?est='+encodeURIComponent(estId);
-  const cls = (cle)=> opts.actif===cle ? ' actif' : '';
-  setTimeout(navAtelierPresentations, 0);
+  const actif = navAtelierActif(opts);
+  const on = (cle)=> actif === cle ? ' on' : '';
+  const chev = '<span class="mChev" aria-hidden="true">⌄</span>';
+  const lien = (texte, href, plus)=> `<a href="${href}"${plus||''}>${texte}</a>`;
+  const dehors = ' target="_blank" rel="noopener"';
+  const bientot = (texte)=> `<span class="mAvenir" aria-disabled="true">${texte}<small>à venir</small></span>`;
+  const groupe = (cle, titre, contenu)=> `
+      <div class="mG${on(cle)}"><button type="button" class="mT" aria-expanded="false"><span class="mL">${titre}</span>${chev}</button>
+        <div class="mS">${contenu}</div></div>`;
+  setTimeout(navAtelierDroits, 0);
   return `
-    <a class="brand" href="${u('atelier-compte.html')}">Maurice</a>
-    <button class="navToggle" onclick="document.querySelector('nav.topnav').classList.toggle('navOpen')" aria-label="Menu">☰</button>
-    <div class="menuItem${cls('atelier')}"><span onclick="this.parentElement.classList.toggle('open')">Atelier ▾</span>
-      <div class="dropdown">
-        <a href="${u('devis-interne.html')}">Devis</a>
-        <a href="${u('devis-client.html')}">Formulaire client</a>
-        <a href="https://estimation.etsgesret.fr" target="_blank" rel="noopener">Formulaire d'estimation public ↗</a>
-        <a class="navPres" href="${b}dossier-presentation-v2.html" style="display:none">Présentations PDF</a>
-        <a href="${u('stock-atelier.html')}">Stock &amp; commandes</a>
-        <a class="ddSep" href="${u('atelier-compte.html')}&tab=equipe">Compte &amp; équipe</a>
-        <a class="ddSep" href="${u('atelier-compte.html')}&tab=temps">Temps de travail</a>
-      </div>
-    </div>
-    <div class="menuItem${cls('kanban')}"><a class="topLink" href="${u('client-projet.html')}">Kanban clients</a></div>
-    <div class="menuItem${cls('strategie')}"><a class="topLink" href="${u('strategie-atelier.html')}">Stratégie atelier</a></div>
-    <div class="menuItem${cls('prospection')}"><a class="topLink" href="${b}prospection.html">Prospection</a></div>
-    <div class="menuItem${cls('realisations')}"><a class="topLink" href="${u('realisations-atelier.html')}">Réalisations</a></div>${opts.formation ? `
-    <div class="menuItem${cls('formation')}"><a class="topLink" href="${opts.formation}">Formation</a></div>` : ''}
-    <div class="menuItem"><a class="topLink" href="https://propositions.etsgesret.fr/admin" target="_blank" rel="noopener">Propositions ↗</a></div>
-    <div class="navRight">
-      <a class="topLink" href="${b}federation-accueil.html">Site collectif</a>
-      <button class="navLogout" onclick="navAtelierDeconnexion()">Déconnexion</button>
+    <a class="mMarque" href="${u('atelier-compte.html')}">Maurice</a>
+    <button type="button" class="mToggle" aria-expanded="false"><span class="m">Menu</span><span class="f">Fermer</span></button>
+    <div class="mListe">${
+      groupe('pilotage', 'Pilotage',
+        lien('Stratégie atelier', u('strategie-atelier.html')) + bientot('Diagnostic') + bientot('Preuves EPV'))}${
+      groupe('clients', 'Clients',
+        lien('Prospection', b+'prospection.html') +
+        lien('Propositions ↗', 'https://propositions.etsgesret.fr/admin', dehors) +
+        lien('Estimation en ligne ↗', 'https://estimation.etsgesret.fr', dehors))}${
+      groupe('chantiers', 'Chantiers',
+        lien('Kanban des chantiers', u('client-projet.html')) +
+        lien('Formulaire client', u('devis-client.html')) +
+        lien('Devis', u('devis-interne.html')) +
+        lien('Présentations PDF', b+'dossier-presentation-v2.html', ' class="navPres" hidden') +
+        lien('Poncifs', u('poncifs-optimisation.html')) +
+        bientot('BAT'))}${
+      groupe('communication', 'Communication',
+        lien('Réalisations', u('realisations-atelier.html')) + bientot('Publications'))}${
+      groupe('atelier', 'Atelier',
+        lien('Stock et commandes', u('stock-atelier.html')) +
+        lien('Équipe et rôles', u('atelier-compte.html')+'&tab=equipe') +
+        lien('Temps de travail', u('atelier-compte.html')+'&tab=temps'))}
+      <div class="mG mFormation${on('formation')}"${opts.formation ? '' : ' hidden'}><a class="mT" href="${opts.formation || racine+'constructeur-test.html'}"><span class="mL">Formation</span></a></div>
+      <div class="mG mUser"><button type="button" class="mT" aria-expanded="false"><span class="mL mPrenom">Mon compte</span>${chev}</button>
+        <div class="mS">
+          ${lien('Mon compte', racine+'connexion.html')}
+          ${lien('Site collectif ↗', b+'federation-accueil.html')}
+          ${lien('Admin', racine+'admin-v2.html', ' class="mAdmin" hidden')}
+          <button type="button" onclick="navAtelierDeconnexion()">Déconnexion</button>
+        </div></div>
     </div>`;
 }
 
-// « Présentations PDF » : seulement les comptes autorisés (graphiste, admin, maître peintre) — table dossiers_droits
-async function navAtelierPresentations(){
+/* Ce qui dépend de la personne, lu en base (jamais d'adresse e-mail dans le code) :
+   - « Présentations PDF » : comptes autorisés (table dossiers_droits) ;
+   - « Formation » : le maître artisan du métier et le super administrateur ;
+   - « Admin » : le super administrateur ;
+   - le prénom.
+   Ces affichages ne donnent aucun droit : chaque page garde ses propres contrôles. */
+let navAtelierLecture = null;
+function navAtelierLire(){
+  if(!navAtelierLecture) navAtelierLecture = (async () => {
+    const infos = { pdf:false, formation:false, admin:false, prenom:'' };
+    const { data:{ session } } = await sb.auth.getSession(); if(!session) return infos;
+    const moi = session.user.id;
+    const essayer = async (f) => { try{ await f(); }catch(e){ console.error(e); } };
+    await Promise.all([
+      essayer(async () => { const d = await sb.from('dossiers_droits').select('user_id').eq('user_id', moi).limit(1); infos.pdf = !!(d.data && d.data.length); }),
+      essayer(async () => { const s = await sb.rpc('vsf_est_super_admin'); infos.admin = s.data === true; }),
+      essayer(async () => {
+        const p = await sb.from('vsf_form_parcours').select('id').eq('code', 'peintre-en-lettres-test').limit(1);
+        if(!p.data || !p.data.length) return;
+        const r = await sb.rpc('vsf_form_role_arbre', { p_parcours: p.data[0].id });
+        infos.formation = r.data === 'ambassadeur';
+      }),
+      essayer(async () => {
+        const v = await sb.from('vsf_personnes').select('prenom').eq('user_id', moi).limit(1);
+        infos.prenom = String((v.data && v.data[0] && v.data[0].prenom) || '').trim();
+        if(infos.prenom) return;
+        const m = await sb.from('federation_members').select('prenom').eq('user_id', moi).limit(1);
+        infos.prenom = String((m.data && m.data[0] && m.data[0].prenom) || '').trim();
+      })
+    ]);
+    if(infos.admin) infos.formation = true;
+    return infos;
+  })();
+  return navAtelierLecture;
+}
+async function navAtelierDroits(){
   try{
-    const { data:{ session } } = await sb.auth.getSession(); if(!session) return;
-    const d = await sb.from('dossiers_droits').select('user_id').eq('user_id', session.user.id).limit(1);
-    if(d.data && d.data.length) document.querySelectorAll('.navPres').forEach(a => a.style.display = '');
+    const infos = await navAtelierLire();
+    const montrer = (sel, oui) => { if(oui) document.querySelectorAll('nav.topnav '+sel).forEach(el => { el.hidden = false; }); };
+    montrer('.navPres', infos.pdf);
+    montrer('.mFormation', infos.formation);
+    montrer('.mAdmin', infos.admin);
+    if(infos.prenom) document.querySelectorAll('nav.topnav .mPrenom').forEach(el => { el.textContent = infos.prenom; });
   }catch(e){ console.error(e); }
 }
 
