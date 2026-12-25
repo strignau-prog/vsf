@@ -50,6 +50,8 @@ button{font:inherit;color:inherit}
 .dot.b{background:#111}.dot.r{border:0;background:none;display:grid;place-items:center}.dot.r::after{content:'✓';font:900 13px/1 Inter,Arial,sans-serif}
 .ls .t{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{font-size:10.5px;font-weight:600;border-radius:999px;padding:0 7px;border:1px solid #bbb;background:#fff;color:#555;flex:none}
+.tag.vieux{border-color:#e4e4e1;background:#e9e9e6}
+.vieux_{margin:0 0 12px;padding:8px 14px;border-radius:10px;background:#e9e9e6;font-size:13px;font-weight:600}
 .more{opacity:0;font-weight:900;color:#555;padding:0 6px;border-radius:6px;flex:none;border:0;background:none;cursor:pointer}
 .ls:hover .more,.th:hover .more,.ls.sel .more,.pt:hover .more,.more:focus{opacity:1}
 @media(hover:none){.more{opacity:1}}
@@ -783,8 +785,10 @@ function picto(l){
 /* « Sélectionner » : plusieurs leçons à la fois, pour les associer à une situation de travail */
 var H={on:false,l:new Set(),pr:null,aussi:[],menu:null,occupe:false};
 function caseH(attr,etat){return '<input type="checkbox" class="cs_" '+attr+(etat===2?' checked':'')+(etat===1?' data-demi="1"':'')+'>';}
+/* écrite avant la méthode AIMÉ (modèle 1) : elle sera réécrite puis réimportée en modèle 2, et la pastille disparaîtra d'elle-même */
+function ancien(l){return l.modele===1&&l.c!==ENTRAINEMENT;}
 function ligne(l){
-  return '<div class="ls'+(H.on&&H.l.has(l.c)?' sel':'')+'" data-c="'+esc(l.c)+'"'+(H.on?'':' draggable="true"')+'>'+(H.on?caseH('data-hl="'+esc(l.c)+'"',H.l.has(l.c)?2:0):'')+dot(l)+(S.role==='a'?'<span class="code">'+esc(l.code)+'</span>':'')+(champ('l|'+l.c,l.t)||'<span class="t" title="'+esc(l.t)+'">'+esc(l.t)+'</span>')+(l.demo?'<span class="tag">démo</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+
+  return '<div class="ls'+(H.on&&H.l.has(l.c)?' sel':'')+'" data-c="'+esc(l.c)+'"'+(H.on?'':' draggable="true"')+'>'+(H.on?caseH('data-hl="'+esc(l.c)+'"',H.l.has(l.c)?2:0):'')+dot(l)+(S.role==='a'?'<span class="code">'+esc(l.code)+'</span>':'')+(champ('l|'+l.c,l.t)||'<span class="t" title="'+esc(l.t)+'">'+esc(l.t)+'</span>')+(l.demo?'<span class="tag">démo</span>':'')+(ancien(l)?'<span class="tag vieux">ancien format, à réécrire</span>':'')+(S.role==='a'&&demandes[l.c]?'<span class="tag">à préparer</span>':'')+
     '<span class="droit"><span class="nl">N'+l.n+(l.n2!==l.n?' · N'+l.n2:'')+'</span>'+picto(l)+'</span>'+(H.on?'':mbtn('l',l.c))+'</div>';
 }
 /* les blocs de l'arbre V1 ; à l'import, ils viendront de la base */
@@ -1182,7 +1186,7 @@ function panel(){
   if(!l||(l.arch)){P.innerHTML='<div class="empty">Choisissez une leçon dans l’arbre.</div>';return;}
   var p=l.p?part(l.p):null,t=p?theme(p.thc):null,adm=S.role==='a',e=etat(l),m=MO[S.cs],ctx=cle(l,m.k),libre=!l.entr;
   var lvl=l.n===l.n2?'N'+l.n:'N'+l.n+' à N'+l.n2;
-  var h='<div class="card"><p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
+  var h='<div class="card">'+(ancien(l)?'<p class="vieux_">Ancien format, à réécrire : cette leçon date d’avant la méthode AIMÉ.</p>':'')+'<p class="k">'+(l.entr?'Leçon d’entraînement, hors de l’arbre':esc(t.c+' · '+t.name+' › '+p.name))+'</p>';
   h+=S.renT===l.c?'<h2><input class="ren" id="rt" value="'+esc(l.t)+'"></h2>':'<h2>'+(libre?'<span class="titre" id="titre" title="Cliquez pour renommer">'+esc(l.t)+'</span> <button type="button" class="pen" id="crayon" aria-label="Renommer">✎</button>':esc(l.t))+'</h2>';
   function choix(cle_,libelle,items){return '<span class="mw"><button type="button" data-mm="'+cle_+'">'+libelle+' ▾</button>'+(S.mm===cle_?'<div class="menu">'+items+'</div>':'')+'</span>';}
   h+='<div class="meta">'+(adm?'<span>'+esc(l.code)+'</span>':'');
