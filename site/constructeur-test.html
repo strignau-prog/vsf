@@ -437,6 +437,7 @@ body:has(.barre) #toast .toast{bottom:90px}
 .item{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:18px;align-items:center;background:#fff;border-radius:14px;padding:12px 16px;margin:0 0 10px;cursor:pointer}
 .item small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#A60000}
 .item p{margin:3px 0 0;font-size:14.5px;line-height:1.5}
+.item p.plan,.tl p.plan{margin:5px 0 0;font-size:13.5px;line-height:1.6;color:#555}
 .aide2{margin:14px 0 0;font-size:13.5px;color:#555}
 @media print{.droite{display:none}}
 .barre .pop.sits{width:min(620px,calc(100vw - 40px));max-height:70vh;overflow:auto;padding:8px 10px}
@@ -1376,6 +1377,11 @@ function editeur(l,m){
     return '<p class="partie">'+esc(nomEcran(c.type,c.delai))+'</p>'+(B[c.id]||[]).map(function(b){return carteEd(l,c,b);}).join('')+plus;
   }).join('');
 }
+/* le déroulé d'une vidéo (ou la façon de dire un vocal), une ligne par repère « 1:00 » */
+function deroule(x,g){
+  if(!x.plan)return '';
+  return '<p class="plan">'+(g==='video'?'<b>Déroulé</b><br>':'')+esc(x.plan).replace(/\s+(?=\d{1,2}:\d{2}\s)/g,'<br>')+'</p>';
+}
 /* le maître artisan n'a pas d'éditeur : la liste de ce qu'il dépose */
 function listeMaitre(l,m){
   var t=[];
@@ -1383,7 +1389,7 @@ function listeMaitre(l,m){
   if(!t.length)return '<p class="aide2">Rien à déposer pour ce moment.</p>';
   return t.map(function(r){
     var x=r.b.champs||{},md=media(l,r.c,r.b,r.g),quoi=r.g==='voix'?'« '+String(x.texte_a_lire)+' »':x.consigne||x.legende||x.titre||'';
-    return '<div class="item'+(S.bloc===r.b.id?' sel':'')+'" data-carte="'+r.b.id+'"><div class="vig'+(md.fait?' fait':'')+'">'+md.vu+'</div><div><small>'+({photo:'Photo',video:'Vidéo',voix:'Vocal'}[r.g])+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+'</small><p>'+esc(quoi)+'</p></div>'+md.bt+'</div>';
+    return '<div class="item'+(S.bloc===r.b.id?' sel':'')+'" data-carte="'+r.b.id+'"><div class="vig'+(md.fait?' fait':'')+'">'+md.vu+'</div><div><small>'+({photo:'Photo',video:'Vidéo',voix:'Vocal'}[r.g])+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+'</small>'+(r.g!=='photo'&&x.titre?'<p><b>'+esc(x.titre)+'</b></p>':'')+(r.g==='voix'?deroule(x,r.g):'')+'<p>'+esc(quoi)+'</p>'+(r.g==='video'?deroule(x,r.g):'')+'</div>'+md.bt+'</div>';
   }).join('');
 }
 
@@ -1787,7 +1793,7 @@ function lignesTournage(tous,papier){
     return g.ls.map(function(o){
       return '<h3>'+(SUPER&&S.role==='a'?esc(o.l.code)+' · ':'')+esc(o.l.t)+'</h3>'+o.r.map(function(r){
         var x=r.b.champs||{},nom={photo:'Photo',video:'Vidéo',voix:'Vocal'}[r.g],oui=faites.indexOf(r.b.id)>=0;
-        var corps='<div><b>'+nom+'</b>'+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+' · '+r.m.w+(x.consigne?'<br>'+esc(x.consigne):'')+(r.g==='voix'?'<blockquote>« '+esc(x.texte_a_lire)+' »</blockquote>':'')+'</div>';
+        var corps='<div><b>'+nom+'</b>'+(x.duree_min?' · '+esc(x.duree_min)+' min':'')+' · '+r.m.w+(x.titre&&r.g!=='photo'?' · '+esc(x.titre):'')+(x.consigne?'<br>'+esc(x.consigne):'')+deroule(x,r.g)+(r.g==='voix'?'<blockquote>« '+esc(x.texte_a_lire)+' »</blockquote>':'')+'</div>';
         return papier?'<div class="tl"><span>'+(oui?'☑':'☐')+'</span>'+corps+'</div>':'<label class="tl"><input type="checkbox" data-fait="'+r.b.id+'"'+(oui?' checked':'')+'>'+corps+'</label>';
       }).join('');
     }).join('');
