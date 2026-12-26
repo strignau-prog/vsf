@@ -74,7 +74,7 @@ details.b .li{margin:8px 0 0}
 <script>(function(){
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-var Q=new URLSearchParams(location.search),CODE=Q.get('lecon')||'DEMO-BATONS';
+var Q=new URLSearchParams(location.search),CODE=Q.get('lecon')||'M-DEC.1@test';
 var L=null,C=[],URLS={},REG={min:4,seuil:80};
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 var BS={performance:'Performance',autonomie:'Autonomie',plaisir:'Plaisir',collectif:'Collectif'};
@@ -97,6 +97,18 @@ function reprendre(){try{var x=JSON.parse(localStorage.getItem(CLE));if(x&&x.e)S
 /* ====================== lecture des contenus ====================== */
 function contenus(type,delai){return C.filter(function(c){return c.type===type&&(!delai||c.delai===delai);});}
 function briques(type,delai){var c=contenus(type,delai)[0];return c?c.briques:[];}
+/* les réponses changent d'ordre à chaque nouvel affichage d'un écran, et ne bougent plus tant qu'on y reste ; les numéros enregistrés restent ceux de la leçon */
+var MEL={},MEL_E=null;
+function melange(id,n){
+  if(MEL_E!==S.e){MEL={};MEL_E=S.e;}
+  if(MEL[id]&&MEL[id].length===n)return MEL[id];
+  var av=null;try{av=sessionStorage.getItem('vsf-ordre|'+id);}catch(e){}
+  var o,i,j,t,k=0;
+  do{o=[];for(i=0;i<n;i++)o.push(i);for(i=n-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=o[i];o[i]=o[j];o[j]=t;}}while(n>1&&o.join()===av&&++k<30);
+  try{sessionStorage.setItem('vsf-ordre|'+id,o.join());}catch(e){}
+  MEL[id]=o;return o;
+}
+function reponses(b,dessine){var r=b.champs.reponses||[];return melange(b.id,r.length).map(function(i){return dessine(r[i],i);}).join('');}
 function un(type,bt,delai){return briques(type,delai).filter(function(b){return b.type===bt;});}
 function url(b){return b&&b.fichier&&URLS[b.fichier]||null;}
 function securise(){return L.essai_securise!==false;}
@@ -111,7 +123,7 @@ function video(b,txt){var u=url(b);if(!b)return '';
 function pictos(b){return '<div class="pic">'+(b.champs.items||[]).map(function(it){return '<div>'+(it.picto?'<img src="pictos/'+encodeURIComponent(it.picto)+'.svg" alt="">':'')+esc(it.titre)+(it.detail?'<small>'+esc(it.detail)+'</small>':'')+'</div>';}).join('')+'</div>';}
 /* une question à choix, où qu'elle soit */
 function choix(b){var r=b.champs.reponses||[],s=S.quizSur[b.id];
-  return '<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('rep:'+b.id+':'+i,esc(o.texte),'o'+(s===i?' on':''));}).join('')+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>';}
+  return '<div class="b"><p><b>'+x(b,'question')+'</b></p>'+reponses(b,function(o,i){return btn('rep:'+b.id+':'+i,esc(o.texte),'o'+(s===i?' on':''));})+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>';}
 function exo(b){return '<div class="b fiche">'+(b.champs.titre?'<h3>'+x(b,'titre')+'</h3>':'')+'<p>'+x(b,'consigne')+'</p></div>';}
 function constatQ(){return un('constat','question').filter(function(b){return b.champs.format==='constat';});}
 function btn(a,texte,cls,off){return '<button type="button" class="btn '+(cls||'')+'" data-a="'+a+'"'+(off?' disabled':'')+'>'+texte+'</button>';}
@@ -145,7 +157,7 @@ var V={
 s_pari:function(){var h='';briques('consigne_essai').forEach(function(b){
     if(b.type==='carte')h+=carte(b);else if(b.type==='image')h+=image(b);else if(b.type==='exercice')h+=exo(b);
     else if(b.type==='question'&&bonQ(b)){var r=b.champs.reponses,sel=S.pariRep[b.id];
-      h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('par:'+b.id+':'+i,esc(o.texte),'o'+(sel===i?' on':''),S.pariOk);}).join('')+'</div>';}});
+      h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+reponses(b,function(o,i){return btn('par:'+b.id+':'+i,esc(o.texte),'o'+(sel===i?' on':''),S.pariOk);})+'</div>';}});
   if(!h)h='<div class="b"><p>Le pari n’est pas encore écrit.</p></div>';
   var pret=pariQ().every(function(b){return S.pariRep[b.id]!=null;});
   return h+(S.pariOk?'':'<p class="k" style="text-align:center">Pas de bonne ou mauvaise réponse ici : tu dis ce que tu crois.</p>')+pied(S.pariOk?btn('vers:s_constat','Voir ce que dit le peintre'):btn('pariok','Valider mon pari','',!pret));},
@@ -172,7 +184,7 @@ s_quiz:function(){var q=sqListe(),b=q[S.sq.i];
   if(!b)return '<div class="b"><p>C’est fini.</p></div>'+pied(btn('vers:s_ressenti','Continuer'));
   var r=b.champs.reponses,s_=S.sq.rep;
   return '<p class="nm">'+(S.sq.tour>1?'Pour retenir · ':'')+'Question '+(S.sq.i+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+
-    r.map(function(o,i){return btn('sqrep:'+i,esc(o.texte),'o'+(s_===i?' on':''),s_!=null);}).join('')+(s_!=null&&r[s_]?'<p class="retour">'+(r[s_].bonne?'✓ ':'')+esc(r[s_].retour)+'</p>':'')+'</div>'+
+    reponses(b,function(o,i){return btn('sqrep:'+i,esc(o.texte),'o'+(s_===i?' on':''),s_!=null);})+(s_!=null&&r[s_]?'<p class="retour">'+(r[s_].bonne?'✓ ':'')+esc(r[s_].retour)+'</p>':'')+'</div>'+
     pied(btn('sqsuite','Question suivante','',s_==null));},
 s_ressenti:function(){return '<div class="b"><h3>Alors, ça vient ?</h3>'+btn('sress:tout_seul','Ça vient tout seul','o')+btn('sress:vient','Ça vient','o')+btn('sress:pas_encore','Pas encore','o')+'</div><div class="b"><p>Aucune note : tu dis où tu en es.</p></div>';},
 /* ---- Épate : de mémoire, corrigé par l'appli ; une réponse validée ne se change JAMAIS ---- */
@@ -189,7 +201,7 @@ s_epate:function(){
   if(!b)return '<div class="b E_"><h3>Tu as répondu à tout</h3><p>Voyons le résultat.</p></div>'+pied(btn('terminer','Voir mon résultat','v'));
   var sel=S.eSel;
   return '<p class="nm">Épate · Question '+(faites+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+
-    b.champs.reponses.map(function(o,i){return btn('esel:'+i,esc(o.texte),'o'+(sel===i?' on':''));}).join('')+'</div>'+
+    reponses(b,function(o,i){return btn('esel:'+i,esc(o.texte),'o'+(sel===i?' on':''));})+'</div>'+
     pied(btn('evalider','Valider ma réponse','v',sel==null)+'<p class="k" style="text-align:center">Une réponse validée ne se change pas</p>');},
 s_resultat:function(){var r=S.res;if(!r)return '<div class="b"><p>Pas encore de résultat.</p></div>';
   var h='<div class="b'+(r.reussi?' E_':'')+'"><span class="tag">'+(r.reussi?'Réussi':'Pas encore')+'</span><h3>'+r.bonnes+' sur '+r.total+'</h3><p>'+(r.reussi?(r.n===1?'Tu as retenu l’essentiel. Rendez-vous dans un mois.':'Ce savoir est acquis.'):'Tes questions ratées reviennent dans la leçon, puis on retente dans une semaine.')+'</p></div>';
@@ -250,7 +262,7 @@ ressenti:function(){var n=S.series.length+1;
 quiz:function(){var q=un('quiz_deux_versions','question').filter(function(b){return b.champs.version!=='B';}),b=q[S.qi];
   if(!b)return '<div class="b"><h3>Quiz terminé</h3><p>Les mots et les raisons du geste sont là.</p></div>'+pied(btn('vers:serie','Continuer les séries'));
   var r=b.champs.reponses||[],s=S.qrep;
-  return '<p class="nm">Question '+(S.qi+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+r.map(function(o,i){return btn('qrep:'+i,esc(o.texte),'o'+(s===i?' on':''));}).join('')+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>'+
+  return '<p class="nm">Question '+(S.qi+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+reponses(b,function(o,i){return btn('qrep:'+i,esc(o.texte),'o'+(s===i?' on':''));})+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>'+
     pied(btn('qsuite','Question suivante','',s==null)+'<button type="button" class="lien" data-a="vers:serie">Plus tard</button>');},
 attente:function(){var j=S.n===1?7:30;
   return '<div class="b E_"><p><em class="E">É</em> <b>Rendez-vous le '+dateApres(j)+'</b></p><p>'+(S.n===1?(S.saute?'Ton essai était juste : il reste à le prouver.':'Une semaine sans toucher à ce geste : c’est voulu.'):'Pour épater encore, un mois après ta dernière série.')+'</p></div>'+
@@ -350,6 +362,7 @@ function agir(a){
   else if(k==='mois'){S.n=2;S.rattrapage=false;aller('attente');return;}
   else if(k==='rec'){enregistrer();return;}
   else if(k==='fermer'){FICHE=null;}
+  else if((k==='retour'||k==='coffre')&&/@test$/.test(CODE)){location.href='../constructeur-test.html?lecon='+encodeURIComponent(CODE);return;}
   else if(k==='retour'){location.href='aujourdhui-v3.html';return;}
   else if(k==='coffre'){location.href='mon-parcours-v2.html?vue=coffre';return;}
   dessiner();
@@ -400,7 +413,7 @@ async function demarrer(){
     var chemins=rb.data.map(function(b){return b.fichier;}).filter(Boolean);
     if(chemins.length){try{var u=await sb.storage.from('vsf-contenus').createSignedUrls(chemins,3600);(u.data||[]).forEach(function(o){if(o.signedUrl)URLS[o.path]=o.signedUrl;});}catch(e){}}
     if(SAV&&!C.some(function(k){return k.briques.length;}))return erreur('Les écrans de cette leçon de savoir ne sont pas encore écrits. Ouvrez-la dans le constructeur, moment par moment.');
-    if(!SAV&&!un('ce_qu_on_attend','carte').length&&!un('poste','carte').length)return erreur('Les écrans de cette leçon ne sont pas encore écrits. Pour essayer, ouvrez la leçon « Peindre des bâtons d’aplomb ».');
+    if(!SAV&&!un('ce_qu_on_attend','carte').length&&!un('poste','carte').length)return erreur('Les écrans de cette leçon ne sont pas encore écrits.');
   }catch(e){return erreur('Lecture impossible : '+((e&&e.message)||e));}
   reprendre();
   if(!SAV&&!securise()&&ecranCourant()[1]===0&&S.e!=='poste'){S.e='video';S.max=Math.max(S.max,1);}
