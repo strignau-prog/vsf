@@ -84,7 +84,7 @@ function navAtelierActif(opts){
   const parPage = {
     'strategie-atelier':'pilotage', 'prospection':'clients',
     'client-projet':'chantiers', 'devis-client':'chantiers', 'devis-interne':'chantiers', 'dossier-presentation-v2':'chantiers', 'poncifs-optimisation':'chantiers',
-    'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation'
+    'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation', 'constructeur':'formation'
   };
   const secours = { kanban:'chantiers', strategie:'pilotage', prospection:'clients', realisations:'communication', formation:'formation' };
   return parPage[page] || secours[opts.actif] || '';
@@ -130,7 +130,7 @@ function navAtelierHtml(estId, opts){
         lien('Stock et commandes', u('stock-atelier.html')) +
         lien('Équipe et rôles', u('atelier-compte.html')+'&tab=equipe') +
         lien('Temps de travail', u('atelier-compte.html')+'&tab=temps'))}
-      <div class="mG mFormation${on('formation')}"${opts.formation ? '' : ' hidden'}><a class="mT" href="${opts.formation || racine+'constructeur-test.html'}"><span class="mL">Formation</span></a></div>
+      <div class="mG mFormation${on('formation')}"${opts.formation ? '' : ' hidden'}><a class="mT" href="${opts.formation || racine+'constructeur.html'}"><span class="mL">Formation</span></a></div>
       <div class="mG mUser"><button type="button" class="mT" aria-expanded="false"><span class="mL mPrenom">Mon compte</span>${chev}</button>
         <div class="mS">
           ${lien('Mon compte', racine+'connexion.html')}

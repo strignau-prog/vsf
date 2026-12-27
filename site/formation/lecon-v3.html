@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>La leçon — copie de test — VRAI-SAVOIRFAIRE</title>
+<title>La leçon — VRAI-SAVOIRFAIRE</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fjalla+One&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -78,7 +78,7 @@ details.b .li{margin:8px 0 0}
 <script src="charte-apprenant.js"></script>
 </head>
 <body>
-<div class="demo">Copie de test · rien n’est enregistré</div>
+<div class="demo">Aperçu · rien n’est enregistré</div>
 <div class="scene">
   <div class="tel" id="tel"><div class="body">Chargement…</div></div>
   <aside class="essais" id="essais" hidden></aside>
@@ -446,7 +446,7 @@ function agir(a){
   else if(k==='mois'){S.n=2;S.rattrapage=false;aller('attente');return;}
   else if(k==='rec'){enregistrer();return;}
   else if(k==='fermer'){FICHE=null;}
-  else if((k==='retour'||k==='coffre')&&/@test$/.test(CODE)){location.href='../constructeur-test.html?lecon='+encodeURIComponent(CODE);return;}
+  else if((k==='retour'||k==='coffre')&&/@test$/.test(CODE)){location.href='../constructeur.html?lecon='+encodeURIComponent(CODE.replace(/@test$/,''));return;}
   else if(k==='retour'){location.href='aujourdhui-v3.html';return;}
   else if(k==='coffre'){location.href='mon-parcours-v2.html?vue=coffre';return;}
   dessiner();
@@ -489,6 +489,8 @@ async function demarrer(){
   var sb=window.VSF&&VSF.sb;if(!sb)return erreur('Connexion indisponible.');
   var s=await sb.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
   try{
+    /* l'adresse ne montre plus « @test » : on retrouve la leçon sous son code enregistré */
+    if(!/@test$/.test(CODE)){var at=await sb.from('vsf_prod_modules').select('code').eq('code',CODE+'@test');if(at.data&&at.data.length){CODE+='@test';CLE='vsf-lecon-test|'+CODE;}}
     var rm=await sb.from('vsf_prod_modules').select('code,titre,essai_securise,lecon_savoir,chapitre_id,niveau_entree').eq('code',CODE);if(rm.error)throw rm.error;
     var rc=await sb.from('vsf_form_contenus').select('*').eq('module_code',CODE);if(rc.error)throw rc.error;
     if(!rm.data.length||!rc.data.length)return erreur('Cette leçon n’est pas encore disponible (ou elle n’a pas encore d’écrans).');

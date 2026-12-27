@@ -426,7 +426,7 @@ function ecranParcours(){
   return `${retour}<h1>Le parcours Ambassadeur</h1><p class="sous">Les leçons sont lues dans la formation, en lecture seule.</p>
     <div class="deux"><div><h3>Leçons du 1er niveau</h3>
       <div class="nbs">${L ? nbHtml(`${L.validees} sur ${L.total}`, 'validées : les 4 moments sont « C’est bon »') : illisible('leçons')}</div>
-      <p class="bas"><a href="../constructeur-test.html">Ouvrir le constructeur →</a></p>
+      <p class="bas"><a href="../constructeur.html">Ouvrir le constructeur →</a></p>
       <h3 style="margin-top:20px">Apprenants préinscrits</h3>
       <div class="nbs">${r.preinscrits != null ? nbHtml(`${r.preinscrits} sur ${r.preinscrits_objectif}`, 'préinscrits') : saisir(`préinscrits (sur ${r.preinscrits_objectif})`)}</div>
       ${SUPER ? `<form class="saisie" id="preins"><label>Nombre<input type="number" min="0" name="preinscrits" value="${r.preinscrits != null ? r.preinscrits : ''}"></label><button class="btn plein">Enregistrer</button></form>` : ''}
