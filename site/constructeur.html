@@ -1202,6 +1202,24 @@ function supprimer(x){
 function modale(h,fn){$('voile').innerHTML='<div class="voile"><div class="boite">'+h+'</div></div>';var v=$('voile').firstChild;v.onclick=function(e){if(e.target===v||e.target.closest('[data-x]'))fermer();};if(fn)fn(v);}
 function fermer(){$('voile').innerHTML='';}
 
+/* ---------- un compte d'essai : la leçon validée s'ouvre à une adresse, et le lien à lui envoyer s'affiche ---------- */
+function ouvrirEssai(code,titre){
+  var deja='';try{deja=localStorage.getItem('vsf-apprenant-essai')||'';}catch(e){}
+  var lien=location.origin+'/formation/lecon-v3.html?lecon='+encodeURIComponent(code.replace(/@test$/,''));
+  modale('<h3>Ouvrir à un apprenant test</h3><p>'+esc(titre)+'</p><p><input type="email" id="aemail" class="ren" placeholder="son adresse e-mail" value="'+esc(deja)+'" autocomplete="off"></p><p class="hint" id="amsg">La personne doit avoir créé son compte sur le site. Les moments écrits doivent tous être marqués « C’est bon ».</p><p><button type="button" class="pill p" id="aok">Ouvrir</button> <button type="button" class="pill" id="afermer">Refermer pour elle</button> <button type="button" class="pill" data-x>Fermer</button></p>',function(v){
+    var msg=v.querySelector('#amsg');
+    async function agir(oui){
+      var a=v.querySelector('#aemail').value.trim();if(!a){msg.textContent='Indiquez son adresse.';return;}
+      msg.textContent='Un instant…';
+      try{await rpc('vsf_form_apprenant_essai',{p_module:code,p_email:a,p_ouvrir:oui});
+        try{localStorage.setItem('vsf-apprenant-essai',a);}catch(e){}
+        if(oui){msg.innerHTML='C’est ouvert. Envoyez-lui ce lien :<br><b style="user-select:all;word-break:break-all">'+esc(lien)+'</b>';}else msg.textContent='Refermée pour cette personne.';}
+      catch(e){msg.textContent=e&&e.message||'Rien n’a été enregistré.';}
+    }
+    v.querySelector('#aok').onclick=function(){agir(true);};v.querySelector('#afermer').onclick=function(){agir(false);};
+  });
+}
+
 /* ---------- la leçon ---------- */
 function cle(l,mk){return l.c+'|'+mk;}
 function fichiers(l,types,genre){
@@ -1579,7 +1597,8 @@ function panel(){
   var lire=(l.pr?contenus(l.c,'actionne').some(function(c){return c.type==='poste'||c.type==='ce_qu_on_attend';}):MO.some(function(x){return contenus(l.c,x.k).length;}));
   var plus=(adm?'<button type="button" class="mi" id="forcer">Changer la preuve : '+(l.pr?'par un quiz':'par une photo')+'</button>':'')+
     (lire?'<a class="mi" target="_blank" href="formation/lecon-v3.html?lecon='+encodeURIComponent(l.c.replace(/@test$/,''))+'">Parcourir la leçon ↗</a>':'')+
-    '<button type="button" class="mi" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button>';
+    '<button type="button" class="mi" id="impr"'+(C[l.c]&&C[l.c].length?'':' disabled')+'>Imprimer la leçon</button>'+
+    (SUPER&&!window.COPIE&&lire?'<button type="button" class="mi" id="essai_">Ouvrir à un apprenant test…</button>':'');
   var barre_='<div class="acts" id="ecrans">'+
     '<button class="pill g" id="okb"'+(cs.length?'':' disabled')+(!adm&&cs.length&&!estBon(l,m.k)&&etatDe(l,S.cs).pct>=100?' hidden':'')+'>'+(estBon(l,m.k)?'Retirer « C’est bon »':'C’est bon pour '+m.w)+'</button>'+
     '<button type="button" class="pill'+(aCommentaire(l)?' has':'')+'" id="nb" data-com="'+esc(l.c)+'" title="'+combien(l)+'" aria-label="'+combien(l)+'">'+BULLE+((COMS[l.c]||[]).length?' <span>'+COMS[l.c].length+'</span>':'')+'</button>'+
@@ -1851,6 +1870,7 @@ function brancher(l,m,ctx){
     selectionner(l,m,ctx,d.dataset.carte);
   };});
   var im=$('impr');if(im)im.onclick=function(){S.mm=null;panel();imprimer(l);};
+  var es=$('essai_');if(es)es.onclick=function(){S.mm=null;panel();ouvrirEssai(l.c,l.t);};
   P.querySelectorAll('[data-mm]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.mm=S.mm===b.dataset.mm?null:b.dataset.mm;panel();};});
   P.querySelectorAll('[data-ou]').forEach(function(b){b.onclick=function(){voirArbre(b.dataset.ou);};});
   P.querySelectorAll('[data-voir]').forEach(function(b){b.onclick=function(){ouvrirLecon(b.dataset.voir);};});

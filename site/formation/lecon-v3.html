@@ -103,6 +103,7 @@ var ECRANS_SAVOIR=[['s_pari',0,'Ton pari'],['s_constat',0,'Ton constat'],['s_eco
 var VIDE={commence:false,fin:null,finis:{},hist:[],pas:0,pariRep:{},pariOk:false,ecart:null,sq:{tour:1,i:0,ratees:[],rep:null},j:0,jr:null,jo:false,ress:null,eRep:{},eFin:{},eDebut:{},eSel:null,rang:{},res:null,reprise:null,delai:7,e:'attendu',max:0,pari:null,essai:null,constat:{},point:null,quizSur:{},series:[],qi:0,qrep:null,fini:null,avance:0,n:1,photos:{},vocal:null,envois:0,resultat:null,rattrapage:false,saute:false};
 var S=copie(VIDE),CLE='vsf-lecon-test|'+CODE,FICHE=null,rec=null,recSec=0,recT=null;
 function copie(o){return JSON.parse(JSON.stringify(o));}
+var ELEVE=false,rbLu=null;
 function garder(){try{localStorage.setItem(CLE,JSON.stringify(S));}catch(e){}}
 function reprendre(){try{var x=JSON.parse(localStorage.getItem(CLE));if(x&&x.e)S=Object.assign(copie(VIDE),x);}catch(e){}}
 
@@ -383,6 +384,7 @@ function compte(idx){var n=un('fiche_geste','image').filter(function(b){return b
 function bloque(){return verrouEpate()||['s_epate','s_resultat','epate','envoye','reponse','acquis'].indexOf(S.e)>=0;}
 function panneau(){
   var p=$('essais'),a='';
+  if(ELEVE){p.hidden=true;return;}
   function bt(k,t){return '<button type="button" class="fort" data-t="'+k+'">'+t+'</button>';}
   if((S.e==='essai'&&!S.essai)||(S.e==='epate'&&!S.photos['e'+S.n]))a+=bt('sansphoto','Utiliser une photo d’essai');
   if(S.e==='attente'&&!ouvert())a+=bt('temps',S.n===1?'Être une semaine plus tard':'Être un mois plus tard');
@@ -446,7 +448,7 @@ function agir(a){
   else if(k==='mois'){S.n=2;S.rattrapage=false;aller('attente');return;}
   else if(k==='rec'){enregistrer();return;}
   else if(k==='fermer'){FICHE=null;}
-  else if((k==='retour'||k==='coffre')&&/@test$/.test(CODE)){location.href='../constructeur.html?lecon='+encodeURIComponent(CODE.replace(/@test$/,''));return;}
+  else if((k==='retour'||k==='coffre')&&!ELEVE&&/@test$/.test(CODE)){location.href='../constructeur.html?lecon='+encodeURIComponent(CODE.replace(/@test$/,''));return;}
   else if(k==='retour'){location.href='aujourdhui-v3.html';return;}
   else if(k==='coffre'){location.href='mon-parcours-v2.html?vue=coffre';return;}
   dessiner();
@@ -491,10 +493,19 @@ async function demarrer(){
   try{
     /* l'adresse ne montre plus « @test » : on retrouve la leçon sous son code enregistré */
     if(!/@test$/.test(CODE)){var at=await sb.from('vsf_prod_modules').select('code').eq('code',CODE+'@test');if(at.data&&at.data.length){CODE+='@test';CLE='vsf-lecon-test|'+CODE;}}
-    var rm=await sb.from('vsf_prod_modules').select('code,titre,essai_securise,lecon_savoir,chapitre_id,niveau_entree').eq('code',CODE);if(rm.error)throw rm.error;
-    var rc=await sb.from('vsf_form_contenus').select('*').eq('module_code',CODE);if(rc.error)throw rc.error;
+    var rm=await sb.from('vsf_prod_modules').select('code,titre,essai_securise,lecon_savoir,chapitre_id,niveau_entree').eq('code',CODE);if(rm.error)rm={data:[]};
+    var rc=await sb.from('vsf_form_contenus').select('*').eq('module_code',CODE);if(rc.error)rc={data:[]};
+    if(!rm.data.length||!rc.data.length){
+      /* un apprenant ne lit pas les tables : la base lui remet la leçon qui lui est ouverte, sans les réponses d'Épate */
+      var essais=/@test$/.test(CODE)?[CODE]:[CODE+'@test',CODE],lu=null,refus='';
+      for(var k=0;k<essais.length&&!lu;k++){var p=await sb.rpc('vsf_form_lire_lecon',{p_module:essais[k]});if(p.error)refus=p.error.message;else if(p.data){lu=p.data;CODE=essais[k];CLE='vsf-lecon|'+CODE;}}
+      if(!lu)return erreur(refus||'Cette leçon n’est pas encore disponible.');
+      ELEVE=lu.acces==='apprenant';
+      var bl=[];(lu.contenus||[]).forEach(function(c,n){c.id='c'+n;(c.briques||[]).forEach(function(b){b.contenu_id=c.id;bl.push(b);});});
+      rm={data:[lu.lecon]};rc={data:lu.contenus||[]};rbLu={data:bl};THEME=lu.lecon.rubrique||THEME;
+    }
     if(!rm.data.length||!rc.data.length)return erreur('Cette leçon n’est pas encore disponible (ou elle n’a pas encore d’écrans).');
-    var rb=await sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,provisoire').in('contenu_id',rc.data.map(function(c){return c.id;})).order('rang');if(rb.error)throw rb.error;
+    var rb=rbLu||await sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,provisoire').in('contenu_id',rc.data.map(function(c){return c.id;})).order('rang');if(rb.error)throw rb.error;
     L=rm.data[0];SAV=L.lecon_savoir===true;if(SAV){ECRANS=ECRANS_SAVOIR;VIDE.e='s_pari';S=copie(VIDE);}
     C=rc.data.map(function(c){return {titre_bloc:c.titre_bloc,type:c.type,moment:c.moment,delai:c.delai,duree_min:c.duree_min,briques:rb.data.filter(function(b){return b.contenu_id===c.id;}).map(function(b){b.champs=b.champs||{};return b;})};});
     if(SAV&&jeuBloc())ECRANS.splice(ECRANS.map(function(z){return z[0];}).indexOf('s_quiz')+1,0,['s_jeu',2,jeuBloc().titre_bloc]);
