@@ -22,7 +22,7 @@ a{color:#111}
 .bloc{background:var(--gris);padding:18px 20px;margin-bottom:14px}
 .bouton{display:inline-flex;gap:10px;align-items:center;border:0;background:var(--jaune);color:#111;font:700 16px/1 Inter,Arial,sans-serif;padding:15px 20px;cursor:pointer}
 .bouton svg{width:20px;height:20px;fill:none;stroke:#111;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lien{border:0;background:none;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.lien{border:0;background:none;padding:0;font:inherit;color:#111;text-decoration:underline;cursor:pointer}
 .barre{height:14px;background:#fff;margin:16px 0 8px}
 .barre i{display:block;height:100%;width:0;background:var(--jaune)}
 #chiffres{font-size:22px;font-weight:800}
@@ -49,9 +49,9 @@ dd{margin:0;overflow-wrap:anywhere}
 
   <section class="bloc" id="blocEnvoi" hidden>
     <h2>L'envoi</h2>
-    <input type="file" id="fichier" accept="video/*,image/*" hidden>
-    <button type="button" class="bouton" id="choisir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>Choisir une vidéo</button>
-    <p class="sous">Après le choix, le téléphone peut mettre une à deux minutes à préparer la vidéo. Gardez ensuite l'écran allumé.</p>
+    <input type="file" id="fichier" accept="video/*,audio/*,image/*" hidden>
+    <button type="button" class="bouton" id="choisir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>Choisir un fichier</button>
+    <p class="sous">Après le choix, le téléphone peut mettre une à deux minutes à préparer le fichier. Gardez ensuite l'écran allumé.</p>
     <div id="suivi" hidden>
       <p id="nom"></p>
       <div class="barre"><i id="jauge"></i></div>
@@ -118,6 +118,10 @@ function envoyer(url, corps, plage, suivre){
   });
 }
 
+// certains téléphones ne disent pas le type : on le déduit du nom
+const TYPES = { mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', opus:'audio/ogg', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', heic:'image/heic' };
+const typeDe = f => f.type || TYPES[String(f.name).split('.').pop().toLowerCase()] || 'application/octet-stream';
+
 // de quoi reconnaître le même fichier après une page fermée
 async function empreinte(f){
   const h = await crypto.subtle.digest('SHA-256', await f.slice(0, 262144).arrayBuffer());
@@ -156,7 +160,7 @@ async function continuer(){
       if(url && pos > 0){ envoi.reprise = true; }
     }
     if(!url){
-      url = (await fonction('envoi', { nom:f.name, type:f.type || 'video/quicktime', taille:total })).url;
+      url = (await fonction('envoi', { nom:f.name, type:typeDe(f), taille:total })).url;
       pos = 0; memoire(envoi.cle, { url, recu:0, le:Date.now() });
     }
     envoi.depart = pos; envoi.debut = envoi.debut || Date.now();
