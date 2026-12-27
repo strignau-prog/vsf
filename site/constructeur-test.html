@@ -699,7 +699,7 @@ async function tout(demande){
 }
 async function lireContenus(codes){
   var sb=VSF.sb,i;
-  var rc={data:await tout(function(){return sb.from('vsf_form_contenus').select('id,module_code,type,moment,delai,relecture,duree_min').in('module_code',codes).order('id');})};
+  var rc={data:await tout(function(){return sb.from('vsf_form_contenus').select('*').in('module_code',codes).order('id');})};
   var ids=rc.data.map(function(c){return c.id;}),rb={data:[]};
   for(i=0;i<ids.length;i+=100){   /* cent écrans à la fois : une adresse trop longue serait refusée */
     var lot=ids.slice(i,i+100);
@@ -1398,7 +1398,7 @@ function melange(id,n){
 function nomEcran(t,d){return t==='exerce'?(d==='1 mois'?'Épate · un mois après':'Épate · une semaine après'):(NOMS[t]||'Écran');}
 /* un écran entier, pour l'impression */
 function ecran(l,c,i){
-  var ctx=cle(l,MO[i].k),bs=B[c.id]||[],nom=nomEcran(c.type,c.delai);
+  var ctx=cle(l,MO[i].k),bs=B[c.id]||[],nom=c.titre_bloc||nomEcran(c.type,c.delai);
   function un(b){var x=brique(ctx,l,c,b);return imprime?x:'<div data-bloc="'+b.id+'">'+x+'</div>';}
   var h=c.type==='planche_geste'?'<div class="grid2">'+bs.map(un).join('')+'</div>':bs.map(un).join('');
   if(c.type==='series_guidees')h+=COMMUN;
@@ -1968,7 +1968,7 @@ function deposerSupports(){
   modale('<h3>Déposer les images des supports</h3><p>Choisissez le dossier « images-supports ».</p><p><input type="file" id="sup" webkitdirectory multiple></p><p class="hint" id="supm"></p><p><button class="pill" data-x>Fermer</button></p>',function(v){
     var msg=v.querySelector('#supm');
     v.querySelector('#sup').onchange=async function(){
-      var f={};[].forEach.call(this.files,function(x){if(!/(^|\/)banque\//.test(x.webkitRelativePath||''))f[x.name]=x;});
+      var f={};[].forEach.call(this.files,function(x){f[(x.webkitRelativePath||'').split('/').slice(1).join('/')||x.name]=x;});   /* « banque/… » garde son dossier dans le nom */
       this.disabled=true;msg.textContent='Lecture…';
       var r=await VSF.sb.from('vsf_form_briques').select('id,fichier,champs').not('champs->>support','is',null);
       if(r.error){msg.textContent='Lecture impossible : '+r.error.message;return;}
@@ -2387,7 +2387,7 @@ function ecranCa(l,i,question,piedN,retour,bouton){
   var mm=MO.map(function(m,k){return {cls:(k===0&&!l.sur)?'no':(k===i?'on':'')};});
   return '<div class="ph vue ca papier">'+CAP.lettre(CAP.initiale(l.t),question)+CAP.haut(mm,retour)+'<div class="body"></div>'+(bouton||'')+CAP.pied(themeNom(l),l.t,piedN)+'</div>';
 }
-function etiquette(m,c){return charte()?m.w+' · '+(c.type==='exerce'?(c.delai==='1 mois'?'un mois après':'une semaine après'):nomEcran(c.type,c.delai)):nomEcran(c.type,c.delai);}
+function etiquette(m,c){if(c.titre_bloc)return (charte()?m.w+' · ':'')+c.titre_bloc;return charte()?m.w+' · '+(c.type==='exerce'?(c.delai==='1 mois'?'un mois après':'une semaine après'):nomEcran(c.type,c.delai)):nomEcran(c.type,c.delai);}
 /* le geste étape par étape : des images numérotées (champs.etape) et la carte « 1. … 2. … » qui les suit */
 function etapeHtml(l,b,e){
   var u=b.fichier&&!b.provisoire&&URLS[b.fichier];
@@ -2668,7 +2668,7 @@ function editeur(l,m){
     var h;
     if(it.c){
       var c=it.c,bs=B[c.id]||[];
-      h='<div class="groupe" data-cid="'+c.id+'"><p class="partie">'+esc(nomEcran(c.type,c.delai))+'</p>'+bs.map(function(b,k){
+      h='<div class="groupe" data-cid="'+c.id+'"><p class="partie">'+esc(c.titre_bloc||nomEcran(c.type,c.delai))+'</p>'+bs.map(function(b,k){
         return carteEd(l,c,b,k,bs.length)+(k<bs.length-1?plus_(l,m,'in|'+c.id+'|'+(k+1),it,'in'):'');
       }).join('')+'</div>';
     }else{

@@ -73,6 +73,8 @@
 .ca .body .vide_,.ca .body .vide,.ca .body .slot{background:#E9E3D9;border:0;border-radius:var(--ca-rb);color:var(--ca-brun);font-family:var(--ca-petit)}
 .ca .body .video,.ca .body .vid{border-radius:var(--ca-r)}
 .ca .body .video b,.ca .body .vid b{color:#fff}
+/* le jeu en images : le logo et les trois réponses tiennent sur l'écran */
+.ca .body .jeu-img img{max-height:200px;aspect-ratio:auto;object-fit:contain}
 .ca .body .grille{gap:10px}
 .ca .body .pic div{background:#fff;border:1px solid var(--ca-sable);border-radius:var(--ca-rb)}
 .ca .body .ex{background:#fff;border:1px solid var(--ca-sable);border-radius:var(--ca-r);padding:12px 14px;margin:0 0 12px}

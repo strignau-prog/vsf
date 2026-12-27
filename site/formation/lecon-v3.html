@@ -100,14 +100,24 @@ var ECRANS=[['attendu',0,'Le résultat attendu'],['poste',0,'Ton poste'],['essai
 /* les écrans d'une leçon de SAVOIR (pas de geste, pas de photo) */
 var ECRANS_SAVOIR=[['s_pari',0,'Ton pari'],['s_constat',0,'Ton constat'],['s_ecoute',1,'Le peintre parle'],['s_retenu',1,'Ce que tu retiens'],['s_quiz',2,'Le quiz'],['s_ressenti',2,'Alors, ça vient ?'],
   ['s_attente',3,'Ton prochain rendez-vous'],['s_epate',3,'Épate'],['s_resultat',3,'Ton résultat'],['s_acquis',3,'Acquis']];
-var VIDE={commence:false,fin:null,finis:{},hist:[],pas:0,pariRep:{},pariOk:false,ecart:null,sq:{tour:1,i:0,ratees:[],rep:null},ress:null,eRep:{},eFin:{},eDebut:{},eSel:null,rang:{},res:null,reprise:null,delai:7,e:'attendu',max:0,pari:null,essai:null,constat:{},point:null,quizSur:{},series:[],qi:0,qrep:null,fini:null,avance:0,n:1,photos:{},vocal:null,envois:0,resultat:null,rattrapage:false,saute:false};
+var VIDE={commence:false,fin:null,finis:{},hist:[],pas:0,pariRep:{},pariOk:false,ecart:null,sq:{tour:1,i:0,ratees:[],rep:null},j:0,jr:null,jo:false,ress:null,eRep:{},eFin:{},eDebut:{},eSel:null,rang:{},res:null,reprise:null,delai:7,e:'attendu',max:0,pari:null,essai:null,constat:{},point:null,quizSur:{},series:[],qi:0,qrep:null,fini:null,avance:0,n:1,photos:{},vocal:null,envois:0,resultat:null,rattrapage:false,saute:false};
 var S=copie(VIDE),CLE='vsf-lecon-test|'+CODE,FICHE=null,rec=null,recSec=0,recT=null;
 function copie(o){return JSON.parse(JSON.stringify(o));}
 function garder(){try{localStorage.setItem(CLE,JSON.stringify(S));}catch(e){}}
 function reprendre(){try{var x=JSON.parse(localStorage.getItem(CLE));if(x&&x.e)S=Object.assign(copie(VIDE),x);}catch(e){}}
 
 /* ====================== lecture des contenus ====================== */
-function contenus(type,delai){return C.filter(function(c){return c.type===type&&(!delai||c.delai===delai);});}
+function contenus(type,delai){return C.filter(function(c){return c.type===type&&!c.titre_bloc&&(!delai||c.delai===delai);});}
+/* un bloc qui porte un nom (« Le jeu des logos ») : des images, une question, puis la réponse en image */
+function jeuBloc(){return C.filter(function(c){return c.titre_bloc&&c.type==='quiz_deux_versions';})[0]||null;}
+function jeuListe(){var c=jeuBloc(),l=[],avant=[];if(!c)return l;
+  c.briques.forEach(function(b){
+    if(b.type==='question'){l.push({avant:avant,q:b,apres:null});avant=[];}
+    else if(b.type==='image'&&l.length&&!avant.length&&!l[l.length-1].apres&&/^La réponse/i.test(b.champs.legende||''))l[l.length-1].apres=b;
+    else avant.push(b);});
+  /* tout ce qui précède la première image de jeu sert d'annonce, sur un écran à part */
+  l.intro=l.length&&l[0].avant.length>1?l[0].avant.splice(0,l[0].avant.length-1):[];
+  return l;}
 function briques(type,delai){var c=contenus(type,delai)[0];return c?c.briques:[];}
 /* les réponses changent d'ordre à chaque nouvel affichage d'un écran, et ne bougent plus tant qu'on y reste ; les numéros enregistrés restent ceux de la leçon */
 var MEL={},MEL_E=null;
@@ -206,6 +216,13 @@ s_quiz:function(){var q=sqListe(),b=q[S.sq.i];
   return (S.sq.tour===1&&!S.sq.i?libres('quiz_deux_versions',['question']):'')+'<p class="nm">'+(S.sq.tour>1?'Pour retenir · ':'')+'Question '+(S.sq.i+1)+' sur '+q.length+'</p><div class="b quest"><p><b>'+x(b,'question')+'</b></p>'+
     reponses(b,function(o,i){return btn('sqrep:'+i,esc(o.texte),'o'+(s_===i?' on':''),s_!=null);})+(s_!=null&&r[s_]?'<p class="retour">'+(r[s_].bonne?'✓ ':'')+esc(r[s_].retour)+'</p>':'')+'</div>'+
     pied(btn('sqsuite','Question suivante','',s_==null));},
+s_jeu:function(){var l=jeuListe(),k=S.j||0,it=l[k],nom=esc((jeuBloc()||{}).titre_bloc||'Le jeu');
+  if(!it)return '<p class="nm">'+nom+'</p><div class="b"><p>C’est fini.</p></div>'+pied(btn('vers:s_ressenti','Continuer'));
+  var b=it.q,r=b.champs.reponses||[],s=S.jr;
+  if(l.intro.length&&!S.jo)return '<p class="nm">'+nom+'</p>'+l.intro.map(libre).join('')+pied(btn('jgo','Jouer'));
+  return '<p class="nm">Question '+(k+1)+' sur '+l.length+'</p><div class="jeu-img">'+it.avant.map(libre).join('')+'</div>'+'<div class="b quest jeu"><p><b>'+x(b,'question')+'</b></p>'+
+    reponses(b,function(o,i){return btn('jrep:'+i,esc(o.texte),'o'+(s===i?' on':''),s!=null);})+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>'+
+    (s!=null&&it.apres?'<div class="jeu-img">'+libre(it.apres)+'</div>':'')+pied(btn('jsuite','Suivant','',s==null));},
 s_ressenti:function(){return libres('cas_court')+'<div class="b"><h3>Alors, ça vient ?</h3>'+btn('sress:tout_seul','Ça vient tout seul','o')+btn('sress:vient','Ça vient','o')+btn('sress:pas_encore','Pas encore','o')+'</div><div class="b"><p>Aucune note : tu dis où tu en es.</p></div>';},
 /* ---- Épate : de mémoire, corrigé par l'appli ; une réponse validée ne se change JAMAIS ---- */
 s_attente:function(){var j=S.delai||7;
@@ -331,7 +348,7 @@ function fil(){var mi=ecranCourant()[1];
     return '<button type="button" class="'+cls+'" data-mom="'+i+'"'+(no||i>S.max||verrouEpate()?' disabled':'')+' title="'+m[1]+(no?' : pas d’essai seul ici':'')+'">'+m[0]+'</button>';}).join('')+'</span>';}
 function dessiner(){
   var e=ecranCourant(),h=V[e[0]]();
-  if(e[0]!=='serie'&&e[0]!=='quiz'&&e[0]!=='s_quiz'&&e[0]!=='s_epate'&&!(CAP.actif()&&h.indexOf('<p class="nm">')===0))h='<p class="nm">'+esc(e[0]==='epate'?'Épate · '+(S.n===1?'une semaine après':'un mois après'):e[2])+'</p>'+h;
+  if(e[0]!=='serie'&&e[0]!=='quiz'&&e[0]!=='s_quiz'&&e[0]!=='s_jeu'&&e[0]!=='s_epate'&&!(CAP.actif()&&h.indexOf('<p class="nm">')===0))h='<p class="nm">'+esc(e[0]==='epate'?'Épate · '+(S.n===1?'une semaine après':'un mois après'):e[2])+'</p>'+h;
   var sur='';
   if(FICHE!=null){var f=ficheNo(FICHE),i=imageFiche(FICHE),ca=CAP.actif(),lignes=f?[['ce_que_tu_vois','Ce que tu vois.'],['pourquoi','Pourquoi.'],['astuce','L’astuce.'],['essaie','Essaie.']].filter(function(p){return f.champs[p[0]];}).map(function(p){return '<p class="f_'+p[0]+'"><b>'+p[1]+'</b> '+x(f,p[0])+'</p>';}).join(''):'';
     if(f&&ca){var fs=fiches();sur='<div class="sur">'+CAP.haut(momentsCa(),'data-a="fermer"')+'<div class="body"><p class="nm">Les fiches astuces · n° '+esc(FICHE)+'</p><div class="ca-fiche"><h3>'+x(f,'titre')+'</h3><p class="st">'+x(f,'sous_titre')+'</p>'+(i?image(i):'')+lignes+'</div>'+pied(btn('fermer','J’ai compris'))+'</div>'+CAP.pied(THEME,L.titre,'Fiche '+(fs.indexOf(f)+1)+' / '+fs.length)+'</div>';}
@@ -400,7 +417,10 @@ function agir(a){
   else if(k==='pariok'){S.pariOk=true;}
   else if(k==='ecart'){S.ecart=v==='oui';}
   else if(k==='sqrep'){if(S.sq.rep==null){S.sq.rep=+v;var bq=sqListe()[S.sq.i];if(S.sq.tour===1&&bq&&!(bq.champs.reponses[+v]||{}).bonne)S.sq.ratees.push(bq.id);}}
-  else if(k==='sqsuite'){S.sq.i++;S.sq.rep=null;if(S.sq.i>=sqListe().length){if(S.sq.tour===1&&S.sq.ratees.length){S.sq.tour=2;S.sq.i=0;}else{aller('s_ressenti');return;}}}
+  else if(k==='sqsuite'){S.sq.i++;S.sq.rep=null;if(S.sq.i>=sqListe().length){if(S.sq.tour===1&&S.sq.ratees.length){S.sq.tour=2;S.sq.i=0;}else{aller(S.sq.tour!==3&&jeuListe().length?'s_jeu':'s_ressenti');return;}}}
+  else if(k==='jgo'){S.jo=true;}
+  else if(k==='jrep'){if(S.jr==null)S.jr=+v;}
+  else if(k==='jsuite'){S.j=(S.j||0)+1;S.jr=null;if(S.j>=jeuListe().length){aller('s_ressenti');return;}}
   else if(k==='sress'){S.ress=v;S.fini=aujourdhui();S.avance=0;S.delai=S.reprise?7:(S.n===1?7:30);aller('s_attente');return;}
   else if(k==='epater'){
     if(S.eFin[S.n]&&!S.eFin[S.n].reussi){S.eRep[S.n]={};S.eFin[S.n]=null;S.eDebut[S.n]=false;S.rang[S.n]=(S.rang[S.n]||1)+1;}   /* nouveau rendez-vous : nouvel essai ; jamais le même tout de suite */
@@ -470,11 +490,12 @@ async function demarrer(){
   var s=await sb.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
   try{
     var rm=await sb.from('vsf_prod_modules').select('code,titre,essai_securise,lecon_savoir,chapitre_id,niveau_entree').eq('code',CODE);if(rm.error)throw rm.error;
-    var rc=await sb.from('vsf_form_contenus').select('id,type,moment,delai,duree_min').eq('module_code',CODE);if(rc.error)throw rc.error;
+    var rc=await sb.from('vsf_form_contenus').select('*').eq('module_code',CODE);if(rc.error)throw rc.error;
     if(!rm.data.length||!rc.data.length)return erreur('Cette leçon n’est pas encore disponible (ou elle n’a pas encore d’écrans).');
     var rb=await sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,provisoire').in('contenu_id',rc.data.map(function(c){return c.id;})).order('rang');if(rb.error)throw rb.error;
     L=rm.data[0];SAV=L.lecon_savoir===true;if(SAV){ECRANS=ECRANS_SAVOIR;VIDE.e='s_pari';S=copie(VIDE);}
-    C=rc.data.map(function(c){return {type:c.type,moment:c.moment,delai:c.delai,duree_min:c.duree_min,briques:rb.data.filter(function(b){return b.contenu_id===c.id;}).map(function(b){b.champs=b.champs||{};return b;})};});
+    C=rc.data.map(function(c){return {titre_bloc:c.titre_bloc,type:c.type,moment:c.moment,delai:c.delai,duree_min:c.duree_min,briques:rb.data.filter(function(b){return b.contenu_id===c.id;}).map(function(b){b.champs=b.champs||{};return b;})};});
+    if(SAV&&jeuBloc())ECRANS.splice(ECRANS.map(function(z){return z[0];}).indexOf('s_quiz')+1,0,['s_jeu',2,jeuBloc().titre_bloc]);
     var chemins=rb.data.map(function(b){return b.fichier;}).filter(Boolean);
     if(chemins.length){try{var u=await sb.storage.from('vsf-contenus').createSignedUrls(chemins,3600);(u.data||[]).forEach(function(o){if(o.signedUrl)URLS[o.path]=o.signedUrl;});}catch(e){}}
     if(SAV&&!C.some(function(k){return k.briques.length;}))return erreur('Les écrans de cette leçon de savoir ne sont pas encore écrits. Ouvrez-la dans le constructeur, moment par moment.');
