@@ -1,0 +1,126 @@
+/* La charte des écrans APPRENANT (27 déc.) : l'aperçu Téléphone / Ordinateur du constructeur et la leçon de l'apprenant.
+   Rien d'autre ne l'utilise : la charte VSF (site, Maurice, outil du constructeur) ne change pas.
+   Les images viennent des réglages de charte de l'atelier (vsf_form_chartes.theme.apprenant), posées en variables par charte-apprenant.js. */
+.ca{--ca-rouge:#A60000;--ca-schema:#C4161C;--ca-sable:#C4AE8F;--ca-brun:#6E5638;--ca-marine:#1E2A4A;--ca-fond:#F6F4F2;
+  --ca-titre:'Fjalla One',Impact,sans-serif;--ca-petit:'Source Code Pro',ui-monospace,monospace;--ca-texte:Inter,Arial,sans-serif;
+  --ca-r:15px;--ca-rb:8px;position:relative;color:#111;font:14px/1.6 var(--ca-texte)}
+.ca.papier{background:var(--ca-fond) var(--ca-papier,none) repeat;background-size:392px auto}
+.ca.kraft{background:#B3A28F var(--ca-kraft,none) center/cover no-repeat;font-family:var(--ca-petit)}
+.ca b{color:var(--ca-marine)}
+
+/* ---------- l'habillage d'un écran de contenu ---------- */
+.ca .ca-cadre{position:absolute;left:14px;right:14px;top:34px;bottom:46px;border:1px solid var(--ca-sable);pointer-events:none}
+.ca .ca-mono{position:absolute;top:12px;left:50%;margin-left:-22px;width:44px;height:44px;object-fit:contain}
+.ca .ca-haut{position:absolute;top:46px;left:26px;right:30px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.ca .ca-retour{display:flex;align-items:center;width:44px;height:44px;border:0;background:none;padding:0;color:#111;cursor:pointer}
+.ca .ca-retour[disabled]{visibility:hidden}
+.ca .ca-retour svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ca .ca-aime{margin:0;font:700 13px/1 var(--ca-petit);letter-spacing:.3em;color:#111;white-space:nowrap}
+.ca .ca-aime button,.ca .ca-aime span{border:0;background:none;padding:6px 0;margin:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:default}
+.ca .ca-aime button:not([disabled]){cursor:pointer}
+.ca .ca-aime .on{color:var(--ca-rouge)}
+.ca .ca-aime .no{color:#bdb5a9;text-decoration:line-through}
+.ca .ca-aime i{font-style:normal}
+.ca .ca-lettre{position:absolute;bottom:60px;right:-96px;width:380px;height:470px;opacity:.1;pointer-events:none}
+.ca .ca-lettre.q_{right:auto;left:-110px;opacity:.08}
+.ca .ca-pied{position:absolute;left:8px;right:8px;bottom:10px;margin:0;text-align:center;font:700 11px/1.3 var(--ca-petit);letter-spacing:.08em;text-transform:uppercase;color:#2b2b2b;padding:0 6px}
+.ca .ca-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;box-sizing:border-box;border:0;border-radius:var(--ca-rb);background:var(--ca-rouge);color:#fff;font:400 20px/1.2 var(--ca-titre);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;padding:8px 12px}
+.ca .ca-btn[disabled]{opacity:.35;cursor:default}
+.ca .ca-btn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ca>.ca-btn{position:absolute;left:30px;right:30px;width:auto;bottom:68px}
+.ca>.body{position:absolute;left:26px;right:26px;top:96px;bottom:128px;padding:4px 4px 0;overflow:auto;overflow-x:hidden}
+.ca.appli>.body{bottom:52px;display:flex;flex-direction:column;padding-bottom:8px}
+
+/* ---------- l'étiquette du moment et les titres ---------- */
+.ca .body .nm{display:inline-block;align-self:flex-start;box-sizing:border-box;max-width:100%;margin:0 0 14px;padding:4px 10px;border:1px solid var(--ca-sable);border-radius:999px;background:none;font:700 11px/1.4 var(--ca-petit);letter-spacing:.14em;text-transform:uppercase;color:var(--ca-brun)}
+.ca .body .b{background:none;border-radius:0;padding:0;margin:0 0 12px}
+.ca .body .b h3,.ca .body .b h4,.ca .titre{font:400 24px/1.15 var(--ca-titre);text-transform:uppercase;letter-spacing:0;margin:6px 0 6px;color:#111}
+.ca .body .nm+.vb>.b h3,.ca .body .nm+.vb>.b h4,.ca .body .nm+.b h3,.ca .body .nm+.b h4,.ca .body .nm+.vb>.titre,.ca .body .nm+.titre{font-size:36px;line-height:1.05;margin:0 0 10px}
+.ca .body .b p{margin:0 0 6px;font-size:14px;line-height:1.6}
+.ca .body .b .bs,.ca .body .b .st,.ca .body .k,.ca .body .bs{font:700 11px/1.4 var(--ca-petit);font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--ca-brun)}
+.ca .body .b.E_{background:none}
+.ca .body .b.fiche{border-left:0}
+
+/* ---------- les questions ---------- */
+.ca .body .q>p:first-of-type b,.ca .body .b.quest>p:first-child b{display:block;font:400 20px/1.2 var(--ca-titre);text-transform:uppercase;color:var(--ca-rouge);text-align:center}
+.ca .body .nm+.vb>.q>p:first-of-type b,.ca .body .nm+.b.quest>p:first-child b{font-size:27px;line-height:1.15}
+.ca .body p.pari{text-align:center;margin:8px 0 0;font-size:13px}
+.ca .body .q .r,.ca .body .btn.o,.ca .body .yn span,.ca .body .yn button{display:block;width:100%;box-sizing:border-box;min-height:46px;margin:9px 0 0;padding:11px 12px;border:1px solid #1a1a1a;border-radius:var(--ca-rb);background:#fff;color:#111;font:700 15px/1.4 var(--ca-texte);text-align:center;text-transform:none;letter-spacing:0}
+.ca .body .q .r.on,.ca .body .btn.o.on,.ca .body .yn button.on{border:2px solid var(--ca-rouge);background:#fff;color:#111}
+.ca .body .yn{display:flex;gap:9px;margin:0}.ca .body .yn span,.ca .body .yn button{flex:1}
+.ca .body .retour{margin:10px 0 0;font:italic 400 13px/1.5 var(--ca-texte);color:var(--ca-brun)}
+.ca .body .qui{display:none}
+
+/* ---------- les boutons de la leçon ---------- */
+.ca .body .btn{border-radius:var(--ca-rb);font:400 19px/1.2 var(--ca-titre);letter-spacing:.06em;min-height:52px}
+.ca .body .btn.v{background:var(--ca-rouge)}
+.ca .body .btn[disabled]{background:var(--ca-rouge);color:#fff;opacity:.35}
+.ca .body .btn.o[disabled]{background:#fff;color:#111}
+.ca .body .btn.o.on[disabled]{opacity:1}
+.ca .body .lien{font-family:var(--ca-petit);color:var(--ca-brun)}
+.ca .body .photo,.ca .body .depa .rouge{display:block;box-sizing:border-box;width:100%;margin:12px 0 0;padding:13px 12px;border:1.5px solid #111;border-radius:var(--ca-rb);background:#fff;color:#111;font:400 18px/1.25 var(--ca-titre);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.ca .body .photo{margin-bottom:12px;cursor:pointer}
+.ca .body .photo span,.ca .body .depa .conseil{display:block;margin:6px 0 0;font:400 11px/1.5 var(--ca-texte);letter-spacing:0;text-transform:none;color:#3a3a3a}
+.ca .body .depa{background:none;padding:0;margin:0 0 12px;border:0}
+
+/* ---------- les images ---------- */
+.ca .body .img{background:none;border-radius:0;overflow:visible;margin:0 0 14px}
+.ca .body .img img,.ca .body .img video,.ca .body .fa img{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:#fff;border:1px solid var(--ca-sable);border-radius:var(--ca-r);padding:4px}
+.ca .body .img img,.ca .body .fa img{pointer-events:auto;cursor:zoom-in}
+.ca .body .vb .img img,.ca .body .vb .img video,.ca .body .vb .fa img{aspect-ratio:8/5;object-fit:contain}
+.ca .body .img .cap{padding:6px 2px 0;font:700 11px/1.4 var(--ca-petit);letter-spacing:.08em;text-transform:uppercase;color:#111}
+.ca .body .ca-src{margin:3px 2px 0;font:italic 400 11px/1.4 var(--ca-texte);color:var(--ca-brun)}
+.ca .body .vide_,.ca .body .vide,.ca .body .slot{background:#E9E3D9;border:0;border-radius:var(--ca-rb);color:var(--ca-brun);font-family:var(--ca-petit)}
+.ca .body .video,.ca .body .vid{border-radius:var(--ca-r)}
+.ca .body .video b,.ca .body .vid b{color:#fff}
+.ca .body .grille{gap:10px}
+.ca .body .pic div{background:#fff;border:1px solid var(--ca-sable);border-radius:var(--ca-rb)}
+.ca .body .ex{background:#fff;border:1px solid var(--ca-sable);border-radius:var(--ca-r);padding:12px 14px;margin:0 0 12px}
+.ca .body details.b summary{font:400 18px/1.2 var(--ca-titre);text-transform:uppercase}
+.ca .body .common{border-top:1px solid var(--ca-sable);padding-top:10px}
+
+/* ---------- la fiche astuce ---------- */
+.ca .body .fa,.ca .body .ca-fiche{background:#fff;border:1.5px solid var(--ca-rouge);border-radius:var(--ca-r);padding:18px 17px 20px;margin:0 0 12px}
+.ca .body .fa h4,.ca .body .ca-fiche h3{font:400 32px/1.05 var(--ca-titre);text-transform:uppercase;color:var(--ca-rouge);margin:0}
+.ca .body .fa .st,.ca .body .ca-fiche .st{margin:4px 0 10px;font:italic 400 13px/1.4 var(--ca-texte);letter-spacing:0;text-transform:none;color:#3a3a3a}
+.ca .body .fa p,.ca .body .ca-fiche p{margin:8px 0 0;font-size:13px;line-height:1.55}
+.ca .body .fa .f_essaie b,.ca .body .ca-fiche .f_essaie b{color:var(--ca-rouge)}
+.ca .body .fa img,.ca .body .ca-fiche img{margin:10px 0 2px}
+.ca .body .ca-fiche .img .cap,.ca .body .fa .cap{display:none}
+.ca .body .ca-fiche .img{margin:8px 0 0}.ca .body .ca-fiche .img img{margin:0}
+
+/* ---------- le geste, étape par étape ---------- */
+.ca .body .ca-points{margin:12px 0 0;text-align:center;font-size:13px;letter-spacing:.4em;color:var(--ca-rouge)}
+.ca .body .ca-points i{font-style:normal;color:var(--ca-sable)}
+.ca .body .ca-etape{margin:10px 0 0;font-size:14px;line-height:1.6}
+
+/* ---------- ouverture de la leçon et fin de séance (fond kraft) ---------- */
+.ca.kraft .ca-s1{position:absolute;top:-34px;right:-58px;width:236px;transform:rotate(3deg)}
+.ca.kraft .ca-feuille{position:absolute;left:30px;right:30px;top:100px;height:500px;transform:rotate(-1.4deg);box-shadow:0 2px 6px rgba(40,25,10,.25);background-color:#FBFAF7;background-image:repeating-linear-gradient(to bottom,transparent 0 25px,rgba(120,135,160,.16) 25px 26px)}
+.ca.kraft .ca-carnet{position:absolute;left:-4px;top:-22px;width:calc(100% + 8px)}
+.ca.kraft .ca-coins{position:absolute;left:15px;top:30px;width:calc(100% - 30px);height:calc(100% - 44px);overflow:visible}
+.ca.kraft .ca-coins path{fill:none;stroke:#1a1a1a;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.ca.kraft .ca-dans{position:absolute;left:15px;right:15px;top:52px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 8px}
+.ca.kraft .ca-theme{margin:0;font:700 11px/1.5 var(--ca-petit);letter-spacing:.22em;text-transform:uppercase}
+.ca.kraft .ca-trait{width:64px;height:2px;background:#1a1a1a;margin:14px 0 18px;flex:none}
+.ca.kraft h1{margin:0;font:400 46px/1.02 var(--ca-titre);text-transform:uppercase;overflow-wrap:break-word;max-width:100%}
+.ca.kraft h1.long{font-size:34px}
+.ca.kraft .ca-n{margin:16px 0 0;font:700 13px/1.4 var(--ca-petit);letter-spacing:.08em;text-transform:uppercase}
+.ca.kraft .ca-phrase{margin:14px 0 0;font:400 13.5px/1.5 var(--ca-petit);max-width:250px}
+.ca.kraft .ca-trait2{width:70px;height:1px;background:#1a1a1a;margin:16px 0;flex:none}
+.ca.kraft .ca-aime2{margin:0;font:700 13px/1.4 var(--ca-petit);letter-spacing:.3em}.ca.kraft .ca-aime2 span{color:var(--ca-rouge)}
+.ca.kraft .ca-sceau{position:relative;width:110px;height:104px;margin-top:10px;flex:none}
+.ca.kraft .ca-sceau svg{position:absolute;left:0;top:0;width:110px;height:104px}
+.ca.kraft .ca-sceau img{position:absolute;left:29px;top:40px;width:52px;height:52px;object-fit:contain}
+.ca.kraft .ca-s2{position:absolute;right:-30px;top:604px;width:222px;transform:rotate(-5deg)}
+.ca.kraft.fin .ca-s1{top:-40px;right:auto;left:-70px;width:230px;transform:rotate(-7deg)}
+.ca.kraft.fin .ca-feuille{top:150px;height:430px;transform:rotate(1.2deg)}
+.ca.kraft.fin .ca-s2{right:-28px;width:214px;transform:rotate(4deg)}
+.ca.kraft>.ca-btn{bottom:44px;min-height:54px}
+
+/* ---------- une image ouverte en grand ---------- */
+.ca-zoom{position:fixed;inset:0;z-index:999;background:rgba(20,16,12,.94);display:flex;overflow:auto;cursor:zoom-in;padding:12px}
+.ca-zoom img{display:block;margin:auto;max-width:100%;max-height:100%;background:#fff;border-radius:8px}
+.ca-zoom.grand{cursor:zoom-out}
+.ca-zoom.grand img{max-width:none;max-height:none;width:260%}
+.ca-zoom button{position:fixed;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#111;font:400 24px/1 Arial,sans-serif;cursor:pointer}
