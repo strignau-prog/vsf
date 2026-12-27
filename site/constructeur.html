@@ -1206,7 +1206,7 @@ function fermer(){$('voile').innerHTML='';}
 function ouvrirEssai(code,titre){
   var deja='';try{deja=localStorage.getItem('vsf-apprenant-essai')||'';}catch(e){}
   var lien=location.origin+'/formation/lecon-v3.html?lecon='+encodeURIComponent(code.replace(/@test$/,''));
-  modale('<h3>Ouvrir à un apprenant test</h3><p>'+esc(titre)+'</p><p><input type="email" id="aemail" class="ren" placeholder="son adresse e-mail" value="'+esc(deja)+'" autocomplete="off"></p><p class="hint" id="amsg">La personne doit avoir créé son compte sur le site. Les moments écrits doivent tous être marqués « C’est bon ».</p><p><button type="button" class="pill p" id="aok">Ouvrir</button> <button type="button" class="pill" id="afermer">Refermer pour elle</button> <button type="button" class="pill" data-x>Fermer</button></p>',function(v){
+  modale('<h3>Ouvrir à un apprenant test</h3><p>'+esc(titre)+'</p><p><input type="email" id="aemail" class="ren" placeholder="son adresse e-mail" value="'+esc(deja)+'" autocomplete="off"></p><p class="hint" id="amsg">La personne doit avoir créé son compte sur le site. Les moments écrits doivent tous être marqués « C’est bon ».</p><p><a href="formation/suivi.html">Voir ses réponses et ses photos</a></p><p><button type="button" class="pill p" id="aok">Ouvrir</button> <button type="button" class="pill" id="afermer">Refermer pour elle</button> <button type="button" class="pill" data-x>Fermer</button></p>',function(v){
     var msg=v.querySelector('#amsg');
     async function agir(oui){
       var a=v.querySelector('#aemail').value.trim();if(!a){msg.textContent='Indiquez son adresse.';return;}

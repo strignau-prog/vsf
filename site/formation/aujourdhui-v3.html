@@ -89,12 +89,12 @@ function estPreuve(x){return x.genre==='exerce'||x.genre==='preuve';}
 function commencer(x){if(x.module_code!=='DEMO-BATONS'&&!REEL)return '<span class="btn off">Commencer</span>';
   return '<a class="btn'+(estPreuve(x)?' v':'')+'" href="lecon-v3.html?lecon='+encodeURIComponent(x.module_code)+(estPreuve(x)?'&etape=epate':'')+'">Commencer</a>';}
 function carte(x){
-  if(estPreuve(x))return '<div class="b2">'+E+'<h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?'Une semaine après : 10 répétitions de mémoire, sans la vidéo.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.')+'</p>'+commencer(x)+'<button type="button" class="plus-tard" data-tard="'+esc(x.module_code)+'">Plus tard</button></div>';
+  if(estPreuve(x))return '<div class="b2">'+E+'<h4>'+esc(x.titre)+'</h4><p class="small">'+(x.numero===1?(REEL?'Une semaine après : de mémoire.':'Une semaine après : 10 répétitions de mémoire, sans la vidéo.'):(REEL?'Un mois après : de mémoire.':'Un mois après : 10 répétitions de mémoire, sans la vidéo.'))+'</p>'+commencer(x)+'<button type="button" class="plus-tard" data-tard="'+esc(x.module_code)+'">Plus tard</button></div>';
   if(x.genre==='serie')return '<div class="b2"><span class="tag">Muscle · série '+esc(x.serie)+'</span><h4>'+esc(x.titre)+'</h4><p class="small">'+(x.conseil_attendre?'Tu l’as pratiquée tout récemment : demain sera mieux pour la main.':'On alterne : un autre geste que celui de la veille.')+'</p>'+commencer(x)+'</div>';
   if(x.genre==='decouverte')return '<div class="b2"><span class="tag">Actionne et Imite</span><h4>'+esc(x.titre)+'</h4><p class="small">Une séance qu’on peut interrompre et reprendre où on en était.</p>'+commencer(x)+'</div>';
   return '<div class="b2"><span class="tag">Quiz · facultatif</span><h4>'+esc(x.titre)+'</h4><p class="small">Pour les mots et les raisons du geste.</p><span class="btn off">Faire le quiz</span></div>';}
 function lecon(l){var t=l.moment===1?'Tu reprends où tu t’étais arrêté·e.':(l.moment===2?l.series_faites+' série'+(l.series_faites>1?'s':'')+' faite'+(l.series_faites>1?'s':'')+' sur '+l.series_max+'.':(l.moment===3?'Ton Épate d’une semaine t’attend.':'Ton Épate du mois t’attend.'));
-  return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment)+'<p class="small">'+esc(t)+'</p></div>';}
+  return '<div class="b2"><h4>'+esc(l.titre)+'</h4>'+fil(l.moment)+'<p class="small">'+esc(t)+'</p>'+(REEL?'<a class="btn" href="lecon-v3.html?lecon='+encodeURIComponent(l.module_code)+'">Ouvrir</a>':'')+'</div>';}
 function vue(){
   var d=S.data;if(!d)return '<div class="top"><span>L’ATELIER</span><span>Aujourd’hui</span></div><h1>Aujourd’hui</h1>'+(S.msg?'<p class="msg">'+esc(S.msg)+'</p>':'<p class="small">Chargement…</p>');
   var tous=(d.programme||[]).concat(d.autres||[]);
@@ -116,7 +116,7 @@ function vue(){
   if(d.lecons_ouvertes<d.lecons_max)h+='<div class="b2" style="border:1.5px dashed #b9ae9c;background:transparent;box-shadow:none"><p class="small" style="text-align:center;margin:0">Il reste une place : tu peux ouvrir une nouvelle leçon.</p></div>';
   if(d.en_attente&&d.en_attente.length){h+='<p class="mom">En attente</p>'+d.en_attente.map(function(x){return '<div class="lock">'+E+' <b>'+esc(x.titre)+'</b><br><span class="small">'+(x.due?'Ton Épate est ouvert.':'Épate possible le '+dateFr(x.ouvre_le)+'.')+' Elle ne prend pas de place.</span></div>';}).join('');}
   h+='<p class="heures">Tes heures de main : '+heures(d.heures_de_main_min||0)+'</p>';
-  h+='<p class="note">Aucune chaîne de jours, aucune note. La leçon « bâtons » est à essayer ; rien n’y est encore enregistré.</p>';
+  h+='<p class="note">Aucune chaîne de jours, aucune note.'+(REEL?'':' La leçon « bâtons » est à essayer ; rien n’y est encore enregistré.')+'</p>';
   var suite=REEL?'&reel=1':'';
   h+='<nav class="nav" aria-label="Navigation"><a class="on" href="aujourdhui-v3.html'+(REEL?'?reel=1':'')+'">Aujourd’hui</a><a href="mon-parcours-v2.html?vue=parcours'+suite+'">Mon parcours</a><a href="mon-parcours-v2.html?vue=coffre'+suite+'">Coffre-fort</a><a href="mon-parcours-v2.html?vue=therese'+suite+'">Thérèse</a></nav>';
   return h;}
@@ -125,12 +125,12 @@ async function charger(){
   if(!REEL){S.data=demo(S.choix);render();return;}
   S.msg='';
   try{var r=await SB.rpc('vsf_form_aujourdhui',{p_choix:S.choix});if(r.error)throw r.error;S.data=r.data;}
-  catch(x){S.data=null;S.msg=/Aucun parcours actif/i.test((x&&x.message)||'')?'Ton compte n’a pas encore de parcours actif (copie de test).':'Lecture impossible : '+((x&&x.message)||x)+' (les migrations 86 à 92 sont-elles exécutées ?)';}
+  catch(x){S.data=null;S.msg=/Aucun parcours actif/i.test((x&&x.message)||'')?'Aucune leçon ne t’est encore ouverte.':'Lecture impossible : '+((x&&x.message)||x)+'';}
   render();}
 document.addEventListener('click',function(e){var p=e.target.closest('[data-tard]');if(p){S.plusTard.push(p.dataset.tard);render();return;}var t=e.target.closest('[data-choix]');if(!t)return;S.choix=t.dataset.choix;charger();});
 async function demarrer(){
   if(REEL){
-    $('bandeau').textContent='Copie de test · données réelles de ton compte';$('bandeau').style.background='#111';
+    $('bandeau').textContent='Essai · tes réponses sont enregistrées';$('bandeau').style.background='#111';
     SB=window.VSF&&VSF.sb;if(!SB){S.msg='Connexion indisponible.';render();return;}
     var s=await SB.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
   }

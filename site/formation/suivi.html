@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Suivi des apprenants</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../vsf-auth.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ee;color:#111;font:15px/1.45 Inter,system-ui,sans-serif}
+main{padding:22px clamp(14px,3vw,48px) 60px}
+a{color:#111}
+h1{font-size:26px;margin:8px 0 18px}
+h2{font-size:18px;margin:28px 0 10px}
+.lecon{background:#fff;border-radius:14px;padding:18px 20px;margin:0 0 14px}
+.lecon h3{margin:0 0 10px;font-size:17px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A60000;margin:0 0 6px}
+p{margin:0 0 6px}
+.doux{color:#6d6a64}
+img{display:block;max-width:100%;max-height:380px;border-radius:10px;margin:0 0 10px}
+input{font:inherit;border:0;border-radius:8px;background:#f1efea;padding:9px 12px;width:100%;margin:0 0 8px}
+button{font:inherit;font-weight:700;border:1.5px solid #111;border-radius:999px;background:#fff;color:#111;padding:8px 18px;cursor:pointer;margin:0 6px 6px 0}
+button.ok{background:#111;color:#fff}
+button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<main>
+  <a href="../constructeur.html">‹ Constructeur</a>
+  <h1>Suivi des apprenants</h1>
+  <div id="app"><p>Chargement…</p></div>
+</main>
+<script>(function(){
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+var sb,D=null,URLS={};
+var ETAPE={essayer:'Son pari',constater:'Son constat',faire:'Ses passages',regarder:'A regardé'};
+var RESSENTI={tout_seul:'ça vient tout seul',vient:'ça vient',pas_encore:'pas encore'};
+var ETAT={a_faire:'pas commencée',en_cours:'en cours',en_attente_preuve:'attend son Épate',acquis:'acquise'};
+function jour(iso){var d=new Date(String(iso).length===10?iso+'T12:00:00':iso);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});}
+function traces(l){
+  var h=l.traces.map(function(t){
+    if(t.serie!=null)return '<p><span class="doux">'+jour(t.le)+' · passage '+t.serie+'</span> '+esc(RESSENTI[t.ressenti]||'')+'</p>';
+    if(t.quiz)return '<p><span class="doux">'+jour(t.le)+'</span> quiz fait</p>';
+    if(t.choix)return '<p><span class="doux">'+esc(ETAPE[t.etape]||'')+'</span> '+esc(t.choix)+'</p>';
+    if(t.point)return '<p><span class="doux">Son point à soigner</span> '+esc(t.point)+'</p>';
+    if(t.reponses)return '<p><span class="doux">'+esc(ETAPE[t.etape]||'')+'</span> '+esc([].concat(t.reponses).join(', '))+'</p>';
+    return '';}).join('');
+  return h||'<p class="doux">Rien encore.</p>';
+}
+function reponses(l){
+  return l.reponses.map(function(r){return '<p>'+esc(r.question)+'<br><b>'+esc(r.reponse)+'</b>'+(r.juste===true?' ✓':(r.juste===false?' ✗':''))+(r.tour>1?' <span class="doux">(2e passage)</span>':'')+'</p>';}).join('')||'<p class="doux">Aucune question répondue.</p>';
+}
+function epreuves(a,l){
+  if(!l.epreuves.length)return '<p class="doux">Pas encore de rendez-vous.</p>';
+  return l.epreuves.map(function(p){
+    var h='<p><b>Épate '+(p.numero===1?'à une semaine':'à un mois')+'</b> · '+(p.etat==='reussie'?'réussi':(p.etat==='a_reprendre'?'à reprendre':(p.etat==='deposee'?'en cours':(p.ouvre_le?'ouvre le '+jour(p.ouvre_le):'plus tard'))))+'</p>';
+    h+=p.quiz.map(function(q){return '<p class="doux">Quiz : '+q.bonnes+' sur '+q.total+' · '+(q.reussi?'réussi':'pas encore')+'</p>';}).join('');
+    h+=p.depots.map(function(d){
+      var x=URLS[d.chemin]?'<img src="'+esc(URLS[d.chemin])+'" alt="sa photo">':'<p class="doux">Photo illisible.</p>';
+      if(d.resultat)return x+'<p>'+(d.resultat==='reussi'?'Réussi':'Pas encore')+(d.point?' · '+esc(d.point):'')+'</p>';
+      return x+'<input id="p_'+d.essai+'" placeholder="Un seul point à soigner (obligatoire pour « Pas encore »)"><input id="l_'+d.essai+'" placeholder="Une phrase en plus (facultatif)">'+
+        '<button class="ok" data-ok="'+d.essai+'">Réussi</button><button data-non="'+d.essai+'">Pas encore</button>';}).join('');
+    return h;}).join('')+
+    (D.super&&l.epreuves.some(function(p){return (p.etat==='a_venir'||p.etat==='a_reprendre')&&p.ouvre_le&&p.ouvre_le>new Date().toISOString().slice(0,10);})?'<button data-avancer="'+a.inscription+'" data-code="'+esc(l.code)+'">Avancer son rendez-vous à aujourd’hui</button>':'');
+}
+function dessiner(){
+  if(!D.apprenants.length){$('app').innerHTML='<p>Aucun apprenant pour l’instant. Dans le constructeur, ouvrez une leçon : menu « ⋯ » puis « Ouvrir à un apprenant test ».</p>';return;}
+  $('app').innerHTML=D.apprenants.map(function(a){return '<h2>'+esc(a.qui)+'</h2>'+(a.lecons.map(function(l){
+    return '<div class="lecon"><h3>'+esc(l.titre)+' <span class="doux">· '+esc(ETAT[l.etat]||l.etat)+'</span></h3><div class="cols"><div><p class="k">Son chemin</p>'+traces(l)+'</div><div><p class="k">Ses réponses</p>'+reponses(l)+'</div><div><p class="k">Épate et photos</p>'+epreuves(a,l)+'</div></div></div>';}).join('')||'<p class="doux">Aucune leçon ouverte.</p>');}).join('');
+}
+async function charger(){
+  var r=await sb.rpc('vsf_form_suivi');if(r.error){$('app').innerHTML='<p>'+esc(/function|schema cache/i.test(r.error.message)?'Le script 119 n’est pas encore exécuté.':r.error.message)+'</p>';return;}
+  D=r.data;var ch=[];D.apprenants.forEach(function(a){a.lecons.forEach(function(l){l.epreuves.forEach(function(p){p.depots.forEach(function(d){ch.push(d.chemin);});});});});
+  if(ch.length){var u=await sb.storage.from('vsf-depots').createSignedUrls(ch,3600);(u.data||[]).forEach(function(o){if(o.signedUrl)URLS[o.path]=o.signedUrl;});}
+  dessiner();
+}
+document.addEventListener('click',async function(e){
+  var b=e.target.closest('button');if(!b)return;var d=b.dataset,r;
+  if(d.avancer){b.disabled=true;r=await sb.rpc('vsf_form_essai_avancer',{p_inscription:d.avancer,p_module:d.code});}
+  else{var id=d.ok||d.non;if(!id)return;var point=$('p_'+id).value.trim(),ligne=$('l_'+id).value.trim();
+    if(d.non&&!point){$('p_'+id).focus();return;}
+    b.disabled=true;r=await sb.rpc('vsf_form_resultat_preuve',{p_essai:id,p_resultat:d.ok?'reussi':'pas_encore',p_point:point||null,p_ligne:ligne||null});}
+  if(r.error){b.disabled=false;alert(r.error.message);return;}
+  charger();
+});
+(async function(){
+  sb=window.VSF&&VSF.sb;if(!sb){$('app').innerHTML='<p>Connexion indisponible.</p>';return;}
+  var s=await sb.auth.getSession();if(!s.data.session){location.replace('../connexion.html?suite='+encodeURIComponent(location.href));return;}
+  charger();
+})();
+})();</script>
+</body>
+</html>
