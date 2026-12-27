@@ -183,6 +183,8 @@ async function navAtelierDroits(){
     montrer('.navPres', infos.pdf);
     montrer('.mFormation', infos.formation);
     montrer('.mAdmin', infos.admin);
+    // Le super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
+    if(infos.admin) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });
     if(infos.prenom) document.querySelectorAll('nav.topnav .mPrenom').forEach(el => { el.textContent = infos.prenom; });
   }catch(e){ console.error(e); }
 }

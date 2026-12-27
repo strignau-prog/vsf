@@ -88,7 +88,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ per
 const $ = id => document.getElementById(id);
 // Destination après connexion : seulement une page de ce dossier (jamais une adresse extérieure).
 const demande = new URLSearchParams(location.search).get('suite') || '';
-const SUITE = /^[A-Za-z0-9_\-]+\.html(\?[^#]*)?$/.test(demande) ? demande : 'dossier-presentation-v2.html';
+let SUITE = /^[A-Za-z0-9_\-]+\.html(\?[^#]*)?$/.test(demande) ? demande : 'dossier-presentation-v2.html';
 if(!/^dossier-presentation/.test(SUITE)) $('sousTitre').textContent = 'Espace de travail';
 function vue(nom){ ['vueConnexion', 'vueConnecte', 'vueMdp', 'vueCode'].forEach(v => $(v).classList.toggle('cache', v !== nom)); }
 function message(el, texte, ok){ el.textContent = texte || ''; el.classList.toggle('ok', !!ok); }
@@ -100,20 +100,27 @@ function erreurFrancais(e){
   if(/network|fetch/i.test(m)) return 'Connexion impossible : vérifiez votre accès à internet.';
   return 'Connexion impossible (' + m.slice(0, 80) + ').';
 }
+// Sans page demandée, le super administrateur arrive sur le tableau de bord. Les autres comptes : rien ne change.
+async function destination(){
+  if(!demande){ try{ const su = await sb.rpc('vsf_est_super_admin'); if(su.data === true) SUITE = 'tableau-de-bord.html'; }catch(x){ /* on garde la page prévue */ } }
+  return SUITE;
+}
+async function arriver(){ location.replace(await destination()); }
 async function afficher(){
   const r = await sb.auth.getSession(), s = r && r.data && r.data.session;
-  if(s){ $('quiEstCe').textContent = s.user.email; vue('vueConnecte'); } else vue('vueConnexion');
+  if(s){ $('quiEstCe').textContent = s.user.email; vue('vueConnecte');
+    if(await destination() === 'tableau-de-bord.html') $('bContinuer').textContent = 'Ouvrir le tableau de bord'; } else vue('vueConnexion');
 }
 $('formConnexion').addEventListener('submit', async e => {
   e.preventDefault(); message($('msgConnexion'), ''); $('bEntrer').disabled = true;
   try{
     const r = await sb.auth.signInWithPassword({ email: $('mail').value.trim(), password: $('mdp').value });
     if(r.error) throw r.error;
-    location.replace(SUITE);
+    await arriver();
   }catch(x){ message($('msgConnexion'), erreurFrancais(x)); $('mdp').value = ''; $('mdp').focus(); }
   $('bEntrer').disabled = false;
 });
-$('bContinuer').addEventListener('click', () => location.replace(SUITE));
+$('bContinuer').addEventListener('click', arriver);
 $('bSortir').addEventListener('click', async () => { try{ await sb.auth.signOut(); }catch(x){ /* rien */ } location.reload(); });
 $('bChanger').addEventListener('click', () => { message($('msgMdp'), ''); vue('vueMdp'); });
 $('bRetour').addEventListener('click', afficher);
@@ -146,7 +153,7 @@ $('formCode').addEventListener('submit', async e => {
   try{
     const r = await sb.auth.verifyOtp({ email: $('mail').value.trim(), token: $('code').value.trim(), type: 'email' });
     if(r.error) throw r.error;
-    location.replace(SUITE);
+    await arriver();
   }catch(x){ message($('msgCode'), 'Code incorrect ou expiré. Redemandez un code.'); $('code').value = ''; $('code').focus(); }
 });
 $('bCodeRetour').addEventListener('click', () => vue('vueConnexion'));
