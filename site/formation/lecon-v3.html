@@ -15,7 +15,7 @@ body{margin:0;background:#ece8e2;color:#1d1d1d;font:15px/1.45 Inter,Arial,sans-s
 [hidden]{display:none !important}
 .demo{display:block;background:#ff3b1f;color:#fff;font-weight:900;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;text-align:center}
 .scene{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:28px;padding:18px}
-.tel{width:390px;max-width:100%;background:var(--fond);border:10px solid #1d1d1d;border-radius:36px;overflow:hidden;min-height:740px;display:flex;flex-direction:column;position:relative}
+.tel{width:395px;max-width:100%;background:var(--fond);border:10px solid #1d1d1d;border-radius:36px;overflow:hidden;min-height:740px;display:flex;flex-direction:column;position:relative}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-bottom:4px solid var(--rouge);padding:10px 14px}
 .br{font:400 13px/1 var(--fd);letter-spacing:.05em;text-transform:uppercase}
 .fil{display:flex;gap:6px}
@@ -81,7 +81,7 @@ var BS={performance:'Performance',autonomie:'Autonomie',plaisir:'Plaisir',collec
 var MOM=[['A','Actionne'],['I','Imite'],['M','Muscle'],['É','Épate']];
 /* les écrans, dans l'ordre : [clé, moment, nom] */
 var SAV=false;
-var ECRANS=[['attendu',0,'Ce qu’on attend'],['poste',0,'Ton poste'],['essai',0,'Ton essai'],['constat',0,'Ton constat'],['point',0,'Ton point à soigner'],
+var ECRANS=[['attendu',0,'Le résultat attendu'],['poste',0,'Ton poste'],['essai',0,'Ton essai'],['constat',0,'Ton constat'],['point',0,'Ton point à soigner'],
   ['video',1,'Le peintre à l’œuvre'],['planche',1,'Le geste en 4 images'],['comme',1,'À toi, comme lui'],
   ['serie',2,'Ta série'],['ressenti',2,'Comment c’est venu ?'],['quiz',2,'Le quiz'],
   ['attente',3,'Ton prochain rendez-vous'],['epate',3,'Épate'],['vocal',3,'Ton vocal'],['envoye',3,'C’est parti'],['reponse',3,'La réponse'],['acquis',3,'Acquis']];
@@ -125,6 +125,9 @@ function pictos(b){return '<div class="pic">'+(b.champs.items||[]).map(function(
 function choix(b){var r=b.champs.reponses||[],s=S.quizSur[b.id];
   return '<div class="b"><p><b>'+x(b,'question')+'</b></p>'+reponses(b,function(o,i){return btn('rep:'+b.id+':'+i,esc(o.texte),'o'+(s===i?' on':''));})+(s!=null&&r[s]?'<p class="retour">'+(r[s].bonne?'✓ ':'')+esc(r[s].retour)+'</p>':'')+'</div>';}
 function exo(b){return '<div class="b fiche">'+(b.champs.titre?'<h3>'+x(b,'titre')+'</h3>':'')+'<p>'+x(b,'consigne')+'</p></div>';}
+/* un bloc ajouté librement (texte, image, vidéo, question, exercice) s'affiche quel que soit l'écran */
+function libre(b){return b.type==='carte'?carte(b):b.type==='image'?image(b):b.type==='video'?video(b,'Vidéo à venir'):b.type==='exercice'?exo(b):b.type==='question'&&b.champs.format!=='constat'?choix(b):'';}
+function libres(type,sauf){return briques(type).filter(function(b){return !sauf||sauf.indexOf(b.type)<0;}).map(libre).join('');}
 function constatQ(){return un('constat','question').filter(function(b){return b.champs.format==='constat';});}
 function btn(a,texte,cls,off){return '<button type="button" class="btn '+(cls||'')+'" data-a="'+a+'"'+(off?' disabled':'')+'>'+texte+'</button>';}
 function pied(h){return '<div class="pied">'+h+'</div>';}
@@ -140,7 +143,8 @@ function aujourdhui(){return new Date().toISOString().slice(0,10);}
 function ouvert(){return S.avance>=(S.n===1?7:30);}
 
 /* ====================== la leçon de savoir ====================== */
-function pariQ(){return un('consigne_essai','question');}
+function pariable(b){return !!(b.champs.reponses&&b.champs.reponses.length>=2&&b.champs.format!=='constat');}
+function pariQ(){return un('consigne_essai','question').filter(pariable);}
 function bonQ(b){return b.champs.reponses&&b.champs.reponses.length>=2&&(!b.champs.format||b.champs.format==='choix');}
 function eListe(n){return un('exerce','question',n===1?'1 semaine':'1 mois').filter(bonQ);}
 function sqListe(){
@@ -154,27 +158,31 @@ function choisi(b,i){var r=b.champs.reponses||[];return r[i]?esc(r[i].texte):'�
 /* ====================== les écrans ====================== */
 var V={
 /* ---- Actionne : parier avant de savoir ---- */
-s_pari:function(){var h='';briques('consigne_essai').forEach(function(b){
-    if(b.type==='carte')h+=carte(b);else if(b.type==='image')h+=image(b);else if(b.type==='exercice')h+=exo(b);
-    else if(b.type==='question'&&bonQ(b)){var r=b.champs.reponses,sel=S.pariRep[b.id];
+s_pari:function(){var h='',att=libres('ce_qu_on_attend');if(att)att='<p class="nm">Le résultat attendu</p>'+att+(briques('consigne_essai').length?'<p class="nm">Ton pari</p>':'');
+  briques('consigne_essai').forEach(function(b){
+    if(b.type==='carte')h+=carte(b);else if(b.type==='image')h+=image(b);else if(b.type==='video')h+=video(b,'Vidéo à venir');else if(b.type==='exercice')h+=exo(b);
+    else if(b.type==='question'&&pariable(b)){var r=b.champs.reponses,sel=S.pariRep[b.id];
       h+='<div class="b"><p><b>'+x(b,'question')+'</b></p>'+reponses(b,function(o,i){return btn('par:'+b.id+':'+i,esc(o.texte),'o'+(sel===i?' on':''),S.pariOk);})+'</div>';}});
   if(!h)h='<div class="b"><p>Le pari n’est pas encore écrit.</p></div>';
   var pret=pariQ().every(function(b){return S.pariRep[b.id]!=null;});
+  h=att+h;
   return h+(S.pariOk?'':'<p class="k" style="text-align:center">Pas de bonne ou mauvaise réponse ici : tu dis ce que tu crois.</p>')+pied(S.pariOk?btn('vers:s_constat','Voir ce que dit le peintre'):btn('pariok','Valider mon pari','',!pret));},
 s_constat:function(){var h='';
   pariQ().forEach(function(b){h+='<div class="b"><p class="k">Tu avais parié</p><p><b>'+choisi(b,S.pariRep[b.id])+'</b></p></div>';});
   var cs=un('constat','carte');cs.forEach(function(b){h+=carte(b);});
   if(!cs.length)pariQ().forEach(function(b){var bo=(b.champs.reponses||[]).filter(function(o){return o.bonne;})[0];if(bo)h+='<div class="b E_"><p class="k">Le peintre répond</p><p>'+esc(bo.texte)+(bo.retour?' '+esc(bo.retour):'')+'</p></div>';});
   un('constat','image').forEach(function(b){h+=image(b);});
+  un('constat','video').forEach(function(b){h+=video(b,'Vidéo à venir');});
   h+='<div class="b"><p><b>Est-ce que tu t’y attendais ?</b></p><div class="yn"><button type="button" data-a="ecart:oui" class="'+(S.ecart===true?'on':'')+'">Oui</button><button type="button" data-a="ecart:non" class="'+(S.ecart===false?'on':'')+'">Non</button></div></div>';
   return h+pied(btn('vers:s_ecoute','Écouter le peintre'));},
 /* ---- Imite : écouter le peintre ---- */
 s_ecoute:function(){var h='';briques('capsule_video').forEach(function(b){
     if(b.type==='video'){var u=url(b);h+='<div class="video"><b>🎧 '+x(b,'titre')+'</b>'+(u?'<audio controls preload="metadata" src="'+esc(u)+'" style="width:100%"></audio>':'Extrait vocal du peintre · à venir')+'</div>';}
-    else if(b.type==='question'&&bonQ(b))h+=choix(b);});
+    else if(b.type==='question'&&bonQ(b))h+=choix(b);else h+=libre(b);});
+  var vocal=!!h;h+=libres('apport');
   if(!h)h='<div class="b"><p>L’extrait du peintre n’est pas encore là.</p></div>';
-  return h+pied(btn('vers:s_retenu','J’ai écouté'));},
-s_retenu:function(){var h='';briques('fiche_geste').forEach(function(b){if(b.type==='carte')h+=carte(b);else if(b.type==='image')h+=image(b);});
+  return h+pied(btn('vers:s_retenu',vocal?'J’ai écouté':'Suivant'));},
+s_retenu:function(){var h=libres('fiche_geste');
   pariQ().forEach(function(b){if(S.pariRep[b.id]!=null)h+='<div class="b"><p class="k">Retour sur ton pari</p><p>Tu avais parié : <b>'+choisi(b,S.pariRep[b.id])+'</b></p></div>';});
   if(!h)h='<div class="b"><p>Rien d’écrit ici pour l’instant.</p></div>';
   return h+pied(btn('vers:s_quiz','Passer à l’entraînement'));},
@@ -183,10 +191,10 @@ s_quiz:function(){var q=sqListe(),b=q[S.sq.i];
   if(!q.length)return '<div class="b"><p>Pas encore de quiz écrit.</p></div>'+pied(btn('vers:s_ressenti','Continuer'));
   if(!b)return '<div class="b"><p>C’est fini.</p></div>'+pied(btn('vers:s_ressenti','Continuer'));
   var r=b.champs.reponses,s_=S.sq.rep;
-  return '<p class="nm">'+(S.sq.tour>1?'Pour retenir · ':'')+'Question '+(S.sq.i+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+
+  return (S.sq.tour===1&&!S.sq.i?libres('quiz_deux_versions',['question']):'')+'<p class="nm">'+(S.sq.tour>1?'Pour retenir · ':'')+'Question '+(S.sq.i+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+
     reponses(b,function(o,i){return btn('sqrep:'+i,esc(o.texte),'o'+(s_===i?' on':''),s_!=null);})+(s_!=null&&r[s_]?'<p class="retour">'+(r[s_].bonne?'✓ ':'')+esc(r[s_].retour)+'</p>':'')+'</div>'+
     pied(btn('sqsuite','Question suivante','',s_==null));},
-s_ressenti:function(){return '<div class="b"><h3>Alors, ça vient ?</h3>'+btn('sress:tout_seul','Ça vient tout seul','o')+btn('sress:vient','Ça vient','o')+btn('sress:pas_encore','Pas encore','o')+'</div><div class="b"><p>Aucune note : tu dis où tu en es.</p></div>';},
+s_ressenti:function(){return libres('cas_court')+'<div class="b"><h3>Alors, ça vient ?</h3>'+btn('sress:tout_seul','Ça vient tout seul','o')+btn('sress:vient','Ça vient','o')+btn('sress:pas_encore','Pas encore','o')+'</div><div class="b"><p>Aucune note : tu dis où tu en es.</p></div>';},
 /* ---- Épate : de mémoire, corrigé par l'appli ; une réponse validée ne se change JAMAIS ---- */
 s_attente:function(){var j=S.delai||7;
   return '<div class="b E_"><p><em class="E">É</em> <b>Rendez-vous le '+dateApres(j)+'</b></p><p>'+(S.n===2?'Un mois après : le dernier quiz pour que ce savoir soit acquis.':(S.reprise?'Tes questions ratées sont revues. On retente dans une semaine.':'Une semaine sans y toucher : c’est voulu.'))+'</p></div>'+
@@ -197,7 +205,7 @@ s_epate:function(){
   if(!q.length)return '<div class="b"><p>Le quiz de mémoire n’est pas encore écrit.</p></div>'+pied(btn('retour','Retour à aujourd’hui','o'));
   var faites=q.filter(function(b){return rep[b.id]!=null;}).length,b=q.filter(function(b){return rep[b.id]==null;})[0];
   if(!S.eDebut[S.n]&&!faites){var cs=briques('exerce',S.n===1?'1 semaine':'1 mois').filter(function(k){return k.type==='carte';});
-    return '<p class="nm">Épate · '+(S.n===1?'une semaine après':'un mois après')+'</p>'+(cs[0]?carte(cs[0],'E_'):'')+'<div class="b"><h3>'+q.length+' questions, de mémoire</h3><p>Rien devant les yeux. Pas de retour pendant le quiz : tu verras tout à la fin.</p><p><b>Une réponse validée ne se change pas.</b></p></div>'+pied(btn('ecommence','Commencer','v'));}
+    return '<p class="nm">Épate · '+(S.n===1?'une semaine après':'un mois après')+'</p>'+(cs[0]?carte(cs[0],'E_'):'')+briques('exerce',S.n===1?'1 semaine':'1 mois').filter(function(k){return k.type==='image'||k.type==='video';}).map(libre).join('')+'<div class="b"><h3>'+q.length+' questions, de mémoire</h3><p>Rien devant les yeux. Pas de retour pendant le quiz : tu verras tout à la fin.</p><p><b>Une réponse validée ne se change pas.</b></p></div>'+pied(btn('ecommence','Commencer','v'));}
   if(!b)return '<div class="b E_"><h3>Tu as répondu à tout</h3><p>Voyons le résultat.</p></div>'+pied(btn('terminer','Voir mon résultat','v'));
   var sel=S.eSel;
   return '<p class="nm">Épate · Question '+(faites+1)+' sur '+q.length+'</p><div class="b"><p><b>'+x(b,'question')+'</b></p>'+
@@ -208,21 +216,23 @@ s_resultat:function(){var r=S.res;if(!r)return '<div class="b"><p>Pas encore de 
   h+=r.revue.map(function(v){return '<div class="b"><p><b>'+esc(v.q)+'</b></p><p>Ta réponse : '+esc(v.ton)+' '+(v.juste?'✓':'✗')+'</p>'+(v.juste?'':'<p>La bonne réponse : <b>'+esc(v.bonne)+'</b></p>')+(v.retour?'<p class="retour">'+esc(v.retour)+'</p>':'')+'</div>';}).join('');
   return h+pied(r.reussi?btn(r.n===1?'vers:s_attente':'vers:s_acquis','Voir la suite','v'):btn('revoir','Revoir mes questions ratées','v'));},
 s_acquis:function(){return '<div class="b E_"><span class="tag">Acquis</span><h3>'+esc(L.titre)+'</h3><p>Réussi à une semaine, puis à un mois : ce savoir est à toi.</p></div>'+pied(btn('retour','Retour à aujourd’hui','o'));},
-attendu:function(){var h='';briques('ce_qu_on_attend').forEach(function(b){h+=b.type==='image'?image(b):(b.type==='carte'?carte(b):'');});return h+pied(btn('vers:poste','Suivant'));},
+attendu:function(){return libres('ce_qu_on_attend')+pied(btn('vers:poste','Suivant'));},
 poste:function(){var h='';briques('poste').forEach(function(b,i){
     if(b.type==='carte')h+=carte(b);
     else if(b.type==='pictos')h+='<details class="b" open><summary>'+x(b,'bloc')+'</summary><p class="k">'+esc(BS[b.champs.boussole]||'')+'</p>'+pictos(b)+'</details>';
-    else if(b.type==='liste')h+='<details class="b"><summary>'+x(b,'bloc')+'</summary><p class="k">'+esc(BS[b.champs.boussole]||'')+'</p>'+(b.champs.items||[]).map(function(it){return '<p class="li"><b>'+esc(it.titre)+'</b> '+esc(it.texte)+'</p>';}).join('')+'</details>';});
+    else if(b.type==='liste')h+='<details class="b"><summary>'+x(b,'bloc')+'</summary><p class="k">'+esc(BS[b.champs.boussole]||'')+'</p>'+(b.champs.items||[]).map(function(it){return '<p class="li"><b>'+esc(it.titre)+'</b> '+esc(it.texte)+'</p>';}).join('')+'</details>';
+    else h+=libre(b);});
   return h+pied(btn('vers:'+(securise()?'essai':'video'),'Je suis prêt'));},
 essai:function(){var h='';briques('consigne_essai').forEach(function(b){
     if(b.type==='carte')h+=carte(b);
     else if(b.type==='image')h+=image(b);
     else if(b.type==='exercice')h+=exo(b);
     else if(b.type==='depot')h+=zonePhoto('essai',b.champs.consigne)+'<p class="k" style="text-align:center">Cette photo reste pour toi seul</p>';
-    else if(b.type==='question')h+=choix(b);});
+    else h+=libre(b);});
   return h+pied(btn('vers:constat','Faire mon constat','',!S.essai));},
 constat:function(){var h='',q=constatQ();
   var intro=un('constat','carte')[0];if(intro)h+=carte(intro);
+  un('constat','video').forEach(function(b){h+=video(b,'Vidéo à venir');});
   if(S.essai&&un('constat','outil_fil_a_plomb').length)h+='<div class="b"><div class="plomb"><img src="'+S.essai+'" alt="ta photo"><i id="trait"></i></div><input type="range" class="plombr" min="0" max="100" value="50" id="plomb" aria-label="Déplacer le fil à plomb"><p class="k">Fais glisser le fil à plomb contre chaque bâton</p></div>';
   q.forEach(function(b,i){var v=S.constat[i];h+='<div class="b"><p><b>'+x(b,'question')+'</b></p><div class="yn"><button type="button" data-a="oui:'+i+'" class="'+(v===true?'on':'')+'">Oui</button><button type="button" data-a="non:'+i+'" class="'+(v===false?'on':'')+'">Non</button></div></div>';if(v===false)h+=lienFiche(b.champs.si_non_fiche);});
   un('constat','question').forEach(function(b){if(b.champs.format!=='constat')h+=choix(b);});
@@ -232,18 +242,19 @@ point:function(){var non=[],q=constatQ();q.forEach(function(b,i){if(S.constat[i]
   var cartes=un('constat','carte'),h=cartes[1]?carte(cartes[1]):'';
   h+='<div class="grille">'+un('constat','image').map(function(b){return image(b);}).join('')+'</div>';
   cartes.slice(2).forEach(function(b){h+=carte(b);});
+  h+=libres('fiches_astuces',['fiche_astuce']);
   h+=non.map(function(n){var f=ficheNo(n);return f?btn('point:'+n,x(f,'titre'),'o'+(String(S.point)===String(n)?' on':'')):'';}).join('');
   return h+pied(btn('vers:video','Regarder le peintre','',S.point==null));},
 video:function(){var h=securise()?'':'<div class="b"><p><b>Pas d’essai seul ici.</b> On regarde d’abord le peintre à l’œuvre.</p></div>';
   briques('capsule_video').forEach(function(b){
     if(b.type==='video')h+=video(b,'Vidéo du peintre · à venir');
-    else if(b.type==='question')h+=choix(b);});
+    else h+=libre(b);});
   return h+pied(btn('vers:planche','Suivant'));},
-planche:function(){return '<div class="grille">'+un('planche_geste','image').map(function(b){return image(b);}).join('')+'</div>'+pied(btn('vers:comme','Suivant'));},
+planche:function(){return '<div class="grille">'+un('planche_geste','image').map(function(b){return image(b);}).join('')+'</div>'+libres('planche_geste',['image'])+pied(btn('vers:comme','Suivant'));},
 comme:function(){var h='';briques('fiche_geste').forEach(function(b){
     if(b.type==='image')h+=image(b);
     else if(b.type==='carte'){h+=carte(b);if(/point à soigner/i.test(b.champs.titre||'')&&S.point!=null)h+=lienFiche(S.point);}
-    else if(b.type==='exercice')h+='<div class="b fiche"><h3>'+x(b,'titre')+'</h3><p>'+x(b,'consigne')+'</p></div>';});
+    else h+=libre(b);});
   var v=un('capsule_video','video')[0];if(v)h+=video(v,'Relance la vidéo et peins avec lui');
   return h+pied(btn('vers:serie','C’est fait'));},
 serie:function(){var ex=un('series_guidees','exercice'),n=Math.min(S.series.length+1,ex.length),e=ex[n-1];if(!e)return '<div class="b"><p>Pas encore de série écrite.</p></div>';
@@ -270,7 +281,8 @@ attente:function(){var j=S.n===1?7:30;
 epate:function(){var d=S.n===1?'1 semaine':'1 mois',br=briques('exerce',d),h='',cartes=br.filter(function(b){return b.type==='carte';});
   if(cartes[0])h+=carte(cartes[0],'E_');
   var i=un('exerce','image',d)[0]||beau();
-  if(S.n===1&&i)h+=image(i,'Ce qu’on attend');
+  if(S.n===1&&i)h+=image(i,'Le résultat attendu');
+  h+=br.filter(function(b){return b.type==='video';}).map(libre).join('');
   var dep=br.filter(function(b){return b.type==='depot'&&b.champs.genre==='photo';})[0];
   h+=zonePhoto('e'+S.n,dep?dep.champs.consigne:'');
   return h+pied(btn(S.n===1?'vers:vocal':'envoyer',S.n===1?'Suivant':'Envoyer au correcteur','v',!S.photos['e'+S.n]));},
@@ -413,7 +425,7 @@ async function demarrer(){
     var chemins=rb.data.map(function(b){return b.fichier;}).filter(Boolean);
     if(chemins.length){try{var u=await sb.storage.from('vsf-contenus').createSignedUrls(chemins,3600);(u.data||[]).forEach(function(o){if(o.signedUrl)URLS[o.path]=o.signedUrl;});}catch(e){}}
     if(SAV&&!C.some(function(k){return k.briques.length;}))return erreur('Les écrans de cette leçon de savoir ne sont pas encore écrits. Ouvrez-la dans le constructeur, moment par moment.');
-    if(!SAV&&!un('ce_qu_on_attend','carte').length&&!un('poste','carte').length)return erreur('Les écrans de cette leçon ne sont pas encore écrits.');
+    if(!SAV&&!C.some(function(k){return k.briques.length;}))return erreur('Les écrans de cette leçon ne sont pas encore écrits.');
   }catch(e){return erreur('Lecture impossible : '+((e&&e.message)||e));}
   reprendre();
   if(!SAV&&!securise()&&ecranCourant()[1]===0&&S.e!=='poste'){S.e='video';S.max=Math.max(S.max,1);}
