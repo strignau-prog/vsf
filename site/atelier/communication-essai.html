@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Essai d'envoi · Maurice</title>
+<script src="boite-message.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="atelier-nav.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--gris:#f5f5f4;--encre:#111;--doux:#666}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;background:#fff;color:var(--encre);font:15px/1.45 Inter,Arial,sans-serif}
+main{padding:22px clamp(16px,2vw,32px) 40px}
+h1{margin:0 0 16px;font-size:26px;font-weight:800;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:18px;font-weight:800}
+a{color:#111}
+.sous{color:var(--doux);font-size:13px}
+.bloc{background:var(--gris);padding:18px 20px;margin-bottom:14px}
+.bouton{display:inline-flex;gap:10px;align-items:center;border:0;background:var(--jaune);color:#111;font:700 16px/1 Inter,Arial,sans-serif;padding:15px 20px;cursor:pointer}
+.bouton svg{width:20px;height:20px;fill:none;stroke:#111;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lien{border:0;background:none;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.barre{height:14px;background:#fff;margin:16px 0 8px}
+.barre i{display:block;height:100%;width:0;background:var(--jaune)}
+#chiffres{font-size:22px;font-weight:800}
+.ok{color:var(--vert);font-weight:700}
+.ko{color:var(--rouge);font-weight:700}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 12px}
+dt{color:var(--doux)}
+dd{margin:0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<nav class="topnav" id="nav"></nav>
+<main>
+  <h1>Essai d'envoi vers Drive</h1>
+  <p id="attente" class="sous">Chargement…</p>
+  <p id="message" role="status"></p>
+
+  <section class="bloc" id="blocDrive" hidden>
+    <h2>Le Drive</h2>
+    <p id="drive"></p>
+    <button type="button" class="bouton" id="relier" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Relier un Drive</button>
+    <button type="button" class="lien" id="changer" hidden>Relier un autre Drive</button>
+  </section>
+
+  <section class="bloc" id="blocEnvoi" hidden>
+    <h2>L'envoi</h2>
+    <input type="file" id="fichier" accept="video/*,image/*" hidden>
+    <button type="button" class="bouton" id="choisir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>Choisir une vidéo</button>
+    <p class="sous">Après le choix, le téléphone peut mettre une à deux minutes à préparer la vidéo. Gardez ensuite l'écran allumé.</p>
+    <div id="suivi" hidden>
+      <p id="nom"></p>
+      <div class="barre"><i id="jauge"></i></div>
+      <div id="chiffres">0 %</div>
+      <p class="sous" id="detail"></p>
+      <button type="button" class="bouton" id="reprendre" hidden>Reprendre l'envoi</button>
+    </div>
+  </section>
+
+  <section class="bloc" id="bilan" hidden></section>
+</main>
+<script>
+const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const sb = supabase.createClient(URL_BASE, CLE, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+const BLOC = 8 * 1024 * 1024;              // morceaux de 8 Mo (multiple de 256 Ko, demandé par Google)
+const ATTENTES = [2, 4, 8, 15, 30, 30];    // secondes avant chaque nouvel essai
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const mo = n => Math.round(n / 1048576).toLocaleString('fr-FR') + ' Mo';
+const duree = s => s < 60 ? Math.round(s) + ' s' : Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0') + ' s';
+const dormir = s => new Promise(ok => setTimeout(ok, s * 1000));
+
+let EST = null, envoi = null, veille = null;
+
+async function fonction(action, corps){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) throw new Error('Reconnectez-vous à Maurice.');
+  let r;
+  try { r = await fetch(URL_BASE + '/functions/v1/com-drive', { method:'POST', headers:{ Authorization:'Bearer ' + session.access_token, apikey:CLE, 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ action, est:EST }, corps)) }); }
+  catch(e){ throw new Error('La fonction « com-drive » ne répond pas. Est-elle en ligne ?'); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erreur || j.message || 'La fonction « com-drive » a répondu ' + r.status + '.');
+  return j;
+}
+function dire(texte, ko){ const m = $('message'); m.textContent = texte || ''; m.className = ko ? 'ko' : 'ok'; }
+
+async function etat(){
+  const s = await fonction('statut');
+  $('blocDrive').hidden = false;
+  $('relier').hidden = s.connecte; $('changer').hidden = !s.connecte; $('blocEnvoi').hidden = !s.connecte;
+  if(s.connecte){
+    $('drive').innerHTML = 'Relié : <b>' + esc(s.email) + '</b>' + (s.libre != null ? ' · ' + (s.libre / 1073741824).toFixed(1).replace('.', ',') + ' Go libres' : '') + (s.dossier ? ' · <a href="' + esc(s.dossier) + '" target="_blank" rel="noopener">Ouvrir le dossier</a>' : '');
+  } else {
+    $('drive').textContent = s.expire ? 'L’accès à Google a expiré (tous les 7 jours pendant l’essai). Reliez à nouveau.' : 'Aucun Drive relié.';
+  }
+}
+async function relier(){
+  try { dire(''); location.href = (await fonction('connecter')).url; }
+  catch(e){ dire(e.message, true); }
+}
+
+// une requête vers Google : status 0 = coupure
+function envoyer(url, corps, plage, suivre){
+  return new Promise(ok => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Range', plage);
+    if(suivre) x.upload.onprogress = e => suivre(e.loaded);
+    let recu = null;
+    x.onload = () => { if(x.status === 308){ const m = /-(\d+)$/.exec(x.getResponseHeader('Range') || ''); if(m) recu = Number(m[1]) + 1; } ok({ status:x.status, recu }); };
+    x.onerror = x.ontimeout = x.onabort = () => ok({ status:0, recu });
+    x.timeout = 180000;
+    x.send(corps);
+  });
+}
+
+// de quoi reconnaître le même fichier après une page fermée
+async function empreinte(f){
+  const h = await crypto.subtle.digest('SHA-256', await f.slice(0, 262144).arrayBuffer());
+  return 'comEnvoi:' + f.size + ':' + Array.from(new Uint8Array(h).slice(0, 8), o => o.toString(16).padStart(2, '0')).join('');
+}
+const memoire = (cle, v) => { try { if(v === undefined) return JSON.parse(localStorage.getItem(cle) || 'null'); if(v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch(e){ return null; } };
+
+async function garderEcran(){ try { veille = await navigator.wakeLock.request('screen'); } catch(e){ veille = null; } }
+function lacherEcran(){ if(veille){ veille.release().catch(() => {}); veille = null; } }
+
+function montrer(n){
+  const total = envoi.f.size, p = Math.min(100, n / total * 100), s = (Date.now() - envoi.debut) / 1000, fait = n - envoi.depart;
+  $('jauge').style.width = p + '%';
+  $('chiffres').textContent = Math.floor(p) + ' %';
+  $('detail').textContent = mo(n) + ' sur ' + mo(total) + ' · ' + duree(s) + (fait > 0 && s > 5 && n < total ? ' · encore ' + duree((total - n) / (fait / s)) : '') + (envoi.coupures ? ' · coupures : ' + envoi.coupures : '');
+}
+
+async function lancer(f){
+  envoi = { f, cle:await empreinte(f), debut:Date.now(), depart:0, coupures:0, reprise:false, encours:true };
+  $('bilan').hidden = true; dire('');
+  $('suivi').hidden = false; $('nom').textContent = f.name + ' · ' + mo(f.size);
+  await continuer();
+}
+
+async function continuer(){
+  const f = envoi.f, total = f.size;
+  envoi.encours = true; $('reprendre').hidden = true; $('choisir').disabled = true;
+  await garderEcran();
+  try {
+    let gardee = memoire(envoi.cle), url = null, pos = 0, fini = false;
+    if(gardee && Date.now() - gardee.le < 6 * 86400000){
+      const r = await envoyer(gardee.url, null, 'bytes */' + total);
+      if(r.status === 308){ url = gardee.url; pos = r.recu != null ? r.recu : gardee.recu; }
+      else if(r.status === 200 || r.status === 201){ url = gardee.url; pos = total; fini = true; }
+      else if(r.status === 0) throw new Error('Pas de réseau. Vos données sont gardées : reprenez dans un moment.');
+      if(url && pos > 0){ envoi.reprise = true; }
+    }
+    if(!url){
+      url = (await fonction('envoi', { nom:f.name, type:f.type || 'video/quicktime', taille:total })).url;
+      pos = 0; memoire(envoi.cle, { url, recu:0, le:Date.now() });
+    }
+    envoi.depart = pos; envoi.debut = envoi.debut || Date.now();
+    montrer(pos);
+    let ratés = 0;
+    while(!fini){
+      const fin = Math.min(pos + BLOC, total);
+      const r = await envoyer(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + total, n => montrer(pos + n));
+      if(r.status === 200 || r.status === 201){ fini = true; pos = total; }
+      else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; ratés = 0; memoire(envoi.cle, { url, recu:pos, le:Date.now() }); }
+      else if(r.status === 404 || r.status === 410){ memoire(envoi.cle, null); throw new Error('Google a oublié cet envoi. Reprenez : il repartira du début.'); }
+      else {
+        if(ratés >= ATTENTES.length) throw new Error(r.status === 0 ? (pos === 0 && envoi.coupures >= ATTENTES.length ? 'Aucun morceau n’est parti : le téléphone n’arrive pas à écrire directement chez Google. Dites-le-moi.' : 'La connexion ne revient pas. Reprenez dans un moment.') : 'Google a répondu ' + r.status + '.');
+        envoi.coupures++; $('detail').textContent = 'Coupure. Nouvel essai dans ' + ATTENTES[ratés] + ' s…';
+        await dormir(ATTENTES[ratés]); ratés++;
+        const q = await envoyer(url, null, 'bytes */' + total);
+        if(q.status === 308){ pos = q.recu != null ? q.recu : pos; }
+        else if(q.status === 200 || q.status === 201){ fini = true; pos = total; }
+      }
+      montrer(pos);
+    }
+    await conclure();
+  } catch(e){
+    dire(e.message, true);
+    $('reprendre').hidden = false;
+  }
+  envoi.encours = false; $('choisir').disabled = false;
+  lacherEcran();
+}
+
+async function conclure(){
+  const f = envoi.f, s = (Date.now() - envoi.debut) / 1000;
+  $('detail').textContent = 'Envoyé. Vérification dans le Drive…';
+  const v = await fonction('verifier', { nom:f.name, taille:f.size });
+  memoire(envoi.cle, null);
+  $('detail').textContent = mo(f.size) + ' · ' + duree(s) + (envoi.coupures ? ' · coupures : ' + envoi.coupures : '');
+  const b = $('bilan'); b.hidden = false;
+  b.innerHTML = '<h2 class="' + (v.trouve ? 'ok' : 'ko') + '">' + (v.trouve ? 'Arrivé dans le Drive, en entier' : 'Le fichier n’est pas retrouvé dans le Drive') + '</h2>'
+    + '<dl><dt>Fichier</dt><dd>' + esc(f.name) + '</dd><dt>Taille</dt><dd>' + mo(f.size) + '</dd><dt>Durée</dt><dd>' + duree(s) + (envoi.reprise ? ' (envoi repris)' : '') + '</dd><dt>Coupures rattrapées</dt><dd>' + envoi.coupures + '</dd></dl>'
+    + (v.fichier && v.fichier.webViewLink ? '<a href="' + esc(v.fichier.webViewLink) + '" target="_blank" rel="noopener">Voir dans Drive</a>' : '');
+}
+
+$('relier').onclick = relier;
+$('changer').onclick = relier;
+$('choisir').onclick = () => $('fichier').click();
+$('reprendre').onclick = () => { envoi.debut = Date.now(); dire(''); continuer(); };
+$('fichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) lancer(f).catch(x => dire(x.message, true)); };
+window.addEventListener('beforeunload', e => { if(envoi && envoi.encours){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && envoi && envoi.encours) garderEcran(); });
+
+async function demarrer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ location.href = 'connexion-dossier.html?suite=communication-essai.html'; return; }
+  const r = await sb.from('tdb_reglages').select('establishment_id').limit(1);
+  EST = r.data && r.data[0] && r.data[0].establishment_id;
+  const chef = (await sb.rpc('vsf_est_super_admin')).data === true;
+  $('attente').hidden = true;
+  if(!chef || !EST){ dire('Cette page d’essai est réservée à l’administrateur.', true); return; }
+  $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
+  const d = new URLSearchParams(location.search).get('drive');
+  if(d){ dire(d === 'ok' ? 'Le Drive est relié.' : d === 'refus' ? 'Vous avez refusé l’accès : rien n’est relié.' : 'Liaison impossible : ' + d, d !== 'ok'); history.replaceState(null, '', location.pathname); }
+  await etat();
+}
+demarrer().catch(e => { $('attente').hidden = true; dire(e.message, true); });
+</script>
+</body>
+</html>
