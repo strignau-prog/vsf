@@ -150,13 +150,15 @@ function navAtelierHtml(estId, opts){
 let navAtelierLecture = null;
 function navAtelierLire(){
   if(!navAtelierLecture) navAtelierLecture = (async () => {
-    const infos = { pdf:false, formation:false, admin:false, prenom:'' };
+    const infos = { tableau:false, pdf:false, formation:false, admin:false, prenom:'' };
     const { data:{ session } } = await sb.auth.getSession(); if(!session) return infos;
     const moi = session.user.id;
     const essayer = async (f) => { try{ await f(); }catch(e){ console.error(e); } };
     await Promise.all([
       essayer(async () => { const d = await sb.from('dossiers_droits').select('user_id').eq('user_id', moi).limit(1); infos.pdf = !!(d.data && d.data.length); }),
       essayer(async () => { const s = await sb.rpc('vsf_est_super_admin'); infos.admin = s.data === true; }),
+      // La base ne renvoie les réglages du tableau de bord qu'à ceux qui ont le droit de le lire.
+      essayer(async () => { const t = await sb.from('tdb_reglages').select('establishment_id').limit(1); infos.tableau = !!(t.data && t.data.length); }),
       essayer(async () => {
         const p = await sb.from('vsf_form_parcours').select('id').eq('code', 'peintre-en-lettres-test').limit(1);
         if(!p.data || !p.data.length) return;
@@ -183,8 +185,8 @@ async function navAtelierDroits(){
     montrer('.navPres', infos.pdf);
     montrer('.mFormation', infos.formation);
     montrer('.mAdmin', infos.admin);
-    // Le super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
-    if(infos.admin) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });
+    // Maître artisan et super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
+    if(infos.tableau) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });
     if(infos.prenom) document.querySelectorAll('nav.topnav .mPrenom').forEach(el => { el.textContent = infos.prenom; });
   }catch(e){ console.error(e); }
 }

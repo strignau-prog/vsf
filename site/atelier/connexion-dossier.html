@@ -100,9 +100,9 @@ function erreurFrancais(e){
   if(/network|fetch/i.test(m)) return 'Connexion impossible : vérifiez votre accès à internet.';
   return 'Connexion impossible (' + m.slice(0, 80) + ').';
 }
-// Sans page demandée, le super administrateur arrive sur le tableau de bord. Les autres comptes : rien ne change.
+// Sans page demandée, le maître artisan et le super administrateur arrivent sur le tableau de bord. Les autres comptes : rien ne change.
 async function destination(){
-  if(!demande){ try{ const su = await sb.rpc('vsf_est_super_admin'); if(su.data === true) SUITE = 'tableau-de-bord.html'; }catch(x){ /* on garde la page prévue */ } }
+  if(!demande){ try{ const tb = await sb.from('tdb_reglages').select('establishment_id').limit(1); if(tb.data && tb.data.length) SUITE = 'tableau-de-bord.html'; }catch(x){ /* on garde la page prévue */ } }
   return SUITE;
 }
 async function arriver(){ location.replace(await destination()); }

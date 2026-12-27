@@ -141,6 +141,8 @@ async function finaliser() {
     // Le dirigeant d'UN SEUL atelier (rôle « gerant » dans Maurice) arrive directement sur la page de SON atelier, avec sa vue attitrée.
     // Même adresse que VSF (/atelier/…) : la connexion est déjà valable, pas de seconde saisie.
     // Tout autre membre reste ici, sur son compte personnel, avec un bouton vers l'entreprise où il est rattaché (voir plus bas).
+    // Le maître artisan arrive sur le tableau de bord : la base ne renvoie ses réglages qu'à ceux qui peuvent le lire.
+    try { var tb = await VSF.sb.from('tdb_reglages').select('establishment_id').limit(1); if (tb.data && tb.data.length) { location.replace('atelier/tableau-de-bord.html'); return; } } catch (e) { /* on continue */ }
     var mes = await mesAteliers();
     if (mes.length === 1 && mes[0].role === 'gerant') { location.replace('atelier/atelier-compte.html?est=' + encodeURIComponent(mes[0].id)); return; }
   }
