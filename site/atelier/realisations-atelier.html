@@ -8,6 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="atelier-nav.js"></script>
   <script src="adresse-suggestions.js"></script>
+  <script src="com-bloc.js" defer></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap">
   <style>
     :root{ --bg:#fff; --ink:#1c1a17; --muted:#55504a; --line:#e4e0d9; --soft:#f7f5f2; --accent:#a8461f; --red:#b3261e; --ok:#1d5a2d; }
@@ -369,7 +370,7 @@ function ouvrir(id){
 function fermer(){ ouvrir(null); }   // « Annuler » ramène la fiche en mode création
 function fenetre(){
   const e = state.ed;
-  return `<div class="entetePanneau"><h2>${e.id ? 'Modifier : ' + esc(e.enseigne || 'réalisation') : 'Nouvelle réalisation'}</h2>${e.id ? '<button class="btn petit" onclick="fermer()">+ Nouvelle réalisation</button>' : ''}</div>
+  return `<div id="comBloc" data-r="${e.id || ''}"></div><div class="entetePanneau"><h2>${e.id ? 'Modifier : ' + esc(e.enseigne || 'réalisation') : 'Nouvelle réalisation'}</h2>${e.id ? '<button class="btn petit" onclick="fermer()">+ Nouvelle réalisation</button>' : ''}</div>
     <div class="grid2">
       <div class="field"><label>Nom de l'enseigne *</label><input class="input" value="${esc(e.enseigne)}" oninput="state.ed.enseigne=this.value" placeholder="Ex : Boulangerie Chez Louison"></div>
       <div class="field"><label>Peintre responsable *</label><select class="select" onchange="state.ed.peintre=this.value;majCollabs()"><option value="">Choisir…</option>${state.membres.map(m => `<option value="${m.user_id}" ${m.user_id === e.peintre ? 'selected' : ''}>${esc(m.nom)}</option>`).join('')}</select></div>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Dépôt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;background:#fff;color:#111;font:16px/1.45 Inter,Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 120px}
+h1{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.doux{color:#666;font-size:14px}
+.carte{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1.5px solid #111;border-radius:12px;background:#fff;color:#111;font:inherit;padding:16px;margin-bottom:12px;cursor:pointer}
+.carte svg{flex:none;width:28px;height:28px;fill:none;stroke:#111;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.carte .t{flex:1}
+.carte b{display:block;font-size:17px}
+.carte small{display:block;color:#666;font-size:14px}
+.n{font-weight:800;font-size:17px;white-space:nowrap}
+.et{font-size:13px;font-weight:700;background:#f5f5f4;border-radius:6px;padding:4px 8px}
+.et.v{background:#2E7D32;color:#fff}
+.lien{border:0;background:none;color:#111;padding:6px 0;margin-bottom:8px;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.barre{height:8px;background:#f5f5f4;border-radius:4px;margin-top:10px;overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:#F5C518}
+.bloc{display:block;cursor:default}
+.petit{border:1.5px solid #111;border-radius:99px;background:#fff;color:#111;font:700 15px Inter,Arial,sans-serif;padding:9px 18px;cursor:pointer}
+.pied{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.pied button{display:block;width:100%;max-width:600px;margin:0 auto;border:1.5px solid #111;border-radius:99px;background:#111;color:#fff;font:800 17px Inter,Arial,sans-serif;padding:15px;cursor:pointer}
+.pied button.clair{background:#fff;color:#111}
+.pied button:disabled{background:#fff;color:#999;border-color:#999;cursor:default}
+.ko{color:#C62828;font-weight:700}
+.merci{font-size:20px;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titre"></h1>
+  <p id="attente" class="doux">Un instant…</p>
+  <p id="message" role="status" class="ko"></p>
+
+  <div id="depot" hidden>
+    <p>Dépose ici ce que tu as : tout est rangé tout seul.</p>
+
+    <div class="carte bloc" id="envoi" hidden>
+      <b id="quoi"></b><small class="doux" id="detail"></small>
+      <div class="barre"><i id="jauge"></i></div>
+      <p id="reprise" hidden><button type="button" class="petit" id="reprendre">Reprendre</button></p>
+    </div>
+    <p class="doux" id="garde" hidden>Garde cette page ouverte. Si l'envoi s'arrête, il reprend où il en était.</p>
+
+    <button type="button" class="carte" id="bFichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><span class="t"><b>Ajouter des fichiers</b><small>photos, vidéos, sons, ensemble</small></span></button>
+    <button type="button" class="carte" id="bVocal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span class="t"><b>Enregistrer ton vocal</b><small>2 à 3 minutes suffisent</small></span></button>
+    <div class="carte bloc" id="micro" hidden><b>● Enregistrement</b><small class="doux" id="chrono">0:00</small><p><button type="button" class="petit" id="arreter">Arrêter</button></p></div>
+    <p class="doux">Parle de : ce qui t'a plu · ce qui a été difficile · ce que le lieu t'a inspiré</p>
+
+    <div class="carte bloc" id="arrive" hidden><b>Arrivé</b><small class="doux" id="deja"></small></div>
+    <input type="file" id="iFichiers" accept="image/*,video/*,audio/*" multiple hidden>
+  </div>
+
+  <div id="fin" hidden>
+    <div class="carte bloc"><b>Tout est parti <span class="et v">envoi terminé</span></b><small class="doux" id="total"></small></div>
+    <p class="merci">Merci. Tu peux fermer la page.</p>
+  </div>
+</main>
+<div class="pied" id="pied" hidden><button type="button" id="action">C'est tout pour ce chantier</button></div>
+<script>
+const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const CODE = location.hash.slice(1);
+const BLOC = 8 * 1024 * 1024;              // morceaux de 8 Mo (multiple de 256 Ko, demandé par Google)
+const ATTENTES = [2, 4, 8, 15, 30, 30];    // secondes avant chaque nouvel essai
+const TYPES = { mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', webm:'video/webm', m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', opus:'audio/ogg', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', heic:'image/heic' };
+const $ = id => document.getElementById(id);
+const typeDe = f => String(f.type || '').split(';')[0] || TYPES[String(f.name).split('.').pop().toLowerCase()] || 'application/octet-stream';
+const taille = n => n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+const dormir = s => new Promise(ok => setTimeout(ok, s * 1000));
+const pl = (n, mot, mots) => n + ' ' + (n > 1 ? (mots || mot + 's') : mot);
+
+let compte = { photos:0, videos:0, sons:0 }, attente = [], enCours = false, fini = false, veille = null, enregistreur = null, coupeLien = false;
+
+async function fonction(action, corps){
+  let r;
+  try { r = await fetch(URL_BASE + '/functions/v1/com-drive', { method:'POST', headers:{ apikey:CLE, 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ action, code:CODE }, corps)) }); }
+  catch(e){ throw new Error('Pas de réseau. Réessaie dans un moment.'); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ if(j.erreur === 'lien'){ coupeLien = true; perime(); } throw Object.assign(new Error(j.erreur || 'Quelque chose n’a pas marché. Réessaie.'), { status:r.status }); }
+  return j;
+}
+function dire(t){ $('message').textContent = t || ''; }
+function perime(){ $('depot').hidden = true; $('fin').hidden = true; $('pied').hidden = true; $('titre').textContent = 'Ce lien n’est plus valable'; dire('Demande-en un nouveau à l’atelier.'); }
+
+function afficher(){
+  if(coupeLien) return;
+  const liste = [compte.photos && pl(compte.photos, 'photo'), compte.videos && pl(compte.videos, 'vidéo'), compte.sons && pl(compte.sons, 'son'), compte.montages && pl(compte.montages, 'montage')].filter(Boolean).join(' · ');
+  $('arrive').hidden = !liste; $('deja').textContent = liste;
+  const occupe = enCours || attente.length > 0 || !!enregistreur, rien = !liste;
+  $('depot').hidden = fini; $('fin').hidden = !fini; $('pied').hidden = false;
+  $('garde').hidden = !occupe; $('envoi').hidden = !attente.length;
+  const b = $('action');
+  b.textContent = fini ? 'Ajouter encore quelque chose' : 'C’est tout pour ce chantier';
+  b.className = fini ? 'clair' : ''; b.disabled = !fini && (occupe || rien);
+  $('total').textContent = liste;
+}
+
+// une requête vers Google : status 0 = coupure
+function envoyer(url, corps, plage, suivre){
+  return new Promise(ok => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Range', plage);
+    if(suivre) x.upload.onprogress = e => suivre(e.loaded);
+    let recu = null, id = '';
+    x.onload = () => {
+      if(x.status === 308){ const m = /-(\d+)$/.exec(x.getResponseHeader('Range') || ''); if(m) recu = Number(m[1]) + 1; }
+      else { try { id = JSON.parse(x.responseText).id || ''; } catch(e){} }
+      ok({ status:x.status, recu, id });
+    };
+    x.onerror = x.ontimeout = x.onabort = () => ok({ status:0, recu, id });
+    x.timeout = 180000;
+    x.send(corps);
+  });
+}
+// de quoi reconnaître le même fichier après une page fermée
+async function cleDe(f){
+  const h = await crypto.subtle.digest('SHA-256', await new Blob([CODE, f.slice(0, 262144)]).arrayBuffer());
+  return 'depot:' + f.size + ':' + Array.from(new Uint8Array(h).slice(0, 12), o => o.toString(16).padStart(2, '0')).join('');
+}
+const memoire = (cle, v) => { try { if(v === undefined) return JSON.parse(localStorage.getItem(cle) || 'null'); if(v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch(e){ return null; } };
+
+async function garderEcran(){ try { veille = await navigator.wakeLock.request('screen'); } catch(e){ veille = null; } }
+function lacherEcran(){ if(veille){ veille.release().catch(() => {}); veille = null; } }
+
+function montrer(f, n){
+  const sorte = typeDe(f).split('/')[0];
+  $('quoi').textContent = 'Envoi ' + (sorte === 'video' ? 'd’une vidéo' : sorte === 'audio' ? 'd’un son' : 'd’une photo') + (attente.length > 1 ? ' · encore ' + (attente.length - 1) + ' après' : '');
+  $('detail').textContent = taille(n) + ' sur ' + taille(f.size);
+  $('jauge').style.width = Math.min(100, n / f.size * 100) + '%';
+}
+
+async function envoyerFichier(f){
+  const total = f.size, nom = f.name, cle = await cleDe(f);
+  montrer(f, 0);
+  let gardee = memoire(cle), url = null, pos = 0, termine = false, id = '';
+  if(gardee && Date.now() - gardee.le < 6 * 86400000){
+    const r = await envoyer(gardee.url, null, 'bytes */' + total);
+    if(r.status === 308){ url = gardee.url; pos = r.recu != null ? r.recu : gardee.recu; }
+    else if(r.status === 200 || r.status === 201){ url = gardee.url; pos = total; termine = true; id = r.id; }
+    else if(r.status === 0) throw new Error('Pas de réseau. Ce qui est parti est gardé : reprends dans un moment.');
+  }
+  if(!url){
+    const s = await fonction('depot-envoi', { nom, type:typeDe(f), taille:total });
+    if(s.deja){ compte = s; memoire(cle, null); return; }
+    url = s.url; memoire(cle, { url, recu:0, le:Date.now() });
+  }
+  montrer(f, pos);
+  let rates = 0;
+  while(!termine){
+    const fin = Math.min(pos + BLOC, total);
+    const r = await envoyer(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + total, n => montrer(f, pos + n));
+    if(r.status === 200 || r.status === 201){ termine = true; pos = total; id = r.id; }
+    else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; rates = 0; memoire(cle, { url, recu:pos, le:Date.now() }); }
+    else if(r.status === 404 || r.status === 410){ memoire(cle, null); throw new Error('Cet envoi est à recommencer : appuie sur « Reprendre ».'); }
+    else {
+      if(rates >= ATTENTES.length) throw new Error(r.status === 0 ? 'La connexion ne revient pas. Reprends dans un moment.' : 'L’envoi a été refusé (' + r.status + ').');
+      $('detail').textContent = 'Coupure. Nouvel essai dans ' + ATTENTES[rates] + ' s…';
+      await dormir(ATTENTES[rates]); rates++;
+      const q = await envoyer(url, null, 'bytes */' + total);
+      if(q.status === 308){ pos = q.recu != null ? q.recu : pos; }
+      else if(q.status === 200 || q.status === 201){ termine = true; pos = total; id = q.id; }
+    }
+    montrer(f, pos);
+  }
+  compte = await fonction('depot-fichier', { id, nom, taille:total });
+  memoire(cle, null);
+}
+
+async function traiter(){
+  if(enCours || coupeLien) return;
+  enCours = true; $('reprise').hidden = true; afficher(); await garderEcran();
+  while(attente.length){
+    try { await envoyerFichier(attente[0]); attente.shift(); afficher(); }
+    catch(e){
+      // un fichier refusé pour de bon ne doit pas bloquer les suivants
+      if(e.status === 400 && !coupeLien){ dire(attente.shift().name + ' : ' + e.message); afficher(); continue; }
+      if(!coupeLien){ dire(e.message); $('reprise').hidden = false; }
+      break;
+    }
+  }
+  enCours = false; lacherEcran(); afficher();
+}
+function ajouter(liste){
+  dire('');
+  for(const f of liste){
+    if(!/^(image|video|audio)\//.test(typeDe(f))) dire(f.name + ' : seulement des photos, des vidéos ou des sons');
+    else if(f.size) attente.push(f);
+  }
+  traiter();
+}
+
+// le vocal enregistré dans la page
+async function enregistrer(){
+  if(enregistreur) return;
+  let flux;
+  try { flux = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  catch(e){ dire('Le micro n’est pas autorisé : choisis plutôt un son déjà enregistré.'); return; }
+  const mp4 = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4'), morceaux = [];
+  const rec = new MediaRecorder(flux, { mimeType: mp4 ? 'audio/mp4' : 'audio/webm' }), debut = Date.now();
+  const horloge = setInterval(() => { const s = Math.floor((Date.now() - debut) / 1000); $('chrono').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 500);
+  rec.ondataavailable = e => { if(e.data.size) morceaux.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(horloge); flux.getTracks().forEach(t => t.stop()); enregistreur = null;
+    $('micro').hidden = true; $('bVocal').hidden = false;
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    const nom = 'vocal-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + 'h' + p(d.getMinutes()) + '-' + p(d.getSeconds()) + (mp4 ? '.m4a' : '.webm');
+    ajouter([new File(morceaux, nom, { type: mp4 ? 'audio/mp4' : 'audio/webm' })]);
+  };
+  enregistreur = rec; rec.start(1000); dire('');
+  $('chrono').textContent = '0:00'; $('micro').hidden = false; $('bVocal').hidden = true; afficher();
+}
+
+[['bFichiers','iFichiers']].forEach(([b, i]) => {
+  $(b).onclick = () => $(i).click();
+  $(i).onchange = e => { const l = Array.from(e.target.files); e.target.value = ''; ajouter(l); };
+});
+$('bVocal').onclick = enregistrer;
+$('arreter').onclick = () => { if(enregistreur) enregistreur.stop(); };
+$('reprendre').onclick = () => { dire(''); traiter(); };
+$('action').onclick = async () => {
+  if(fini){ fini = false; afficher(); return; }
+  $('action').disabled = true;
+  try { compte = await fonction('depot-fini'); fini = true; dire(''); window.scrollTo(0, 0); } catch(e){ if(!coupeLien) dire(e.message); }
+  afficher();
+};
+window.addEventListener('beforeunload', e => { if(enCours || attente.length || enregistreur){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && enCours) garderEcran(); });
+window.addEventListener('hashchange', () => location.reload());
+
+(async () => {
+  try {
+    if(!CODE){ $('attente').hidden = true; coupeLien = true; perime(); return; }
+    const d = await fonction('depot-voir');
+    compte = d; $('titre').textContent = d.ville ? d.nom + ' · ' + d.ville : d.nom;
+    $('attente').hidden = true; afficher();
+  } catch(e){ $('attente').hidden = true; if(!coupeLien) dire(e.message); }
+})();
+</script>
+</body>
+</html>
