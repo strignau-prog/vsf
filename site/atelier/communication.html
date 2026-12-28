@@ -58,15 +58,8 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)
 .onglets{display:flex;gap:4px;margin:10px 0 18px}
 .onglets button{padding:8px 18px;font-weight:700;border-radius:99px}
 .onglets button.on{background:var(--ink);color:#fff}
-.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.tuile .im{position:relative;aspect-ratio:4/3;background:#e7e5e4;display:flex;align-items:center;justify-content:center;color:var(--doux);overflow:hidden}
-.tuile .im img{width:100%;height:100%;object-fit:cover}
-.tuile .rang{position:absolute;left:6px;top:6px;background:#111;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
-.tuile small{display:block;color:var(--doux);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}
 .suppr{display:inline-block;border:0;background:none;padding:4px 0;font-size:12px;color:var(--doux);text-decoration:underline;cursor:pointer}.suppr.sur{color:var(--rouge);font-weight:700}
-.tuile .im{text-decoration:none}.tuile .secours{font-size:30px;text-align:center}.tuile .secours small{font-size:12px;display:block}.tuile .duree{position:absolute;right:6px;bottom:6px;background:#111;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px}
 .pa.mini{width:18px;height:18px;font-size:10px;vertical-align:middle}
-.tuile label{display:block;font-size:12px;margin-bottom:4px}
 .puce{display:inline-block;background:var(--fond);border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;margin:0 3px 4px 0}
 .puce.on{background:#111;color:#fff}
 .deux{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
@@ -97,6 +90,9 @@ summary{font-weight:700;cursor:pointer}
 <body>
 <div id="app"><main><p class="doux">Chargement…</p></main></div>
 <input type="file" id="montage" accept="video/*,audio/*,image/*" hidden>
+<script src="com-filtres.js"></script>
+<script src="com-montage.js"></script>
+<script src="com-bandes.js"></script>
 <script>
 const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
 const sb = supabase.createClient(URL_BASE, CLE, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
@@ -153,9 +149,12 @@ async function mur(){
   state.cartes = j.cartes; state.neuf = j.neuf; state.prenoms = j.prenoms;
 }
 async function ouvrir(id){
-  state.url = null; state.brouillon = {}; state.onglet = 'visuels';
+  state.url = null; state.brouillon = {}; state.onglet = 'visuels'; ComBandes.oublier();
   try { state.v = await appel('carte', { dossier:id }); } catch(e){ toast(e.message); return; }
   rendre(); images(id);
+  // le Drive est relu à chaque ouverture
+  const avant = state.v.fichiers.map(f => f.id).join();
+  faire('relire', {}, () => { if(state.v && state.v.carte.id === id && state.v.fichiers.map(f => f.id).join() !== avant){ delete state.images[id]; images(id); } });
 }
 async function images(id){
   if(state.images[id]) return;
@@ -208,27 +207,7 @@ const image = f => (state.images[state.v.carte.id] || {})[f.id];
 const suppr = f => '<button class="suppr' + (state.aSupprimer === f.id ? ' sur' : '') + '" data-a="supprimer" data-f="' + f.id + '">' + (state.aSupprimer === f.id ? 'Confirmer : à la corbeille' : 'Supprimer') + '</button>';
 const poids = n => n == null ? '' : n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
 const lienCopier = titre => state.url && state.url.titre === titre ? '<div class="lien"><input id="url" readonly value="' + esc(state.url.url) + '"><button class="b" data-a="copier">Copier</button></div><p class="doux">Ce lien remplace le précédent. Valable 14 jours.</p>' : '';
-function visuels(){
-  const V = state.v, photos = V.fichiers.filter(f => f.type === 'photo' && f.rangement !== 'montages');
-  const rang = f => f.usage === 'carrousel' ? f.ordre : 10000;
-  photos.sort((a, b) => rang(a) - rang(b));
-  const carrousel = photos.filter(f => f.usage === 'carrousel');
-  const duree = f => { const s = f.duree_s || (state.durees[state.v.carte.id] || {})[f.id]; return s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; };
-  const chip = (f, u, nom) => '<button class="puce' + (f.usage === u ? ' on' : '') + '" data-usage="' + u + '" data-f="' + f.id + '">' + esc(nom) + '</button>';
-  const tuile = f => { const im = image(f), r = carrousel.indexOf(f);
-    return '<div class="tuile"' + (r >= 0 ? ' draggable="true" data-rang="' + f.id + '"' : '') + '><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (im ? '<img src="' + im + '" alt="">' : 'photo') + (r >= 0 ? '<span class="rang">' + (r + 1) + '</span>' : '') + '</a>' +
-      '<small>' + esc(f.nom) + '</small>' +
-      (f.refuse_le ? '' : chip(f, 'carrousel', 'carrousel') + chip(f, 'post_perso', 'Post ' + chez(state.prenoms.maitre, 'du maître artisan')) + chip(f, 'tuto', 'tuto')) + '<br>' + suppr(f) + '</div>'; };
-  // une vidéo sans vignette (Drive la traite encore) garde son icône et sa durée
-  const autre = f => { const im = image(f), video = f.type === 'video', t = duree(f);
-    return '<div class="tuile"><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (im ? '<img src="' + im + '" alt="">' : video ? '<span class="secours">▶<small>' + (t ? '' : 'Drive la prépare') + '</small></span>' : f.type === 'son' ? '● vocal' : 'image') + (t ? '<span class="duree">' + (video ? '▶ ' : '') + t + '</span>' : '') + '</a><small>' + esc(f.nom) + ' · ' + poids(f.taille) + '</small>' + suppr(f) + '</div>'; };
-  const autres = V.fichiers.filter(f => f.type !== 'photo' && f.rangement !== 'montages'), montages = V.fichiers.filter(f => f.rangement === 'montages');
-  return (photos.length ? '<p>Glissez les photos du carrousel pour les ordonner. <b>Une photo n’a qu’un usage</b> ; la carte des réalisations reprend le carrousel.</p><div class="tuiles">' + photos.map(tuile).join('') + '</div>' : '<p class="doux">Aucune photo pour l’instant.</p>') +
-    (autres.length ? '<h2>Vidéos et vocal</h2><div class="tuiles">' + autres.map(autre).join('') + '</div>' : '') +
-    '<h2>Montages</h2>' + (montages.length ? '<div class="tuiles">' + montages.map(autre).join('') + '</div>' : '') +
-    '<p><button class="b" data-a="montage" id="bMontage">+ Déposer un montage</button> <button class="b" data-a="relire">Rafraîchir</button> <a href="' + esc(V.carte.lien || '#') + '" target="_blank" rel="noopener">Ouvrir le dossier Drive ↗</a></p>' +
-    '<p><button class="b n" data-a="lien_depot">Déposer des fichiers</button></p>';
-}
+function visuels(){ return ComBandes.html(); }
 const texteDe = u => state.v.textes.find(t => t.usage === u);
 function etatTexte(u){
   const t = texteDe(u);
@@ -286,13 +265,12 @@ function rendre(){
 
 /* ---------- gestes ---------- */
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-a],[data-ouvrir],[data-onglet],[data-usage],[data-texte]');
+  const b = e.target.closest('[data-a],[data-ouvrir],[data-onglet],[data-texte]');
   if(!b || !$('app').contains(b)) return;
   const d = b.dataset;
   if(d.ouvrir) return ouvrir(d.ouvrir);
   if(d.onglet){ rendre(); state.onglet = d.onglet; state.url = null; return rendre(); }
   if(d.texte){ rendre(); state.usage = d.texte; const t = $('texte'); if(t) t.dataset.u = d.texte, t.value = d.texte in state.brouillon ? state.brouillon[d.texte] : (texteDe(d.texte) || {}).contenu || ''; return rendre(); }
-  if(d.usage){ const f = state.v.fichiers.find(x => x.id === d.f); return faire('usage', { fichier:d.f, usage:f.usage === d.usage ? null : d.usage }); }
   const a = d.a;
   if(a === 'fermer') return fermer();
   if(a === 'reglages'){ state.reglages = !state.reglages; return rendre(); }
@@ -328,26 +306,15 @@ document.addEventListener('change', e => {
   if(d.lien) return faire('en_ligne', { compte:d.lien, valeur:true, lien:x.value.trim() });
 });
 document.addEventListener('toggle', e => { if(e.target.tagName === 'DETAILS') state.histo = e.target.open; }, true);
-let porte = null;
-document.addEventListener('dragstart', e => { const t = e.target.closest && e.target.closest('[data-rang]'); porte = t ? t.dataset.rang : null; });
-document.addEventListener('dragover', e => { if(porte && e.target.closest('[data-rang]')) e.preventDefault(); });
-document.addEventListener('drop', e => {
-  const t = e.target.closest && e.target.closest('[data-rang]'); if(!porte || !t) return; e.preventDefault();
-  const ids = state.v.fichiers.filter(f => f.usage === 'carrousel').sort((a, b) => a.ordre - b.ordre).map(f => f.id);
-  const de_ = ids.indexOf(porte), vers = ids.indexOf(t.dataset.rang); porte = null;
-  if(de_ < 0 || vers < 0 || de_ === vers) return;
-  ids.splice(vers, 0, ids.splice(de_, 1)[0]); faire('ordre', { fichiers:ids });
-});
-
 /* le montage part du navigateur vers le Drive, par morceaux de 8 Mo */
 function morceau(url, corps, plage){
   return new Promise(ok => { const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Range', plage);
     x.onload = () => { let id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch(e){} const m = /-(\d+)$/.exec(x.status === 308 ? x.getResponseHeader('Range') || '' : ''); ok({ status:x.status, id, recu:m ? Number(m[1]) + 1 : null }); };
     x.onerror = x.ontimeout = () => ok({ status:0 }); x.timeout = 180000; x.send(corps); });
 }
-$('montage').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if(!f || !state.v) return;
-  const dossier = state.v.carte.id, dire = t => { if($('bMontage')) $('bMontage').textContent = t; };
+async function envoyerMontage(f, dire){
+  if(!state.v) throw new Error('Rouvrez la réalisation.');
+  const dossier = state.v.carte.id;
   const garde = ev => { ev.preventDefault(); ev.returnValue = ''; };
   window.addEventListener('beforeunload', garde);
   try {
@@ -363,9 +330,15 @@ $('montage').onchange = async e => {
     }
     await faire('montage_fichier', { dossier, id, nom:f.name, taille:f.size });
     delete state.images[dossier]; images(dossier);
-  } catch(x){ toast(x.message); dire('+ Déposer un montage'); }
-  window.removeEventListener('beforeunload', garde);
+  } finally { window.removeEventListener('beforeunload', garde); }
+}
+$('montage').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f || !state.v) return;
+  try { await envoyerMontage(f, t => { if($('bMontage')) $('bMontage').textContent = t; }); }
+  catch(x){ toast(x.message); }
+  rendre();
 };
+ComBandes.brancher({ state, faire, appel, rendre, toast, esc, chez, envoyerMontage, suppr, poids });
 
 (async () => {
   const message = t => $('app').innerHTML = '<main><p>' + esc(t) + '</p></main>';
