@@ -58,7 +58,7 @@ h1{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em;overflow
     <p class="doux">Parle de : ce qui t'a plu · ce qui a été difficile · ce que le lieu t'a inspiré</p>
 
     <div class="carte bloc" id="arrive" hidden><b>Arrivé</b><small class="doux" id="deja"></small></div>
-    <input type="file" id="iFichiers" accept="image/*,video/*,audio/*" multiple hidden>
+    <input type="file" id="iFichiers" multiple hidden>
   </div>
 
   <div id="fin" hidden>
@@ -72,7 +72,7 @@ const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishab
 const CODE = location.hash.slice(1);
 const BLOC = 8 * 1024 * 1024;              // morceaux de 8 Mo (multiple de 256 Ko, demandé par Google)
 const ATTENTES = [2, 4, 8, 15, 30, 30];    // secondes avant chaque nouvel essai
-const TYPES = { mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', webm:'video/webm', m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', opus:'audio/ogg', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', heic:'image/heic' };
+const TYPES = { mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', webm:'video/webm', m4a:'audio/mp4', caf:'audio/x-caf', qta:'audio/quicktime', amr:'audio/amr', aif:'audio/aiff', aiff:'audio/aiff', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', opus:'audio/ogg', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', heic:'image/heic' };
 const $ = id => document.getElementById(id);
 const typeDe = f => String(f.type || '').split(';')[0] || TYPES[String(f.name).split('.').pop().toLowerCase()] || 'application/octet-stream';
 const taille = n => n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
