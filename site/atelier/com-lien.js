@@ -6,7 +6,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const css = document.createElement('style');
   css.textContent = '.comBtn{display:none}body.comChef .comBtn{display:inline-flex !important;align-items:center;gap:6px;border:1px solid #cfcdc7;border-radius:99px;background:#fff;color:#111;font:600 12px Inter,system-ui,sans-serif;padding:4px 10px;margin-top:6px;cursor:pointer}.comBtn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
-    '.comVoile{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px}.comFen{width:min(360px,100%);background:#fff;color:#111;border-radius:16px;padding:18px;font:15px/1.4 Inter,system-ui,sans-serif}.comFen h3{margin:0;font-size:18px;overflow-wrap:anywhere;font-family:inherit}.comFen p{margin:4px 0 12px;color:#66625c;font-size:13px}' +
+    '.comVoile{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;display:flex;align-items:center;justify-content:center;padding:16px}.comFen{width:min(360px,100%);background:#fff;color:#111;border-radius:16px;padding:18px;font:15px/1.4 Inter,system-ui,sans-serif}#comQr{text-align:center}#comQr svg{width:170px;height:170px}#comQr small{display:block;color:#66625c;font-size:12px;margin-bottom:10px}.comFen{max-height:calc(100vh - 32px);overflow:auto}.comFen h3{margin:0;font-size:18px;overflow-wrap:anywhere;font-family:inherit}.comFen p{margin:4px 0 12px;color:#66625c;font-size:13px}' +
     '.comFen .a{display:block;width:100%;text-align:left;border:0;border-radius:10px;background:#f5f5f4;color:#111;font:700 15px Inter,system-ui,sans-serif;padding:13px 14px;margin-bottom:8px;cursor:pointer;text-decoration:none}.comFen .a.j{background:#F5C518}.comFen .p{border:0;background:none;color:#111;text-decoration:underline;font:13px Inter,system-ui,sans-serif;cursor:pointer;padding:6px 0;margin-right:16px}.comFen .ko{color:#b3261e;font-weight:700}.comFen input{width:100%;border:0;border-bottom:1px solid #111;font:13px Inter,system-ui,sans-serif;padding:6px 0;margin-bottom:8px}';
   document.head.appendChild(css);
 
@@ -19,6 +19,17 @@
     const j = await r.json().catch(() => ({}));
     if(!r.ok) throw new Error(j.erreur === 'action inconnue' || j.erreur === 'fiche inconnue' ? 'La fonction « com-drive » n’est pas encore mise à jour.' : j.erreur || 'Erreur ' + r.status);
     return j;
+  }
+  // sur un ordinateur : un QR code à viser avec le téléphone, dessiné ici (le lien ne part nulle part)
+  function qr(adresse){
+    const place = () => document.getElementById('comQr');
+    const dessiner = () => { if(!place() || !window.qrcode) return; const c = window.qrcode(0, 'M'); c.addData(adresse); c.make();
+      place().innerHTML = c.createSvgTag({ cellSize:4, margin:8, scalable:true }) + '<small>Visez avec l’appareil photo du téléphone</small>'; };
+    if(window.qrcode) return dessiner();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    s.integrity = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'; s.crossOrigin = 'anonymous';
+    s.onload = dessiner; document.head.appendChild(s);
   }
   const corps = q => { const o = Object.assign({}, q); delete o.apres; return o; };
   function montrer(h){ fen.innerHTML = '<div class="comFen">' + h + '<p><button type="button" class="p" data-l="fermer">Fermer</button></p></div>'; }
@@ -33,9 +44,11 @@
       q.url = j.url; q.titre = j.ville ? j.nom + ' · ' + j.ville : j.nom; q.dossier = j.dossier;
       const texte = 'Dépose ici tes photos, tes vidéos et ton vocal pour ' + q.titre + ' :';
       montrer('<h3>' + esc(q.titre) + '</h3><p>Le lien du chantier, toujours le même. On y ajoute des fichiers quand on veut.</p>' +
+        (matchMedia('(pointer:fine)').matches ? '<div id="comQr"></div>' : '') +
         '<a class="a j" href="' + esc(j.url) + '" target="_blank" rel="noopener">Déposer moi-même</a>' +
-        (navigator.share ? '<button type="button" class="a" data-l="envoyer">Envoyer (SMS, WhatsApp, e-mail)</button>' : '<a class="a" href="mailto:?subject=' + encodeURIComponent('Dépôt · ' + q.titre) + '&body=' + encodeURIComponent(texte + '\n' + j.url) + '">Envoyer par e-mail</a>') +
+        (navigator.share ? '<button type="button" class="a" data-l="envoyer">' + (matchMedia('(pointer:fine)').matches ? 'Envoyer (WhatsApp, e-mail)' : 'Envoyer (SMS, WhatsApp, e-mail)') + '</button>' : '<a class="a" href="mailto:?subject=' + encodeURIComponent('Dépôt · ' + q.titre) + '&body=' + encodeURIComponent(texte + '\n' + j.url) + '">Envoyer par e-mail</a>') +
         '<button type="button" class="a" data-l="copier">Copier le lien</button><input id="comAdresse" readonly value="' + esc(j.url) + '"><button type="button" class="p" data-l="couper">Couper ce lien</button>');
+      qr(j.url);
     } catch(e){ if(courant === q) montrer('<h3>Le lien du chantier</h3><p class="ko">' + esc(e.message) + '</p>'); }
   }
   async function clic(b){

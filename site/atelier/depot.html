@@ -48,6 +48,7 @@ h1{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em;overflow
       <b id="quoi"></b><small class="doux" id="detail"></small>
       <div class="barre"><i id="jauge"></i></div>
       <p id="reprise" hidden><button type="button" class="petit" id="reprendre">Reprendre</button></p>
+      <p><button type="button" class="petit" id="stop">Arrêter l'envoi</button></p>
     </div>
     <p class="doux" id="garde" hidden>Garde cette page ouverte. Si l'envoi s'arrête, il reprend où il en était.</p>
 
@@ -105,20 +106,25 @@ function afficher(){
 }
 
 // une requête vers Google : status 0 = coupure
+const requetes = new Set();   // les envois en route, pour pouvoir les arrêter
 function envoyer(url, corps, plage, suivre){
   return new Promise(ok => {
     const x = new XMLHttpRequest();
     x.open('PUT', url);
     x.setRequestHeader('Content-Range', plage);
-    if(suivre) x.upload.onprogress = e => suivre(e.loaded);
+    // on abandonne après deux minutes SANS PROGRÈS, pas après une durée fixe : une connexion lente n'est pas une coupure
+    let montre = 0;
+    const patienter = () => { clearTimeout(montre); montre = setTimeout(() => x.abort(), 120000); };
+    if(x.upload) x.upload.onprogress = e => { patienter(); if(suivre) suivre(e.loaded); };
     let recu = null, id = '';
+    const fini = v => { clearTimeout(montre); requetes.delete(x); ok(v); };
     x.onload = () => {
       if(x.status === 308){ const m = /-(\d+)$/.exec(x.getResponseHeader('Range') || ''); if(m) recu = Number(m[1]) + 1; }
       else { try { id = JSON.parse(x.responseText).id || ''; } catch(e){} }
-      ok({ status:x.status, recu, id });
+      fini({ status:x.status, recu, id });
     };
-    x.onerror = x.ontimeout = x.onabort = () => ok({ status:0, recu, id });
-    x.timeout = 180000;
+    x.onerror = x.onabort = () => fini({ status:0, recu, id });
+    requetes.add(x); patienter();
     x.send(corps);
   });
 }
@@ -134,7 +140,7 @@ function lacherEcran(){ if(veille){ veille.release().catch(() => {}); veille = n
 
 // où en est l'envoi : un seul total pour tous les fichiers en route
 const parti = new Map(), enMain = new Set();
-let actifs = 0, panne = '', arrives = 0, octetsArrives = 0, ouverture = Promise.resolve();
+let manche = 0, actifs = 0, panne = '', arrives = 0, octetsArrives = 0, ouverture = Promise.resolve();
 function montrer(f, n){
   parti.set(f, n);
   const lot = arrives + attente.length;
@@ -151,7 +157,9 @@ const noterCompte = c => { ['photos', 'videos', 'sons', 'montages'].forEach(k =>
 function ouvrirEnvoi(corps){ const p = ouverture.then(() => fonction('depot-envoi', corps)); ouverture = p.catch(() => {}); return p; }
 
 async function envoyerFichier(f){
+  const m = manche, arrete = () => m !== manche;   // « Arrêter l'envoi » change de manche
   const total = f.size, nom = f.name, cle = await cleDe(f);
+  if(arrete()) return;
   montrer(f, 0);
   let gardee = memoire(cle), url = null, pos = 0, termine = false, id = '';
   if(gardee && Date.now() - gardee.le < 6 * 86400000){
@@ -165,23 +173,28 @@ async function envoyerFichier(f){
     if(s.deja){ noterCompte(s); memoire(cle, null); return; }
     url = s.url; memoire(cle, { url, recu:0, le:Date.now() });
   }
+  if(arrete()) return;
   montrer(f, pos);
   let rates = 0;
   while(!termine){
+    if(arrete()) return;
     const fin = Math.min(pos + BLOC, total);
     const r = await envoyer(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + total, n => montrer(f, pos + n));
     if(r.status === 200 || r.status === 201){ termine = true; pos = total; id = r.id; }
     else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; rates = 0; memoire(cle, { url, recu:pos, le:Date.now() }); }
     else if(r.status === 404 || r.status === 410){ memoire(cle, null); throw new Error('Cet envoi est à recommencer : appuie sur « Reprendre ».'); }
     else {
+      if(arrete()) return;
       if(rates >= ATTENTES.length) throw new Error(r.status === 0 ? 'La connexion ne revient pas. Reprends dans un moment.' : 'L’envoi a été refusé (' + r.status + ').');
       $('detail').textContent = 'Coupure. Nouvel essai dans ' + ATTENTES[rates] + ' s…';
       await dormir(ATTENTES[rates]); rates++;
+      if(arrete()) return;
       const q = await envoyer(url, null, 'bytes */' + total);
-      if(q.status === 308){ pos = q.recu != null ? q.recu : pos; }
+      // ça avance : le compteur d'essais repart de zéro
+      if(q.status === 308){ if(q.recu != null && q.recu > pos) rates = 0; pos = q.recu != null ? q.recu : pos; }
       else if(q.status === 200 || q.status === 201){ termine = true; pos = total; id = q.id; }
     }
-    montrer(f, pos);
+    if(!arrete()) montrer(f, pos);
   }
   noterCompte(await fonction('depot-fichier', { id, nom, taille:total }));
   memoire(cle, null);
@@ -209,14 +222,27 @@ function pousser(){
   afficher();
 }
 async function unEnvoi(f){
-  try { await envoyerFichier(f); retirer(f); arrives++; octetsArrives += f.size; }
+  const m = manche;
+  try { await envoyerFichier(f); if(m !== manche) return afficher(); retirer(f); arrives++; octetsArrives += f.size; }
   catch(e){
+    if(m !== manche) return afficher();
     // un fichier refusé pour de bon ne doit pas bloquer les suivants
     if(e.status === 400 && !coupeLien){ retirer(f); dire(f.name + ' : ' + e.message); }
     else panne = e.message;
   }
   parti.delete(f); enMain.delete(f); actifs--;
   pousser();
+}
+// arrêter : on abandonne les fichiers pas encore arrivés ; le vocal enregistré ici n'existe nulle part ailleurs, il continue
+function arreterEnvoi(){
+  manche++;
+  const gardes = attente.filter(f => f.duVocal), laisses = attente.length - gardes.length;
+  attente = gardes; enMain.clear(); parti.clear();
+  actifs = 0; arrives = 0; octetsArrives = 0; panne = ''; enCours = false; lacherEcran();
+  Array.from(requetes).forEach(x => x.abort());
+  dire('Envoi arrêté : ' + pl(laisses, 'fichier abandonné', 'fichiers abandonnés') + '. Ce qui est arrivé est gardé.' + (gardes.length ? ' Ton vocal continue.' : ''));
+  $('reprise').hidden = true;
+  if(gardes.length) traiter(); else afficher();
 }
 function ajouter(liste){
   dire('');
@@ -242,7 +268,7 @@ async function enregistrer(){
     $('micro').hidden = true; $('bVocal').hidden = false;
     const d = new Date(), p = n => String(n).padStart(2, '0');
     const nom = 'vocal-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + 'h' + p(d.getMinutes()) + '-' + p(d.getSeconds()) + (mp4 ? '.m4a' : '.webm');
-    ajouter([new File(morceaux, nom, { type: mp4 ? 'audio/mp4' : 'audio/webm' })]);
+    ajouter([Object.assign(new File(morceaux, nom, { type: mp4 ? 'audio/mp4' : 'audio/webm' }), { duVocal:true })]);
   };
   enregistreur = rec; rec.start(1000); dire('');
   $('chrono').textContent = '0:00'; $('micro').hidden = false; $('bVocal').hidden = true; afficher();
@@ -255,6 +281,11 @@ async function enregistrer(){
 $('bVocal').onclick = enregistrer;
 $('arreter').onclick = () => { if(enregistreur) enregistreur.stop(); };
 $('reprendre').onclick = () => { dire(''); traiter(); };
+let surStop = 0;   // deux touchers, pour ne pas arrêter par mégarde
+$('stop').onclick = () => {
+  if(!surStop){ $('stop').textContent = 'Toucher encore pour arrêter'; surStop = setTimeout(() => { surStop = 0; $('stop').textContent = 'Arrêter l’envoi'; }, 4000); return; }
+  clearTimeout(surStop); surStop = 0; $('stop').textContent = 'Arrêter l’envoi'; arreterEnvoi();
+};
 $('action').onclick = async () => {
   if(fini){ fini = false; afficher(); return; }
   $('action').disabled = true;
