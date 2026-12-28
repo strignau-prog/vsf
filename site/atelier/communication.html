@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Communication · Maurice</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="atelier-nav.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{--ink:#111;--doux:#66625c;--fond:#f5f5f4;--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--kraft:#efe3d0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--ink)}
+main{padding:22px 24px 60px}
+.tete{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.tete h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-.02em;flex:1}
+.pa{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#999;color:#fff;font-size:13px;font-weight:800;flex:none}
+.pa.admin{background:#141414}.pa.maitre{background:#8A6A3E}.pa.communication{background:#1F6F78}
+h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux);margin:22px 0 8px}
+.atoi{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(0,2fr) auto auto;gap:14px;align-items:center;background:var(--fond);border-left:5px solid #141414;padding:10px 14px;margin-bottom:6px}
+.atoi.communication{border-color:#1F6F78}
+.b{border:1.5px solid var(--ink);border-radius:99px;background:#fff;font-weight:700;font-size:14px;padding:7px 16px;white-space:nowrap}
+.b.n{background:var(--ink);color:#fff}
+.b.j{background:var(--jaune);border-color:var(--jaune)}
+.b:disabled{opacity:.4;cursor:default}
+.semaine{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.semaine>div{background:var(--fond);padding:8px 12px;min-height:58px}
+.semaine small{display:block;color:var(--doux)}
+.semaine button{display:block;font-weight:700;text-align:left}
+.grille{display:grid;grid-template-columns:minmax(150px,1.2fr) repeat(5,minmax(0,1fr)) minmax(170px,1.2fr);align-items:center}
+.cols{font-size:12px;font-weight:700;color:var(--doux);text-align:center;margin-bottom:4px}
+.ligne{width:100%;text-align:left;padding:10px 0;cursor:pointer}
+.ligne:hover{background:#fafaf9}
+.ligne.reserve{background:var(--kraft)}
+.ligne>.nom{padding-left:8px}
+.ligne .nom b{display:block;text-transform:uppercase}
+.ligne .nom small{color:var(--doux)}
+.pt{position:relative;height:32px;display:flex;align-items:center;justify-content:center}
+.pt::before{content:'';position:absolute;left:0;right:0;top:15px;height:2px;background:#e7e5e4}
+.pt i{position:relative;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #cfcbc4}
+.pt i.fait{background:var(--vert);border-color:var(--vert)}
+.pt .pa{position:relative;box-shadow:0 0 0 3px var(--jaune)}
+.pt .pa.tard{box-shadow:0 0 0 3px var(--rouge)}
+.droite{text-align:right;padding-right:8px;font-size:14px;color:var(--doux)}
+.droite.tard{color:var(--rouge);font-weight:700}
+.journal{background:var(--fond);padding:12px 14px;margin-top:22px}
+.roue{width:34px;height:34px;border-radius:50%;background:var(--fond);display:inline-flex;align-items:center;justify-content:center}
+.roue svg{width:18px;height:18px;fill:none;stroke:#111;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.reglages{background:var(--fond);border-radius:12px;padding:14px 16px;margin-bottom:12px;max-width:520px}
+.reglages label{display:block;font-size:13px;font-weight:700;margin-top:8px}
+.reglages input{width:100%;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:5px 0;margin-bottom:4px}
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200}
+.volet{position:fixed;top:0;right:0;bottom:0;width:min(900px,100%);background:#fff;z-index:201;overflow-y:auto;padding:22px 26px 60px}
+.volet .tete h1{font-size:22px}
+.onglets{display:flex;gap:4px;margin:10px 0 18px}
+.onglets button{padding:8px 18px;font-weight:700;border-radius:99px}
+.onglets button.on{background:var(--ink);color:#fff}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tuile .im{position:relative;aspect-ratio:4/3;background:#e7e5e4;display:flex;align-items:center;justify-content:center;color:var(--doux);overflow:hidden}
+.tuile .im img{width:100%;height:100%;object-fit:cover}
+.tuile .rang{position:absolute;left:6px;top:6px;background:#111;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.tuile small{display:block;color:var(--doux);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}
+.tuile label{display:block;font-size:12px;margin-bottom:4px}
+.puce{display:inline-block;background:var(--fond);border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;margin:0 3px 4px 0}
+.puce.on{background:#111;color:#fff}
+.deux{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.tel{width:290px;border:2px solid #111;border-radius:28px;padding:14px}
+.tel .im{aspect-ratio:4/3;background:#e7e5e4;display:flex;align-items:center;justify-content:center;color:var(--doux);margin:8px 0;overflow:hidden}
+.tel .im img{width:100%;height:100%;object-fit:cover}
+.tel textarea{width:100%;min-height:150px;border:2px dashed #cbb893;border-radius:8px;padding:8px;font-size:14px;resize:vertical}
+.liste{flex:1;min-width:260px}
+.liste button.u{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;background:var(--fond);border-radius:8px;padding:10px 12px;margin-bottom:4px;font-weight:700}
+.liste button.u.on{background:#111;color:#fff}
+.et{font-size:11px;font-weight:800;border-radius:4px;padding:2px 7px;background:#e7e5e4;color:#111;white-space:nowrap}
+.et.a{background:var(--jaune)}.et.v{background:var(--vert);color:#fff}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--doux);padding:6px}
+td{padding:9px 6px}
+tr:nth-child(even) td{background:#fafaf9}
+td input[type=date],td input[type=url]{border:0;border-bottom:1px solid var(--ink);background:transparent;padding:3px 0;max-width:100%}
+td input[type=checkbox]{width:18px;height:18px}
+.doux{color:var(--doux);font-size:13.5px}
+.lien{display:flex;gap:8px;align-items:center;margin:10px 0}
+.lien input{flex:1;border:0;border-bottom:1px solid #111;padding:6px 0;background:transparent}
+details{background:var(--fond);padding:10px 14px;margin-top:22px}
+summary{font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:99px;z-index:300;max-width:90%}
+@media(max-width:760px){.grille{grid-template-columns:repeat(5,minmax(0,1fr))}.ligne .nom,.ligne .droite,.grille>.vide{grid-column:1/-1;text-align:left}.semaine{grid-template-columns:1fr}.atoi{grid-template-columns:auto 1fr auto}.atoi span:nth-child(3),.atoi span:nth-child(4){display:none}.volet{padding:16px}}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="doux">Chargement…</p></main></div>
+<input type="file" id="montage" accept="video/*,audio/*,image/*" hidden>
+<script>
+const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const sb = supabase.createClient(URL_BASE, CLE, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+const ETAPES = ['Déposé','Préparé','Validé','Programmé','Publié'];
+const POS = { attendu:0, depose:1, prepare:2, valide:3, programme:4, publie:5 };
+const COMPTES = ['instagram','facebook','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
+const USAGES = ['insta','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
+const POUR_MAITRE = ['insta','linkedin_maitre','carte'];
+const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, brouillon:{}, url:null, reglages:false };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const T = () => state.prenoms.maitre || 'maître artisan';
+const de = n => /^[aeiouyéèêàâîïôûh]/i.test(n) ? 'd’' + n : 'de ' + n;
+const nomCompte = c => ({ instagram:'Instagram', facebook:'Facebook', linkedin_atelier:'LinkedIn de l’atelier', linkedin_maitre:'LinkedIn ' + (state.prenoms.maitre ? de(T()) : 'du maître artisan'), tuto:'Tuto', carte:'Carte des réalisations', blog:'Blog', insta:'Instagram et Facebook' }[c]);
+const pastille = (qui, cl) => qui ? '<span class="pa ' + qui + (cl || '') + '">' + esc((state.prenoms[qui] || { admin:'A', maitre:'P', communication:'C' }[qui] || '·').charAt(0).toUpperCase()) + '</span>' : '';
+const jours = d => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86400000));
+const enRetard = c => jours(c.depuis) > 3 && POS[c.etape] < 4;
+const jourIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dateFr = (s, o) => new Date(s.length === 10 ? s + 'T12:00' : s).toLocaleDateString('fr-FR', o || { day:'numeric', month:'short' });
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+
+async function appel(action, plus){
+  const { data:{ session } } = await sb.auth.getSession();
+  let r;
+  try { r = await fetch(URL_BASE + '/functions/v1/com-drive', { method:'POST', headers:{ Authorization:'Bearer ' + session.access_token, apikey:CLE, 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ action, est:state.est }, plus)) }); }
+  catch(e){ throw new Error('La fonction « com-drive » ne répond pas.'); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erreur === 'action inconnue' || j.erreur === 'fiche inconnue' ? 'La fonction « com-drive » n’est pas encore mise à jour.' : j.erreur || 'Erreur ' + r.status);
+  return j;
+}
+/* les enregistrements partent un par un, dans l'ordre où on les a faits */
+let file = Promise.resolve();
+function faire(action, plus, apres){
+  file = file.then(async () => {
+    try {
+      const j = await appel(action, Object.assign({ dossier:state.v && state.v.carte.id }, plus));
+      if(j.carte && state.v && j.carte.id === state.v.carte.id){ state.v = j; if(action === 'texte') delete state.brouillon[plus.usage]; }
+      if(apres) apres(j);
+    } catch(e){ toast(e.message); }
+    rendre();
+  });
+  return file;
+}
+
+async function mur(){
+  const j = await appel('mur');
+  state.cartes = j.cartes; state.neuf = j.neuf; state.prenoms = j.prenoms;
+}
+async function ouvrir(id){
+  state.url = null; state.brouillon = {}; state.onglet = 'visuels';
+  try { state.v = await appel('carte', { dossier:id }); } catch(e){ toast(e.message); return; }
+  rendre(); images(id);
+}
+async function images(id){
+  if(state.images[id]) return;
+  try { state.images[id] = (await appel('vignettes', { dossier:id })).vignettes; rendre(); } catch(e){ toast(e.message); }
+}
+async function fermer(){
+  await file; state.v = null;
+  try { await mur(); } catch(e){ toast(e.message); }
+  rendre();
+}
+
+/* ---------- le mur ---------- */
+function quoi(c){
+  const attente = jours(c.depuis), n = attente >= 1 ? ' · ' + attente + ' j' : '';
+  if(c.etape === 'attendu') return (c.fichiers && !c.vocal ? 'vocal manquant' : c.fichiers ? 'dépôt en cours' : 'attend le dépôt') + n;
+  if(c.etape === 'depose') return 'à préparer' + n;
+  if(c.etape === 'prepare') return (c.attend === 'maitre' ? 'à valider par ' + T() : 'à valider') + n;
+  if(c.etape === 'valide') return 'à programmer' + n;
+  const prochaine = c.dates.filter(d => d >= jourIso(new Date())).sort()[0];
+  if(c.etape === 'programme') return prochaine ? 'sort ' + dateFr(prochaine, { weekday:'long' }) : 'attend la mise en ligne';
+  return 'en ligne';
+}
+function lundi(){ const d = new Date(); d.setHours(12, 0, 0, 0); const j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? 1 : j === 6 ? 2 : 1 - j)); return d; }
+function vueMur(){
+  const aMoi = state.cartes.filter(c => c.attend === 'admin' || (c.attend === 'communication' && c.etape === 'valide')).sort((a, b) => a.depuis.localeCompare(b.depuis));
+  let h = '<div class="tete"><h1>Communication</h1>' + (aMoi.length ? '<b>À toi : ' + aMoi.length + '</b>' + pastille('admin') : '') +
+    '<button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
+  if(state.reglages) h += '<div class="reglages"><a href="communication-essai.html">Drive utilisé : voir ou changer</a>' +
+    '<label>Votre prénom</label><input id="pAdmin" value="' + esc(state.prenoms.admin) + '"><label>Prénom du maître artisan</label><input id="pMaitre" value="' + esc(state.prenoms.maitre) + '"><label>Prénom de la personne en communication</label><input id="pCom" value="' + esc(state.prenoms.communication) + '"><p><button class="b n" data-a="enregistrer">Enregistrer</button></p></div>';
+  if(aMoi.length) h += '<h2>À toi</h2>' + aMoi.map(c => '<div class="atoi ' + c.attend + '">' + pastille(c.attend) + '<b>' + esc(c.nom).toUpperCase() + '</b><span class="doux">' + esc(quoi(c).split(' · ')[0]) + '</span><span class="doux">' + (jours(c.depuis) ? jours(c.depuis) + ' j' : 'aujourd’hui') + '</span><button class="b" data-ouvrir="' + c.id + '">Ouvrir</button></div>').join('');
+  const l = lundi();
+  h += '<h2>Cette semaine</h2><div class="semaine">' + [0,1,2,3,4].map(i => { const d = new Date(l); d.setDate(l.getDate() + i); const iso = jourIso(d);
+    return '<div><small>' + d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' }) + '</small>' + state.cartes.filter(c => c.dates.includes(iso)).map(c => '<button data-ouvrir="' + c.id + '">' + esc(c.nom).toUpperCase() + '</button>').join('') + '</div>'; }).join('') + '</div>';
+  h += '<h2>En cours</h2>';
+  if(!state.cartes.length) return h + '<p class="doux">Rien pour l’instant. Une carte naît quand un dossier est créé, depuis une réalisation ou quand le Kanban passe une fiche en « Terminé ».</p>';
+  h += '<div class="grille cols"><span class="vide"></span>' + ETAPES.map(e => '<span>' + e + '</span>').join('') + '<span class="vide"></span></div>';
+  h += state.cartes.map(c => { const p = POS[c.etape], tard = enRetard(c);
+    return '<button class="grille ligne' + (c.reserve ? ' reserve' : '') + '" data-ouvrir="' + c.id + '"><span class="nom"><b>' + esc(c.nom) + (c.annee ? ' · ' + c.annee : '') + '</b><small>' + esc(c.ville) + '</small></span>' +
+      ETAPES.map((e, i) => '<span class="pt">' + (i < p ? '<i class="fait"></i>' : i === p && c.etape !== 'programme' ? pastille(c.attend, tard ? ' tard' : '') : '<i></i>') + '</span>').join('') + '<span class="droite' + (tard ? ' tard' : '') + '">' + esc(quoi(c)) + '</span></button>'; }).join('');
+  const n = state.neuf || {}, pl = (x, m, ms) => x ? x + ' ' + (x > 1 ? ms : m) : '';
+  const arrive = [pl(n.photo, 'photo', 'photos'), pl(n.video, 'vidéo', 'vidéos'), pl(n.son, 'son', 'sons')].filter(Boolean).join(', ');
+  if(arrive) h += '<p class="journal">Depuis hier : ' + arrive + ' de plus.</p>';
+  return h;
+}
+
+/* ---------- le volet ---------- */
+const image = f => (state.images[state.v.carte.id] || {})[f.id];
+const poids = n => n == null ? '' : n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+const lienCopier = titre => state.url && state.url.titre === titre ? '<div class="lien"><input id="url" readonly value="' + esc(state.url.url) + '"><button class="b" data-a="copier">Copier</button></div><p class="doux">Ce lien remplace le précédent. Valable 14 jours.</p>' : '';
+function visuels(){
+  const V = state.v, photos = V.fichiers.filter(f => f.type === 'photo' && f.rangement !== 'montages');
+  const rang = f => f.usage === 'carrousel' ? f.ordre : 10000;
+  photos.sort((a, b) => rang(a) - rang(b));
+  const carrousel = photos.filter(f => f.usage === 'carrousel');
+  const chip = (f, u, nom) => '<button class="puce' + (f.usage === u ? ' on' : '') + '" data-usage="' + u + '" data-f="' + f.id + '">' + esc(nom) + '</button>';
+  const tuile = f => { const im = image(f), r = carrousel.indexOf(f);
+    return '<div class="tuile"' + (r >= 0 ? ' draggable="true" data-rang="' + f.id + '"' : '') + '><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (im ? '<img src="' + im + '" alt="">' : 'photo') + (r >= 0 ? '<span class="rang">' + (r + 1) + '</span>' : '') + '</a>' +
+      '<small>' + esc(f.nom) + '</small><label><input type="checkbox" data-voit="' + f.id + '"' + (f.on_voit_le_maitre ? ' checked' : '') + '> on voit ' + esc(state.prenoms.maitre || 'le peintre') + (f.refuse_le ? ' · <b>refusée</b>' : f.accord_le ? ' · d’accord' : '') + '</label>' +
+      (f.refuse_le ? '' : chip(f, 'carrousel', 'carrousel') + chip(f, 'post_perso', 'post ' + (state.prenoms.maitre || 'perso')) + chip(f, 'tuto', 'tuto') + chip(f, 'carte', 'carte')) + '</div>'; };
+  const autre = f => '<div class="tuile"><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (image(f) ? '<img src="' + image(f) + '" alt="">' : f.type === 'video' ? '▶ vidéo' : f.type === 'son' ? '● vocal' : 'image') + '</a><small>' + esc(f.nom) + ' · ' + poids(f.taille) + '</small></div>';
+  const autres = V.fichiers.filter(f => f.type !== 'photo' && f.rangement !== 'montages'), montages = V.fichiers.filter(f => f.rangement === 'montages');
+  return (photos.length ? '<p>Glissez les photos du carrousel pour les ordonner. <b>Une photo n’a qu’un usage</b> ; la carte reprend le carrousel.</p><div class="tuiles">' + photos.map(tuile).join('') + '</div>' : '<p class="doux">Aucune photo pour l’instant.</p>') +
+    (autres.length ? '<h2>Vidéos et vocal</h2><div class="tuiles">' + autres.map(autre).join('') + '</div>' : '') +
+    '<h2>Montages</h2>' + (montages.length ? '<div class="tuiles">' + montages.map(autre).join('') + '</div>' : '') +
+    '<p><button class="b" data-a="montage" id="bMontage">+ Déposer un montage</button> <button class="b" data-a="relire">Rafraîchir</button> <a href="' + esc(V.carte.lien || '#') + '" target="_blank" rel="noopener">Ouvrir le dossier Drive ↗</a></p>' +
+    '<p><button class="b" data-a="lien_depot">Lien de dépôt' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p>' + lienCopier('depot');
+}
+const texteDe = u => state.v.textes.find(t => t.usage === u);
+function etatTexte(u){
+  const t = texteDe(u);
+  if(!t || !t.contenu.trim()) return ['à écrire', ''];
+  if(!t.valide_admin_le) return [t.corrige_par_maitre ? 'corrigé, à relire' : 'à valider', ' a'];
+  if(POUR_MAITRE.includes(u) && !t.valide_maitre_le) return ['attend ' + (state.prenoms.maitre || 'le maître artisan'), ' a'];
+  return ['validé', ' v'];
+}
+function textes(){
+  const u = state.usage, t = texteDe(u), V = state.v, p = POS[V.carte.etape];
+  const par = x => V.fichiers.filter(f => f.usage === x).sort((a, b) => a.ordre - b.ordre);
+  const photo = (u === 'linkedin_maitre' ? par('post_perso')[0] : u === 'tuto' ? par('tuto')[0] : u === 'carte' ? par('carte')[0] : null) || par('carrousel')[0];
+  const contenu = u in state.brouillon ? state.brouillon[u] : t ? t.contenu : '';
+  return '<div class="deux"><div class="tel"><b>' + esc(nomCompte(u)) + '</b><div class="im">' + (photo && image(photo) ? '<img src="' + image(photo) + '" alt="">' : 'photo') + '</div><textarea id="texte" data-u="' + u + '" placeholder="Écrivez ici le texte, tel qu’il paraîtra">' + esc(contenu) + '</textarea></div>' +
+    '<div class="liste">' + USAGES.map(x => '<button class="u' + (x === u ? ' on' : '') + '" data-texte="' + x + '"><span>' + esc(nomCompte(x)) + '</span><span class="et' + etatTexte(x)[1] + '">' + esc(etatTexte(x)[0]) + '</span></button>').join('') +
+    '<p class="doux">Une correction après validation remet le texte « à valider ».</p><p><button class="b n" data-a="valider">C’est bon pour moi</button></p>' +
+    (p < 2 ? '<p><button class="b j" data-a="pret">C’est prêt : passer à « Préparé »</button></p>' : '<p><button class="b" data-a="lien_validation">Lien de validation' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p><p class="doux">Il valide ce qui parle en son nom ou le montre : légende, son post, la carte.</p>' + lienCopier('validation')) +
+    '</div></div>';
+}
+const compteDe = c => state.v.comptes.find(x => x.compte === c) || {};
+function dates(){
+  return '<table><tr><th>Compte</th><th>Prévu le</th><th>Programmé dans Metricool</th></tr>' + COMPTES.map(c => { const x = compteDe(c);
+    return '<tr><td><b>' + esc(nomCompte(c)) + '</b></td><td><input type="date" data-prevu="' + c + '" value="' + esc(x.prevu_le || '') + '"></td><td>' + (c === 'carte' || c === 'blog' ? '—' : '<input type="checkbox" data-programme="' + c + '"' + (x.programme_le ? ' checked' : '') + '>') + '</td></tr>'; }).join('') +
+    '</table><p class="doux">L’heure se règle dans Metricool, pas ici. Un compte ne se coche que si son texte est validé.</p>';
+}
+function enLigne(){
+  return '<table><tr><th>Compte</th><th>En ligne</th><th>Le</th><th>Lien</th></tr>' + COMPTES.map(c => { const x = compteDe(c);
+    const voir = c === 'carte' ? (x.en_ligne_le ? '<a href="https://realisations.etsgesret.fr" target="_blank" rel="noopener">Voir sur la carte ↗</a>' : '') : (x.lien ? '<a href="' + esc(x.lien) + '" target="_blank" rel="noopener">Voir ↗</a> ' : '') + (x.en_ligne_le ? '<input type="url" data-lien="' + c + '" value="' + esc(x.lien || '') + '" placeholder="coller le lien">' : '');
+    return '<tr><td><b>' + esc(nomCompte(c)) + '</b></td><td><input type="checkbox" data-ligne="' + c + '"' + (x.en_ligne_le ? ' checked' : '') + '></td><td>' + (x.en_ligne_le ? dateFr(x.en_ligne_le) : '') + '</td><td>' + voir + '</td></tr>'; }).join('') + '</table>';
+}
+function vueVolet(){
+  const c = state.v.carte, p = POS[c.etape], n = jours(c.depuis);
+  const nomQui = { admin:'vous', maitre:state.prenoms.maitre || 'le maître artisan', communication:state.prenoms.communication || 'la communication' };
+  return '<div class="voile" data-a="fermer"></div><div class="volet" id="volet"><div class="tete"><h1>' + esc(c.nom).toUpperCase() + (c.ville ? ' · ' + esc(c.ville) : '') + '</h1><span>' + (p > 4 ? 'Publié' : ETAPES[p] + (c.attend ? ' · attend ' + esc(nomQui[c.attend]) : '')) + '</span>' + pastille(c.attend) + (n && p < 5 ? '<span>' + n + ' j</span>' : '') + '<button class="b" data-a="fermer">Fermer</button></div>' +
+    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['dates','Dates'],['ligne','En ligne']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
+    ({ visuels, textes, dates, ligne:enLigne })[state.onglet]() +
+    '<details' + (state.histo ? ' open' : '') + '><summary>Historique de la carte</summary>' + (state.v.journal.map(j => '<p class="doux">' + esc(dateFr(j.quand, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + ' · ' + esc(j.quoi.replace(/(insta|linkedin_atelier|linkedin_maitre|tuto|carte|blog|instagram|facebook)$/, m => nomCompte(m))) + '</p>').join('') || '<p class="doux">Rien encore.</p>') + '</details></div>';
+}
+function rendre(){
+  const ancien = $('volet'), haut = ancien ? ancien.scrollTop : 0, t = $('texte');
+  if(t && state.v){ const e = texteDe(t.dataset.u); if(t.value !== (e ? e.contenu : '')) state.brouillon[t.dataset.u] = t.value; }
+  const nav = '<nav class="topnav">' + (typeof navAtelierHtml === 'function' ? navAtelierHtml(state.est, { actif:'realisations' }) : '') + '</nav>';
+  $('app').innerHTML = nav + '<main>' + vueMur() + '</main>' + (state.v ? vueVolet() : '');
+  if($('volet')) $('volet').scrollTop = haut;
+  document.body.style.overflow = state.v ? 'hidden' : '';
+}
+
+/* ---------- gestes ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a],[data-ouvrir],[data-onglet],[data-usage],[data-texte]');
+  if(!b || !$('app').contains(b)) return;
+  const d = b.dataset;
+  if(d.ouvrir) return ouvrir(d.ouvrir);
+  if(d.onglet){ rendre(); state.onglet = d.onglet; state.url = null; return rendre(); }
+  if(d.texte){ rendre(); state.usage = d.texte; const t = $('texte'); if(t) t.dataset.u = d.texte, t.value = d.texte in state.brouillon ? state.brouillon[d.texte] : (texteDe(d.texte) || {}).contenu || ''; return rendre(); }
+  if(d.usage){ const f = state.v.fichiers.find(x => x.id === d.f); return faire('usage', { fichier:d.f, usage:f.usage === d.usage ? null : d.usage }); }
+  const a = d.a;
+  if(a === 'fermer') return fermer();
+  if(a === 'reglages'){ state.reglages = !state.reglages; return rendre(); }
+  if(a === 'enregistrer') return faire('reglages', { admin:$('pAdmin').value, maitre:$('pMaitre').value, communication:$('pCom').value }, () => { state.prenoms = { admin:$('pAdmin').value.trim(), maitre:$('pMaitre').value.trim(), communication:$('pCom').value.trim() }; state.reglages = false; });
+  if(a === 'copier'){ const u = $('url'); u.select(); try { await navigator.clipboard.writeText(u.value); b.textContent = 'Copié'; } catch(x){ document.execCommand('copy'); } return; }
+  if(a === 'lien_depot' || a === 'lien_validation') return faire(a, {}, j => state.url = { titre:a === 'lien_depot' ? 'depot' : 'validation', url:j.url });
+  if(a === 'valider' || a === 'pret'){
+    const t = $('texte'), u = state.usage, e0 = texteDe(u);
+    if(t && t.value !== (e0 ? e0.contenu : '')) faire('texte', { usage:u, contenu:t.value });
+    return a === 'valider' ? faire('valider_texte', { usage:u }) : faire('pret');
+  }
+  if(a === 'montage') return $('montage').click();
+  if(a === 'relire'){ const id = state.v.carte.id; return faire('relire', {}, () => { delete state.images[id]; images(id); }); }
+});
+document.addEventListener('change', e => {
+  const x = e.target, d = x.dataset;
+  if(x.id === 'texte') return faire('texte', { usage:d.u, contenu:x.value });
+  if(d.voit) return faire('on_voit', { fichier:d.voit, valeur:x.checked });
+  if(d.prevu) return faire('prevu', { compte:d.prevu, date:x.value });
+  if(d.programme) return faire('programme', { compte:d.programme, valeur:x.checked });
+  if(d.ligne) return faire('en_ligne', { compte:d.ligne, valeur:x.checked, lien:compteDe(d.ligne).lien || '' });
+  if(d.lien) return faire('en_ligne', { compte:d.lien, valeur:true, lien:x.value.trim() });
+});
+document.addEventListener('toggle', e => { if(e.target.tagName === 'DETAILS') state.histo = e.target.open; }, true);
+let porte = null;
+document.addEventListener('dragstart', e => { const t = e.target.closest && e.target.closest('[data-rang]'); porte = t ? t.dataset.rang : null; });
+document.addEventListener('dragover', e => { if(porte && e.target.closest('[data-rang]')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  const t = e.target.closest && e.target.closest('[data-rang]'); if(!porte || !t) return; e.preventDefault();
+  const ids = state.v.fichiers.filter(f => f.usage === 'carrousel').sort((a, b) => a.ordre - b.ordre).map(f => f.id);
+  const de_ = ids.indexOf(porte), vers = ids.indexOf(t.dataset.rang); porte = null;
+  if(de_ < 0 || vers < 0 || de_ === vers) return;
+  ids.splice(vers, 0, ids.splice(de_, 1)[0]); faire('ordre', { fichiers:ids });
+});
+
+/* le montage part du navigateur vers le Drive, par morceaux de 8 Mo */
+function morceau(url, corps, plage){
+  return new Promise(ok => { const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Range', plage);
+    x.onload = () => { let id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch(e){} const m = /-(\d+)$/.exec(x.status === 308 ? x.getResponseHeader('Range') || '' : ''); ok({ status:x.status, id, recu:m ? Number(m[1]) + 1 : null }); };
+    x.onerror = x.ontimeout = () => ok({ status:0 }); x.timeout = 180000; x.send(corps); });
+}
+$('montage').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f || !state.v) return;
+  const dossier = state.v.carte.id, dire = t => { if($('bMontage')) $('bMontage').textContent = t; };
+  const garde = ev => { ev.preventDefault(); ev.returnValue = ''; };
+  window.addEventListener('beforeunload', garde);
+  try {
+    dire('Envoi…');
+    const { url } = await appel('montage_envoi', { dossier, nom:f.name, type:f.type || 'video/mp4', taille:f.size });
+    let pos = 0, id = '', rates = 0;
+    while(!id){
+      const fin = Math.min(pos + 8388608, f.size), r = await morceau(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + f.size);
+      if(r.status === 200 || r.status === 201) id = r.id;
+      else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; rates = 0; dire('Envoi ' + Math.round(pos / f.size * 100) + ' %'); }
+      else { if(++rates > 5) throw new Error('L’envoi du montage s’est arrêté. Recommencez.'); await new Promise(o => setTimeout(o, rates * 3000));
+        const q = await morceau(url, null, 'bytes */' + f.size); if(q.status === 308) pos = q.recu != null ? q.recu : pos; else if(q.status === 200 || q.status === 201) id = q.id; }
+    }
+    await faire('montage_fichier', { dossier, id, nom:f.name, taille:f.size });
+    delete state.images[dossier]; images(dossier);
+  } catch(x){ toast(x.message); dire('+ Déposer un montage'); }
+  window.removeEventListener('beforeunload', garde);
+};
+
+(async () => {
+  const message = t => $('app').innerHTML = '<main><p>' + esc(t) + '</p></main>';
+  try {
+    const { data:{ session } } = await sb.auth.getSession();
+    if(!session){ location.href = 'connexion-dossier.html?suite=' + encodeURIComponent('communication.html' + location.search); return; }
+    if((await sb.rpc('vsf_est_super_admin')).data !== true) return message('Cette page est réservée à l’administrateur pendant l’essai.');
+    const q = new URLSearchParams(location.search);
+    state.est = q.get('est') || ((await sb.from('tdb_reglages').select('establishment_id').limit(1)).data || [])[0]?.establishment_id || localStorage.getItem('ac_current_est_v1') || '';
+    await mur(); rendre();
+    if(q.get('d')) ouvrir(q.get('d'));
+  } catch(e){ message(e.message); }
+})();
+</script>
+</body>
+</html>

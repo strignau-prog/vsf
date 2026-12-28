@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>À valider</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;background:#fff;color:#111;font:16px/1.45 Inter,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:24px 20px 150px}
+h1{margin:0 0 4px;font-size:23px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.doux{color:#666;font-size:14px}
+.carte{border:2px solid #111;border-radius:24px;padding:14px;margin-top:14px}
+.im{aspect-ratio:4/3;background:#f5f5f4;display:flex;align-items:center;justify-content:center;margin:8px 0;overflow:hidden;color:#888}
+.im img{width:100%;height:100%;object-fit:cover}
+.texte{white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{width:100%;min-height:200px;border:2px dashed #cbb893;border-radius:8px;padding:10px;font:inherit}
+.pied{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+.pied button{display:block;width:100%;max-width:480px;margin:6px auto 0;border:1.5px solid #111;border-radius:99px;background:#fff;color:#111;font:800 17px Inter,Arial,sans-serif;padding:13px;cursor:pointer}
+.pied button.n{background:#111;color:#fff}
+.pied button:disabled{opacity:.4}
+.ko{color:#C62828;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titre"></h1>
+  <p class="doux" id="compte">Un instant…</p>
+  <p class="ko" id="message" role="status"></p>
+  <div id="ecran"></div>
+</main>
+<div class="pied" id="pied" hidden></div>
+<script>
+const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
+const CODE = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const NOMS = { insta:'Ta légende', linkedin_maitre:'Ton post LinkedIn', carte:'Le texte de la carte des réalisations' };
+let donnees = null, liste = [], i = 0, rec = null, occupe = false;
+
+async function fonction(action, corps){
+  let r;
+  try { r = await fetch(URL_BASE + '/functions/v1/com-drive', { method:'POST', headers:{ apikey:CLE, 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ action, code:CODE }, corps)) }); }
+  catch(e){ throw new Error('Pas de réseau. Réessaie dans un moment.'); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ if(j.erreur === 'lien') perime(); throw new Error(j.erreur === 'lien' ? '' : j.erreur || 'Quelque chose n’a pas marché. Réessaie.'); }
+  return j;
+}
+const dire = t => $('message').textContent = t || '';
+function perime(){ $('titre').textContent = 'Ce lien n’est plus valable'; $('compte').textContent = 'Demande-en un nouveau à l’atelier.'; $('ecran').innerHTML = ''; $('pied').hidden = true; }
+function boutons(...b){ $('pied').hidden = !b.length; $('pied').innerHTML = b.map(x => '<button type="button" data-a="' + x[0] + '"' + (x[2] ? ' class="n"' : '') + '>' + x[1] + '</button>').join(''); }
+const image = src => '<div class="im">' + (src ? '<img src="' + src + '" alt="">' : 'photo') + '</div>';
+
+function montrer(){
+  dire('');
+  const x = liste[i];
+  if(!x){ $('compte').textContent = ''; $('ecran').innerHTML = '<p><b>' + (liste.length ? 'Merci, c’est noté.' : 'Rien à valider pour le moment.') + '</b></p><p class="doux">Tu peux fermer la page.</p>'; boutons(); return; }
+  $('compte').textContent = (i + 1) + ' sur ' + liste.length;
+  if(x.photo){ $('ecran').innerHTML = '<div class="carte">' + image(x.photo.image) + '<p>On te voit sur cette photo. D’accord pour la montrer ?</p></div>'; boutons(['oui', 'D’accord', 1], ['non', 'Pas celle-là']); }
+  else { $('ecran').innerHTML = '<div class="carte"><b>' + NOMS[x.texte.usage] + '</b>' + image(donnees.couverture) + '<p class="texte">' + esc(x.texte.contenu) + '</p></div>'; boutons(['bon', 'C’est bon', 1], ['corriger', 'Corriger']); }
+  window.scrollTo(0, 0);
+}
+function corriger(){
+  const t = liste[i].texte;
+  $('ecran').innerHTML = '<div class="carte"><b>' + NOMS[t.usage] + '</b><textarea id="corr">' + esc(t.contenu) + '</textarea></div>';
+  boutons(['envoyer', 'Envoyer ma correction', 1], ['vocal', 'Le dire en vocal (30 secondes)'], ['retour', 'Annuler']);
+}
+const suivant = () => { i++; montrer(); };
+
+async function vocal(){
+  let flux;
+  try { flux = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  catch(e){ dire('Le micro n’est pas autorisé : écris plutôt ta correction.'); return; }
+  const mp4 = window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4'), type = mp4 ? 'audio/mp4' : 'audio/webm', bouts = [];
+  rec = new MediaRecorder(flux, { mimeType:type });
+  rec.ondataavailable = e => { if(e.data.size) bouts.push(e.data); };
+  const stop = setTimeout(() => { if(rec) rec.stop(); }, 30000);
+  rec.onstop = async () => {
+    clearTimeout(stop); flux.getTracks().forEach(t => t.stop()); rec = null;
+    const b = new Blob(bouts, { type });
+    $('ecran').innerHTML = '<p>Envoi du vocal…</p>'; boutons();
+    try {
+      const { url } = await fonction('valider-vocal', { type, taille:b.size });
+      const r = await fetch(url, { method:'PUT', headers:{ 'Content-Range':'bytes 0-' + (b.size - 1) + '/' + b.size }, body:b });
+      const id = (await r.json().catch(() => ({}))).id;
+      if(!id) throw new Error('Le vocal n’est pas parti. Réessaie.');
+      await fonction('valider-vocal-fini', { id, taille:b.size });
+      suivant();
+    } catch(e){ corriger(); dire(e.message || 'Le vocal n’est pas parti. Réessaie.'); }
+  };
+  rec.start(); $('ecran').innerHTML = '<p><b>● Enregistrement</b></p><p class="doux">Dis ce qui ne va pas. 30 secondes au plus.</p>'; boutons(['arreter', 'Arrêter et envoyer', 1]);
+}
+
+$('pied').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if(!b || occupe) return;
+  const a = b.dataset.a, x = liste[i];
+  if(a === 'corriger') return corriger();
+  if(a === 'retour') return montrer();
+  if(a === 'vocal') return vocal();
+  if(a === 'arreter'){ if(rec) rec.stop(); return; }
+  occupe = true; b.disabled = true;
+  try {
+    if(a === 'bon') await fonction('valider-ok', { usage:x.texte.usage });
+    if(a === 'envoyer') await fonction('valider-corriger', { usage:x.texte.usage, contenu:$('corr').value });
+    if(a === 'oui' || a === 'non') await fonction('valider-photo', { fichier:x.photo.id, ok:a === 'oui' });
+    suivant();
+  } catch(err){ if(err.message) dire(err.message); b.disabled = false; }
+  occupe = false;
+});
+window.addEventListener('hashchange', () => location.reload());
+
+(async () => {
+  if(!CODE) return perime();
+  try {
+    donnees = await fonction('valider-voir');
+    $('titre').textContent = donnees.ville ? donnees.nom + ' · ' + donnees.ville : donnees.nom;
+    liste = donnees.textes.filter(t => !t.fait).map(texte => ({ texte })).concat(donnees.photos.map(photo => ({ photo })));
+    montrer();
+  } catch(e){ if(e.message){ $('compte').textContent = ''; dire(e.message); } }
+})();
+</script>
+</body>
+</html>

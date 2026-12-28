@@ -42,7 +42,7 @@
       return;
     }
     const n = d.compte, cz = [['photos', 'Photos', n.photos], ['videos', 'Vidéos', n.videos], ['audio', 'Audio', n.sons], ['montages', 'Montages', n.montages]];
-    h += '<p><b>' + esc(d.nom) + (d.ville ? ' ' + esc(d.ville) : '') + '</b> · <a href="' + esc(d.lien) + '" target="_blank" rel="noopener">Ouvrir dans Drive</a></p>' +
+    h += '<p><b>' + esc(d.nom) + (d.ville ? ' ' + esc(d.ville) : '') + '</b> · <a href="' + esc(d.lien) + '" target="_blank" rel="noopener">Ouvrir dans Drive</a>' + (d.id ? ' · <a href="communication.html?est=' + encodeURIComponent(state.estId) + '&d=' + d.id + '">Ouvrir le suivi</a>' : '') + '</p>' +
       '<div class="cz">' + cz.map(c => '<div><span>' + ICO[c[0]] + c[1] + '</span><b>' + c[2] + '</b></div>').join('') + '</div>' +
       '<button type="button" class="cb j" data-com="lien">' + ICO.lien + 'Créer le lien de dépôt</button><button type="button" class="cb" data-com="rafraichir">' + ICO.tour + 'Rafraîchir</button>' +
       '<span class="cd">' + (d.relu_le ? 'Vu le ' + esc(quand(d.relu_le)) : '') + '</span>';
