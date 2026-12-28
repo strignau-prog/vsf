@@ -21,15 +21,8 @@ h3{margin:0 0 8px;font-size:15px}
 a{color:#111}
 button,input,select{font:inherit;color:#111}
 .sous{color:var(--doux);font-size:13px}
-.tete{display:flex;justify-content:space-between;gap:24px;align-items:center;background:var(--gris);padding:16px 20px;margin-bottom:14px}
-.tete>div:first-child{flex:1}
-.tete h2{margin-bottom:8px}
-.prio{display:flex;gap:10px;align-items:center;margin:6px 0}
-.prio input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--vert);flex:none;cursor:pointer}
-.prio input[type=text]{flex:1;max-width:620px;border:0;border-bottom:1px solid #ccc;background:transparent;padding:3px 2px}
-.prio input[type=text]:placeholder-shown{background:var(--pale)}
-.prio.fait span,.prio.fait input[type=text]{text-decoration:line-through;color:var(--doux)}
-.j{text-align:right;flex:none}.j b{display:block;font-size:44px;font-weight:800;line-height:1}
+.tete{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;background:var(--gris);padding:10px 20px;margin-bottom:14px}
+.j{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.j b{font-size:26px;font-weight:800;line-height:1}
 .grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .volet{border:1px solid #e4e4e1;padding:16px 20px;display:flex;flex-direction:column;gap:11px}
 .large{grid-column:1/-1}
@@ -53,7 +46,7 @@ button,input,select{font:inherit;color:#111}
 .pst.gris{background:#e7e7e4}.pst.rouge{background:var(--rouge);color:#fff}
 .ligne{display:flex;flex-wrap:wrap;gap:6px}
 .fun{display:grid;gap:5px}
-.fun div{display:grid;grid-template-columns:100px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:13.5px}
+.fun div{display:grid;grid-template-columns:112px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:13.5px}
 .fun s{display:block;height:11px;background:#111;text-decoration:none;min-width:2px}
 .fun b{text-align:right}
 .fun em{font-style:normal;font-size:12px;color:var(--doux)}
@@ -91,6 +84,16 @@ td select,td input[type=date]{font-size:12.5px;border:1px solid #ddd;border-radi
 .saisie{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;background:var(--gris);padding:12px 16px;margin-top:10px}
 .saisie label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--doux)}
 .saisie input{border:1px solid #ccc;border-radius:4px;padding:4px 8px;width:140px;background:#fff}
+select.etat{border:0;border-radius:3px;padding:4px 8px;font-size:12.5px;font-weight:600;cursor:pointer;min-width:132px}
+select.etat.jaune{background:var(--jaune)}select.etat.vert{background:var(--vert);color:#fff}select.etat.pale{background:var(--pale)}select.etat.gris{background:#e7e7e4}
+select.etat option{background:#fff;color:#111}
+td.avis{white-space:nowrap}
+button.com{display:inline-flex;gap:5px;align-items:center;border:1px solid #ddd;background:#fff;padding:2px 8px;font-weight:700;font-size:13px;cursor:pointer;vertical-align:middle;margin-left:6px}
+button.com.on{background:#111;color:#fff;border-color:#111}
+.fil{margin-top:14px;background:var(--gris);padding:14px 20px;max-width:760px}
+.fil p{margin:8px 0;font-size:14px}
+.fil form{display:flex;gap:10px;align-items:flex-end}
+.fil textarea{flex:1;font:inherit;border:0;border-bottom:1px solid #111;background:transparent;resize:vertical}
 @media(max-width:900px){
   main{padding:14px 12px 30px}
   .grille,.deux{grid-template-columns:minmax(0,1fr)}
@@ -118,7 +121,8 @@ const nf = n => Math.round(Number(n)).toLocaleString('fr-FR').replace(/\u202f/g,
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const AUJ = iso(new Date());
 const MOIS = AUJ.slice(0, 7);
-const LUNDI = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
+// semaine ISO : elle commence le lundi ; la première est celle du premier jeudi de l'année
+const semaineIso = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j4 = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j4) / 86400000 - 3 + ((j4.getDay() + 6) % 7)) / 7); };
 const jours = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
 const dateFr = (s, opt) => s ? new Date(s.slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', opt || { day:'numeric', month:'long', year:'numeric' }) : '';
 const court = s => dateFr(s, { day:'numeric', month:'short' });
@@ -126,6 +130,7 @@ const moisFr = m => { const t = new Date(m + '-15T12:00:00').toLocaleDateString(
 
 const COLONNES = [['demande','Demande'],['estimation','Estimation'],['devis','Devis'],['bat','BAT'],['preparation','Préparation'],['chantier','Chantier'],['facture','Facture']];
 const ETATS = { actif_a_tester:['actif, à tester','jaune'], a_activer:['à activer','jaune'], a_faire:['à faire','pale'], question:['question','gris'], en_service:['en service','vert'] };
+let OUTIL = null;   // l'outil dont on lit les commentaires
 const HG = ['premium','prescripteur'];
 
 let EST = null, SUPER = false, D = null, FILTRE = 'tous';
@@ -162,9 +167,8 @@ async function demarrer(){
 
 async function charger(){
   const par = t => sb.from(t).select('*').eq('establishment_id', EST);
-  const [reglages, priorites, projets, colonnes, plus, etapes, devis, outils, mois, tournages] = await Promise.all([
+  const [reglages, projets, colonnes, plus, etapes, devis, outils, mois, tournages] = await Promise.all([
     lire(par('tdb_reglages').single()),
-    lire(par('tdb_priorites').eq('semaine', LUNDI).order('rang')),
     lire(sb.from('projets').select('id,nom,nom_projet,client_nom,client_email,etape,devis_id').eq('establishment_id', EST).order('created_at')),
     lire(par('tdb_colonnes')),
     lire(par('tdb_projets')),
@@ -174,17 +178,20 @@ async function charger(){
     lire(par('tdb_mois').order('mois')),
     lire(par('tdb_tournages').order('le'))
   ]);
-  D = { reglages, priorites, projets, colonnes, plus, etapes, devis, outils, mois, tournages, prospects:null, lecons:null, ouverte:null };
+  D = { reglages, projets, colonnes, plus, etapes, devis, outils, mois, tournages, prospects:null, lecons:null, ouverte:null };
   // Ces trois lectures viennent d'ailleurs : si l'une échoue, on le dit au lieu d'afficher zéro.
   await Promise.all([
     toutLire('pros_prospects', 'id,email,groupe_cible,statut,ajoute_le,dernier_mail,nb_mails').then(x => { D.prospects = x; }).catch(e => console.error(e)),
     lire(sb.rpc('tdb_lecons', { p_est: EST })).then(x => { D.lecons = x && x[0]; }).catch(e => console.error(e)),
     lire(sb.from('devis_reglages').select('estimation_ouverte').eq('establishment_id', EST).maybeSingle()).then(x => { D.ouverte = x ? x.estimation_ouverte !== false : true; }).catch(e => console.error(e))
   ]);
+  // « Vu » et commentaires (migration 125) : sans elle, la colonne n'apparaît pas.
+  D.commentaires = await lire(par('tdb_commentaires').order('le')).catch(() => null);
   dessiner();
 }
 
 /* ---------- calculs ---------- */
+
 const nbHtml = (n, t) => `<div class="nb"><b>${n}</b><span>${t}</span></div>`;
 const vide = t => `<div class="nb vide"><b>Pas encore de données</b><span>${t}</span></div>`;
 const saisir = t => `<div class="nb saisir"><b>à saisir</b><span>${t}</span></div>`;
@@ -223,6 +230,9 @@ function chiffresDuMois(){
   </div>`;
 }
 
+// Règle de lecture, sans champ nouveau : la liste de la page Prospection, plus « mairie ».
+const GENERIQUE = /^(contact|info|infos|bonjour|hello|accueil|mairie|commercial|commerce|direction|boutique|magasin|shop|service|serviceclient|communication|marketing|mail|courrier|secretariat|admin|office|reception|bienvenue|sav)([._-]|\d|$)/i;
+const lesEmails = x => `E-mails : ${nf(x.nominatifs)} nominatifs · ${nf(x.generiques)} génériques · ${nf(x.sans)} sans e-mail`;
 function prospection(){
   if(!D.prospects) return null;
   const v = D.prospects.filter(p => p.statut !== 'Hors cible');
@@ -234,8 +244,10 @@ function prospection(){
   const rdv = D.mois.filter(m => m.rendez_vous != null);
   const signes = evenements('signe');
   const annee = '2027';
+  const avec = v.map(p => String(p.email || '').trim().split(/[\s,;]+/)[0]).filter(Boolean);
+  const generiques = avec.filter(m => GENERIQUE.test(m.split('@')[0])).length;
   return {
-    v, hg, contactes,
+    v, hg, contactes, generiques, nominatifs: avec.length - generiques, sans: v.length - avec.length,
     prescripteurs: v.filter(p => p.groupe_cible === 'prescripteur').length,
     commerces: v.filter(p => p.groupe_cible === 'cible2').length,
     nouveaux: duMois(D.prospects, 'ajoute_le').filter(p => p.statut !== 'Hors cible').length,
@@ -258,7 +270,7 @@ function entonnoir(x){
     ${barre('Contactés', x.contactes.length)}
     ${barre('Rendez-vous', x.rdv, 'à saisir')}
     ${barre('Devis', x.devis, 'Pas encore de données')}
-    ${barre('Signés', x.signes, 'Pas encore de données', '/ ' + D.reglages.objectif_haut_de_gamme)}
+    ${barre('Premium signés', x.signes, 'Pas encore de données', '/ ' + D.reglages.objectif_haut_de_gamme)}
   </div>`;
 }
 
@@ -273,19 +285,12 @@ const outilsParMois = m => D.outils.filter(o => String(o.prevu_le || o.decision_
 /* ---------- les écrans ---------- */
 function entete(){
   const r = D.reglages;
-  const lignes = [1, 2, 3].map(rang => {
-    const p = D.priorites.find(x => x.rang === rang);
-    if(!p && !SUPER) return '';
-    return `<div class="prio${p && p.cochee_le ? ' fait' : ''}">
-      <input type="checkbox" ${p ? `data-cocher="${p.id}"` : 'disabled'} ${p && p.cochee_le ? 'checked' : ''} aria-label="Priorité ${rang} faite">
-      ${SUPER ? `<input type="text" data-prio="${rang}" value="${esc(p ? p.texte : '')}" placeholder="Priorité ${rang} à écrire">` : `<span>${esc(p.texte)}</span>`}
-    </div>`;
-  }).join('');
+  const jour = dateFr(AUJ, { weekday:'long', day:'numeric', month:'long' });
   const cible = AUJ <= r.bilan1 ? ['Bilan 1', r.bilan1] : ['Bilan 2', r.bilan2];
   return `<div class="tete">
-    <div><h2>Cette semaine</h2>${lignes || '<span class="sous">Pas encore de priorités cette semaine.</span>'}</div>
+    <h2>${jour.charAt(0).toUpperCase() + jour.slice(1)} · semaine ${semaineIso(AUJ)}</h2>
     <div class="j">${AUJ <= r.bilan2 ? `<b>J-${jours(AUJ, cible[1])}</b><span class="sous">avant le ${cible[0]} · ${dateFr(cible[1])}</span>` : '<span class="sous">Les deux bilans sont passés.</span>'}
-      ${SUPER ? '<div><button class="lienb" data-ouvre="dates">modifier les dates</button></div>' : ''}</div>
+      ${SUPER ? '<button class="lienb" data-ouvre="dates">modifier les dates</button>' : ''}</div>
   </div>
   <form class="saisie" id="dates" hidden style="margin:-8px 0 14px">
     <label>Bilan 1<input type="date" name="bilan1" value="${r.bilan1}" required></label>
@@ -347,8 +352,9 @@ function accueil(){
     </section>
     <section class="volet"><div class="haut"><h2>La prospection</h2><a class="ouvrir" href="#prospection">Ouvrir →</a></div>
       ${x ? `<div class="nbs">${nbHtml(nf(x.v.length), 'pistes dans le vivier')}${nbHtml('+ ' + nf(x.nouveaux), 'ajoutées ce mois-ci')}
-          ${x.aDesMails ? nbHtml(x.mailsCommerces, 'mails petits commerces ce mois') + nbHtml(x.mailsHg, 'mails haut de gamme ce mois') : vide('mails du mois')}</div>
-        <span class="sous">Haut de gamme : ${nf(x.hg.length)} pistes, dont prescripteurs : ${nf(x.prescripteurs)}</span>
+          ${x.aDesMails ? nbHtml(x.mailsHg, 'mails premium ce mois') + nbHtml(x.mailsCommerces, 'mails Cible 2 ce mois') : vide('mails du mois')}</div>
+        <span class="sous">Premium : ${nf(x.hg.length)} pistes, dont prescripteurs : ${nf(x.prescripteurs)}</span>
+        <span class="sous">${lesEmails(x)}</span>
         ${entonnoir(x)}` : illisible('page Prospection')}
       <div class="nbs">${m.lusha_emails != null ? nbHtml(nf(m.lusha_emails), 'e-mails trouvés par Lusha ce mois') : saisir('e-mails trouvés par Lusha ce mois')}</div>
     </section>
@@ -376,12 +382,12 @@ function ecranProjets(){
       return `<div class="kc${a > 10 ? ' al' : ''}"><a href="client-projet.html?est=${EST}">${esc(p.nom_projet || p.nom || p.client_nom || 'Sans nom')}</a>
         ${p.client_nom && p.client_nom !== (p.nom_projet || p.nom) ? `<small>${esc(p.client_nom)}</small>` : ''}
         ${a > 10 ? `<small>${a} jours dans cette colonne</small>` : ''}
-        <label><input type="checkbox" data-gamme="${p.id}" ${hautDeGamme(p) ? 'checked' : ''}> haut de gamme</label></div>`;
+        <label><input type="checkbox" data-gamme="${p.id}" ${hautDeGamme(p) ? 'checked' : ''}> Premium</label></div>`;
     }).join('')}</div>`;
   }).join('');
   const b = (cle, texte) => `<button type="button" data-filtre="${cle}" class="${FILTRE === cle ? 'on' : ''}">${texte}</button>`;
   return `${retour}<h1>Les projets clients</h1>
-    <div class="filtres">${b('tous','Tous')}${b('commerces','Petits commerces')}${b('hg','Haut de gamme')}</div>
+    <div class="filtres">${b('tous','Tous')}${b('commerces','Cible 2')}${b('hg','Premium')}</div>
     <div class="defile"><div class="kb">${cols}</div></div>
     <h3 style="margin-top:22px">${moisFr(MOIS)}</h3>${chiffresDuMois()}
     <p class="bas">Les cartes se déplacent dans le Kanban des chantiers, pas ici.${AUJ < D.reglages.kanban_actif_le ? ` Le compteur des 10 jours démarre le ${dateFr(D.reglages.kanban_actif_le)}.` : ''}</p>`;
@@ -390,19 +396,42 @@ function ecranProjets(){
 function ecranRoute(){
   let etape = '';
   const lignes = D.outils.map(o => {
-    const titre = o.etape !== etape ? `<tr class="g"><td colspan="5">${esc(o.etape)}</td></tr>` : '';
+    const titre = o.etape !== etape ? `<tr class="g"><td colspan="${D.commentaires ? 6 : 5}">${esc(o.etape)}</td></tr>` : '';
     etape = o.etape;
     const date = o.prevu_le ? court(o.prevu_le) : o.decision_le ? 'décision ' + court(o.decision_le) : '—';
-    return titre + `<tr><td>${esc(o.nom)}</td>
-      <td>${etatOutil(o)}${SUPER ? ` <select data-etat="${o.id}" aria-label="État de ${esc(o.nom)}">${Object.entries(ETATS).map(([k, v]) => `<option value="${k}"${k === o.etat ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>` : ''}</td>
-      <td>${date}</td><td>${esc(o.gain)}</td><td>${o.preuve_epv ? `<span class="epv">${esc(o.preuve_epv)}</span>` : ''}</td></tr>`;
+    const limite = o.prevu_le || o.decision_le, retard = o.etat !== 'en_service' && limite && limite < AUJ;
+    const couleur = ETATS[o.etat][1];
+    const etat = SUPER ? `<select class="etat ${couleur}" data-etat="${o.id}" aria-label="État de ${esc(o.nom)}">${Object.entries(ETATS).map(([k, v]) => `<option value="${k}"${k === o.etat ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>` : `<span class="pst ${couleur}">${ETATS[o.etat][0]}</span>`;
+    return titre + `<tr><td>${esc(o.nom)}</td><td>${etat}</td>
+      <td>${date}${retard ? ' <small class="alerte">en retard</small>' : ''}</td><td>${esc(o.gain)}</td><td>${o.preuve_epv ? `<span class="epv">${esc(o.preuve_epv)}</span>` : ''}</td>${avisDe(o)}</tr>`;
   }).join('');
   const service = D.outils.filter(o => o.etat === 'en_service').length;
   return `${retour}<h1>Maurice se met en route</h1><p class="sous">1er trimestre 2027</p>
     <div class="compte"><div><b>${outilsParMois('2027-01')}</b><span>janvier</span></div><div><b>${outilsParMois('2027-02')}</b><span>février</span></div>
       <div><b>${outilsParMois('2027-03')}</b><span>mars</span></div><div><b>${service}</b><span>en service</span></div>
       <div style="background:#111;color:#fff"><b>1er avril</b><span>test global, dossier EPV</span></div></div>
-    <table class="outils"><thead><tr><th>Outil</th><th>État</th><th>Date</th><th>Ce que ça apporte</th><th>Preuve EPV</th></tr></thead><tbody>${lignes}</tbody></table>`;
+    <table class="outils"><thead><tr><th>Outil</th><th>État</th><th>Date</th><th>Ce que ça apporte</th><th>Preuve EPV</th>${D.commentaires ? `<th>${esc(maitre())}</th>` : ''}</tr></thead><tbody>${lignes}</tbody></table>
+    ${voletAvis()}`;
+}
+
+const maitre = () => D.reglages.prenom_maitre || 'Maître artisan';
+const bulle = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+const quandVu = le => { const j = iso(new Date(le)); return j === AUJ ? 'aujourd’hui' : 'le ' + court(j); };
+function avisDe(o){
+  if(!D.commentaires) return '';
+  const n = D.commentaires.filter(c => c.outil_id === o.id).length;
+  const vu = SUPER ? `<span class="sous">${o.vu_le ? 'Vu ' + quandVu(o.vu_le) : 'Pas encore vu'}</span>`
+    : o.vu_le ? `<span class="sous">✓ Vu ${quandVu(o.vu_le)}</span>` : `<button class="btn" type="button" data-vu="${o.id}">Vu</button>`;
+  return `<td class="avis">${vu} <button class="com${OUTIL === o.id ? ' on' : ''}" type="button" data-avis="${o.id}" aria-label="Commentaires sur ${esc(o.nom)} : ${n}">${bulle} ${n}</button></td>`;
+}
+function voletAvis(){
+  const o = D.commentaires && D.outils.find(x => x.id === OUTIL);
+  if(!o) return '';
+  const l = D.commentaires.filter(c => c.outil_id === o.id);
+  const qui = c => (c.de === 'maitre') !== SUPER ? 'Vous' : c.de === 'maitre' ? maitre() : 'Réponse';
+  return `<section class="fil" id="fil"><div class="haut"><h3>${esc(o.nom)}</h3><button class="lienb" type="button" data-avis="${o.id}">fermer</button></div>
+    ${l.map(c => `<p><b>${esc(qui(c))}</b> <span class="sous">${court(iso(new Date(c.le)))}</span><br>${esc(c.texte)}</p>`).join('') || '<p class="sous">Pas encore de commentaire.</p>'}
+    <form id="commenter"><textarea name="texte" rows="2" required maxlength="2000" placeholder="${SUPER ? 'Répondre' : 'Votre commentaire'}"></textarea><button class="btn plein">${SUPER ? 'Répondre' : 'Envoyer'}</button></form></section>`;
 }
 
 function ecranProspection(){
@@ -415,9 +444,10 @@ function ecranProspection(){
       ${mois.map(k => `<tr><td>${moisFr(k)}</td><td>+ ${nf(D.prospects.filter(p => (p.ajoute_le || '').slice(0, 7) === k && p.statut !== 'Hors cible').length)}</td><td>${nf(D.prospects.filter(p => (p.dernier_mail || '').slice(0, 7) === k).length)}</td></tr>`).join('')}
       </tbody></table>
       <p class="sous">Seule la date du dernier mail de chaque piste est gardée.</p>
-      <div class="nbs">${nbHtml(nf(x.v.length), 'pistes, sans les « Hors cible »')}${nbHtml(nf(x.hg.length), `haut de gamme, dont prescripteurs : ${nf(x.prescripteurs)}`)}${nbHtml(nf(x.commerces), 'petits commerces')}</div></div>
-    <div><h3>Haut de gamme : des pistes à la signature</h3>${entonnoir(x)}
-      <p class="sous">Devis et signatures : comptés sur les projets marqués « haut de gamme ». Signatures de 2027.</p>
+      <div class="nbs">${nbHtml(nf(x.v.length), 'pistes, sans les « Hors cible »')}${nbHtml(nf(x.hg.length), `Premium, dont prescripteurs : ${nf(x.prescripteurs)}`)}${nbHtml(nf(x.commerces), 'Cible 2')}</div>
+      <p class="sous">${lesEmails(x)}<br>Adresse générique : elle commence par contact@, info@, accueil@, mairie@… ; nominative : toute autre adresse.</p></div>
+    <div><h3>Premium : des pistes à la signature</h3>${entonnoir(x)}
+      <p class="sous">Devis et signatures : comptés sur les projets marqués « Premium ». Signatures de 2027.</p>
       <div class="nbs">${m.lusha_emails != null ? nbHtml(nf(m.lusha_emails), 'e-mails Lusha ce mois') : saisir('e-mails Lusha ce mois')}</div></div></div>`;
 }
 
@@ -457,28 +487,27 @@ $('m').addEventListener('click', async e => {
   if(o){ const f = $(o.dataset.ouvre); f.hidden = !f.hidden; return; }
   const f = e.target.closest('[data-filtre]');
   if(f){ FILTRE = f.dataset.filtre; dessiner(); return; }
+  const av = e.target.closest('[data-avis]');
+  if(av){ OUTIL = OUTIL === av.dataset.avis ? null : av.dataset.avis; dessiner(); const z = $('fil'); if(z) z.scrollIntoView({ block:'nearest', behavior:'smooth' }); return; }
+  const vu = e.target.closest('[data-vu]');
+  if(vu){ await ecrire(sb.rpc('tdb_vu', { p_outil:vu.dataset.vu })); return; }
   const r = e.target.closest('[data-retirer]');
   if(r && await confirmer('Retirer cette journée de tournage ?')) await ecrire(sb.from('tdb_tournages').delete().eq('id', r.dataset.retirer));
 });
 
 $('m').addEventListener('change', async e => {
   const t = e.target, d = t.dataset;
-  if(d.cocher) await ecrire(sb.rpc('tdb_cocher_priorite', { p_id:d.cocher, p_fait:t.checked }));
-  else if(d.gamme) await ecrire(sb.rpc('tdb_gamme', { p_projet:d.gamme, p_haut_de_gamme:t.checked }));
+  if(d.gamme) await ecrire(sb.rpc('tdb_gamme', { p_projet:d.gamme, p_haut_de_gamme:t.checked }));
   else if(d.etat) await ecrire(sb.from('tdb_outils').update({ etat:t.value }).eq('id', d.etat));
   else if(d.fait) await ecrire(sb.from('tdb_tournages').update({ fait:t.checked }).eq('id', d.fait));
-  else if(d.prio){
-    const texte = t.value.trim(), rang = Number(d.prio);
-    if(texte) await ecrire(sb.from('tdb_priorites').upsert({ establishment_id:EST, semaine:LUNDI, rang, texte }, { onConflict:'establishment_id,semaine,rang' }));
-    else await ecrire(sb.from('tdb_priorites').delete().eq('establishment_id', EST).eq('semaine', LUNDI).eq('rang', rang));
-  }
 });
 
 $('m').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f));
   const maj = new Date().toISOString();
-  if(f.id === 'dates') await ecrire(sb.from('tdb_reglages').update({ bilan1:v.bilan1, bilan2:v.bilan2, maj_le:maj }).eq('establishment_id', EST));
+  if(f.id === 'commenter') await ecrire(sb.rpc('tdb_commenter', { p_outil:OUTIL, p_texte:v.texte }));
+  else if(f.id === 'dates') await ecrire(sb.from('tdb_reglages').update({ bilan1:v.bilan1, bilan2:v.bilan2, maj_le:maj }).eq('establishment_id', EST));
   else if(f.id === 'preins') await ecrire(sb.from('tdb_reglages').update({ preinscrits:nombre(v.preinscrits), maj_le:maj }).eq('establishment_id', EST));
   else if(f.id === 'tournage') await ecrire(sb.from('tdb_tournages').insert({ establishment_id:EST, le:v.le }));
   else if(f.id === 'saisieMois'){
