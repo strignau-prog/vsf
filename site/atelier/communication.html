@@ -7,6 +7,7 @@
 <title>Communication · Maurice</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="atelier-nav.js"></script>
+<script src="com-lien.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <style>
 :root{--ink:#111;--doux:#66625c;--fond:#f5f5f4;--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--kraft:#efe3d0}
@@ -104,7 +105,7 @@ const POS = { attendu:0, depose:1, prepare:2, valide:3, programme:4, publie:5 };
 const COMPTES = ['instagram','facebook','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
 const USAGES = ['insta','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
 const POUR_MAITRE = ['insta','linkedin_maitre','carte'];
-const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, brouillon:{}, url:null, reglages:false };
+const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, brouillon:{}, url:null, reglages:false, nouveau:false };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const T = () => state.prenoms.maitre || 'maître artisan';
@@ -174,7 +175,8 @@ function lundi(){ const d = new Date(); d.setHours(12, 0, 0, 0); const j = d.get
 function vueMur(){
   const aMoi = state.cartes.filter(c => c.attend === 'admin' || (c.attend === 'communication' && c.etape === 'valide')).sort((a, b) => a.depuis.localeCompare(b.depuis));
   let h = '<div class="tete"><h1>Communication</h1>' + (aMoi.length ? '<b>À toi : ' + aMoi.length + '</b>' + pastille('admin') : '') +
-    '<button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
+    '<button class="b" data-a="nouveau">+ Nouveau chantier</button><button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
+  if(state.nouveau) h += '<div class="reglages"><label>Nom du chantier</label><input id="nNom" autocomplete="off"><label>Ville</label><input id="nVille" autocomplete="off"><p><button class="b n" data-a="creer">Obtenir le lien</button></p></div>';
   if(state.reglages) h += '<div class="reglages"><a href="communication-essai.html">Drive utilisé : voir ou changer</a>' +
     '<label>Votre prénom</label><input id="pAdmin" value="' + esc(state.prenoms.admin) + '"><label>Prénom du maître artisan</label><input id="pMaitre" value="' + esc(state.prenoms.maitre) + '"><label>Prénom de la personne en communication</label><input id="pCom" value="' + esc(state.prenoms.communication) + '"><p><button class="b n" data-a="enregistrer">Enregistrer</button></p></div>';
   if(aMoi.length) h += '<h2>À toi</h2>' + aMoi.map(c => '<div class="atoi ' + c.attend + '">' + pastille(c.attend) + '<b>' + esc(c.nom).toUpperCase() + '</b><span class="doux">' + esc(quoi(c).split(' · ')[0]) + '</span><span class="doux">' + (jours(c.depuis) ? jours(c.depuis) + ' j' : 'aujourd’hui') + '</span><button class="b" data-ouvrir="' + c.id + '">Ouvrir</button></div>').join('');
@@ -213,7 +215,7 @@ function visuels(){
     (autres.length ? '<h2>Vidéos et vocal</h2><div class="tuiles">' + autres.map(autre).join('') + '</div>' : '') +
     '<h2>Montages</h2>' + (montages.length ? '<div class="tuiles">' + montages.map(autre).join('') + '</div>' : '') +
     '<p><button class="b" data-a="montage" id="bMontage">+ Déposer un montage</button> <button class="b" data-a="relire">Rafraîchir</button> <a href="' + esc(V.carte.lien || '#') + '" target="_blank" rel="noopener">Ouvrir le dossier Drive ↗</a></p>' +
-    '<p><button class="b" data-a="lien_depot">Lien de dépôt' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p>' + lienCopier('depot');
+    '<p><button class="b j" data-a="lien_depot">Déposer des fichiers</button></p>';
 }
 const texteDe = u => state.v.textes.find(t => t.usage === u);
 function etatTexte(u){
@@ -276,7 +278,10 @@ document.addEventListener('click', async e => {
   if(a === 'reglages'){ state.reglages = !state.reglages; return rendre(); }
   if(a === 'enregistrer') return faire('reglages', { admin:$('pAdmin').value, maitre:$('pMaitre').value, communication:$('pCom').value }, () => { state.prenoms = { admin:$('pAdmin').value.trim(), maitre:$('pMaitre').value.trim(), communication:$('pCom').value.trim() }; state.reglages = false; });
   if(a === 'copier'){ const u = $('url'); u.select(); try { await navigator.clipboard.writeText(u.value); b.textContent = 'Copié'; } catch(x){ document.execCommand('copy'); } return; }
-  if(a === 'lien_depot' || a === 'lien_validation') return faire(a, {}, j => state.url = { titre:a === 'lien_depot' ? 'depot' : 'validation', url:j.url });
+  if(a === 'lien_depot'){ const id = state.v.carte.id; return comLien.ouvrir({ est:state.est, dossier:id, apres:() => faire('relire', {}, () => { delete state.images[id]; images(id); }) }); }
+  if(a === 'lien_validation') return faire(a, {}, j => state.url = { titre:'validation', url:j.url });
+  if(a === 'nouveau'){ state.nouveau = !state.nouveau; rendre(); if($('nNom')) $('nNom').focus(); return; }
+  if(a === 'creer'){ const nom = $('nNom').value.trim(), ville = $('nVille').value.trim(); if(!nom){ $('nNom').focus(); return; } state.nouveau = false; rendre(); return comLien.ouvrir({ est:state.est, nom, ville, apres:async () => { await mur(); rendre(); } }); }
   if(a === 'valider' || a === 'pret'){
     const t = $('texte'), u = state.usage, e0 = texteDe(u);
     if(t && t.value !== (e0 ? e0.contenu : '')) faire('texte', { usage:u, contenu:t.value });

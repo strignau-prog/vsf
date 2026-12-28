@@ -183,6 +183,7 @@
 <body>
 <div class="app"></div>
 <script src="module-lecteur.js"></script>
+<script src="com-lien.js" defer></script>
 <script>
 const SUPABASE_URL = 'https://uuuigousvpijskbdhcal.supabase.co';
 const SUPABASE_KEY = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
@@ -646,6 +647,7 @@ function render(){
                 <span title="Labels" style="cursor:pointer;opacity:.5;font-size:11px" onclick="event.stopPropagation();ouvrirLabelsPicker('${p.id}')">🏷</span>
               </div>
               ${badgeSignauxCarte(p.id)}
+              <button type="button" class="comBtn" style="display:none" data-com-projet="${p.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>Déposer des fichiers</button>
             </div>`).join('')}
           </div>
         </div>`).join('')}

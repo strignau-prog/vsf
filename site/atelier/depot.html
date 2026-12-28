@@ -132,12 +132,23 @@ const memoire = (cle, v) => { try { if(v === undefined) return JSON.parse(localS
 async function garderEcran(){ try { veille = await navigator.wakeLock.request('screen'); } catch(e){ veille = null; } }
 function lacherEcran(){ if(veille){ veille.release().catch(() => {}); veille = null; } }
 
+// où en est l'envoi : un seul total pour tous les fichiers en route
+const parti = new Map(), enMain = new Set();
+let actifs = 0, panne = '', arrives = 0, octetsArrives = 0, ouverture = Promise.resolve();
 function montrer(f, n){
+  parti.set(f, n);
+  const lot = arrives + attente.length;
+  const tout = octetsArrives + attente.reduce((a, x) => a + x.size, 0);
+  const fait = Math.min(tout, octetsArrives + Array.from(parti.values()).reduce((a, x) => a + x, 0));
   const sorte = typeDe(f).split('/')[0];
-  $('quoi').textContent = 'Envoi ' + (sorte === 'video' ? 'd’une vidéo' : sorte === 'audio' ? 'd’un son' : 'd’une photo') + (attente.length > 1 ? ' · encore ' + (attente.length - 1) + ' après' : '');
-  $('detail').textContent = taille(n) + ' sur ' + taille(f.size);
-  $('jauge').style.width = Math.min(100, n / f.size * 100) + '%';
+  $('quoi').textContent = lot > 1 ? 'Envoi de ' + lot + ' fichiers · ' + pl(arrives, 'arrivé') : 'Envoi ' + (sorte === 'video' ? 'd’une vidéo' : sorte === 'audio' ? 'd’un son' : 'd’une photo');
+  $('detail').textContent = taille(fait) + ' sur ' + taille(tout);
+  $('jauge').style.width = (tout ? fait / tout * 100 : 0) + '%';
 }
+// les réponses arrivent dans le désordre : le nombre de fichiers reçus ne fait que monter
+const noterCompte = c => { ['photos', 'videos', 'sons', 'montages'].forEach(k => compte[k] = Math.max(compte[k] || 0, c[k] || 0)); };
+// les envois s'ouvrent un par un (un seul dossier créé), puis les fichiers partent ensemble
+function ouvrirEnvoi(corps){ const p = ouverture.then(() => fonction('depot-envoi', corps)); ouverture = p.catch(() => {}); return p; }
 
 async function envoyerFichier(f){
   const total = f.size, nom = f.name, cle = await cleDe(f);
@@ -150,8 +161,8 @@ async function envoyerFichier(f){
     else if(r.status === 0) throw new Error('Pas de réseau. Ce qui est parti est gardé : reprends dans un moment.');
   }
   if(!url){
-    const s = await fonction('depot-envoi', { nom, type:typeDe(f), taille:total });
-    if(s.deja){ compte = s; memoire(cle, null); return; }
+    const s = await ouvrirEnvoi({ nom, type:typeDe(f), taille:total });
+    if(s.deja){ noterCompte(s); memoire(cle, null); return; }
     url = s.url; memoire(cle, { url, recu:0, le:Date.now() });
   }
   montrer(f, pos);
@@ -172,23 +183,40 @@ async function envoyerFichier(f){
     }
     montrer(f, pos);
   }
-  compte = await fonction('depot-fichier', { id, nom, taille:total });
+  noterCompte(await fonction('depot-fichier', { id, nom, taille:total }));
   memoire(cle, null);
 }
 
-async function traiter(){
-  if(enCours || coupeLien) return;
-  enCours = true; $('reprise').hidden = true; afficher(); await garderEcran();
-  while(attente.length){
-    try { await envoyerFichier(attente[0]); attente.shift(); afficher(); }
-    catch(e){
-      // un fichier refusé pour de bon ne doit pas bloquer les suivants
-      if(e.status === 400 && !coupeLien){ dire(attente.shift().name + ' : ' + e.message); afficher(); continue; }
-      if(!coupeLien){ dire(e.message); $('reprise').hidden = false; }
-      break;
-    }
+const EN_MEME_TEMPS = 3;
+const retirer = f => { const i = attente.indexOf(f); if(i >= 0) attente.splice(i, 1); };
+function traiter(){
+  if(coupeLien) return;
+  panne = ''; $('reprise').hidden = true;
+  if(!enCours){ if(!attente.length) return afficher(); enCours = true; garderEcran(); }
+  pousser();
+}
+function pousser(){
+  while(actifs < EN_MEME_TEMPS && !panne && !coupeLien){
+    const f = attente.find(x => !enMain.has(x));
+    if(!f) break;
+    enMain.add(f); actifs++; unEnvoi(f);
   }
-  enCours = false; lacherEcran(); afficher();
+  if(!actifs){
+    enCours = false; lacherEcran();
+    if(!attente.length){ arrives = 0; octetsArrives = 0; }
+    if(panne && !coupeLien){ dire(panne); $('reprise').hidden = false; }
+  }
+  afficher();
+}
+async function unEnvoi(f){
+  try { await envoyerFichier(f); retirer(f); arrives++; octetsArrives += f.size; }
+  catch(e){
+    // un fichier refusé pour de bon ne doit pas bloquer les suivants
+    if(e.status === 400 && !coupeLien){ retirer(f); dire(f.name + ' : ' + e.message); }
+    else panne = e.message;
+  }
+  parti.delete(f); enMain.delete(f); actifs--;
+  pousser();
 }
 function ajouter(liste){
   dire('');

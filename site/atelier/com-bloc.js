@@ -44,10 +44,8 @@
     const n = d.compte, cz = [['photos', 'Photos', n.photos], ['videos', 'Vidéos', n.videos], ['audio', 'Audio', n.sons], ['montages', 'Montages', n.montages]];
     h += '<p><b>' + esc(d.nom) + (d.ville ? ' ' + esc(d.ville) : '') + '</b> · <a href="' + esc(d.lien) + '" target="_blank" rel="noopener">Ouvrir dans Drive</a>' + (d.id ? ' · <a href="communication.html?est=' + encodeURIComponent(state.estId) + '&d=' + d.id + '">Ouvrir le suivi</a>' : '') + '</p>' +
       '<div class="cz">' + cz.map(c => '<div><span>' + ICO[c[0]] + c[1] + '</span><b>' + c[2] + '</b></div>').join('') + '</div>' +
-      '<button type="button" class="cb j" data-com="lien">' + ICO.lien + 'Créer le lien de dépôt</button><button type="button" class="cb" data-com="rafraichir">' + ICO.tour + 'Rafraîchir</button>' +
+      '<button type="button" class="cb j" data-com="lien">' + ICO.lien + 'Déposer des fichiers</button><button type="button" class="cb" data-com="rafraichir">' + ICO.tour + 'Rafraîchir</button>' +
       '<span class="cd">' + (d.relu_le ? 'Vu le ' + esc(quand(d.relu_le)) : '') + '</span>';
-    if(j.url) h += '<p><input id="comUrl" readonly value="' + esc(j.url) + '"><button type="button" class="cb" data-com="copier">Copier</button><a class="cb" style="text-decoration:none" href="mailto:?subject=' + encodeURIComponent('Dépôt · ' + d.nom) + '&body=' + encodeURIComponent('Dépose ici tes photos, vidéos et ton vocal :\n' + j.url) + '">M’envoyer par e-mail</a></p><p class="cd">Ce lien remplace le précédent. Valable 14 jours.</p>';
-    else if(d.jusqu) h += '<p class="cd">Un lien est ouvert jusqu’au ' + esc(quand(d.jusqu)) + '. <button type="button" class="cl" data-com="couper">Le couper</button></p>';
     if(d.fichiers.length) h += '<table>' + d.fichiers.map(f => '<tr><td>' + esc(f.nom) + '</td><td>' + esc(SORTE[f.rangement] || '') + '</td><td>' + esc(poids(f.taille)) + '</td><td>' + esc(quand(f.depose_le)) + '</td><td><span class="tag' + (f.ajoute_main ? ' m' : '') + '">' + (f.ajoute_main ? 'ajouté dans Drive' : 'déposé') + '</span></td></tr>').join('') + '</table>';
     z.innerHTML = h;
   }
@@ -71,14 +69,10 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest('#comBloc [data-com]'); if(!b) return;
     const z = document.getElementById('comBloc'), id = z.dataset.r, a = b.dataset.com;
-    if(a === 'copier'){ const c = document.getElementById('comUrl'); c.select(); try { await navigator.clipboard.writeText(c.value); b.textContent = 'Copié'; } catch(x){ document.execCommand('copy'); } return; }
+    if(a === 'lien'){ comLien.ouvrir({ est:state.estId, realisation:id, apres:() => charger(id) }); return; }
     const plus = {};
     if(a === 'relier'){ plus.lien = document.getElementById('comLien').value.trim(); if(!plus.lien){ document.getElementById('comLien').focus(); return; } }
     b.disabled = true;
-    if(a === 'lien' || a === 'couper'){
-      try { const r = await appel(a, id, plus); if(a === 'lien') DRIVE_OK[id] = Object.assign({}, DRIVE_OK[id], { url:r.url }); else { DRIVE_OK[id].url = null; DRIVE_OK[id].dossier.jusqu = null; } } catch(x){ boiteErreur(x.message); }
-      const y = bloc(id); if(y) dessiner(y, id); return;
-    }
     await charger(id, a, plus);
     b.disabled = false;
   });
