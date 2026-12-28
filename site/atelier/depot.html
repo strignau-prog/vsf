@@ -156,6 +156,16 @@ const noterCompte = c => { ['photos', 'videos', 'sons', 'montages'].forEach(k =>
 // les envois s'ouvrent un par un (un seul dossier créé), puis les fichiers partent ensemble
 function ouvrirEnvoi(corps){ const p = ouverture.then(() => fonction('depot-envoi', corps)); ouverture = p.catch(() => {}); return p; }
 
+// durée lue sur l'appareil (le Drive ne la connaît qu'après avoir traité le fichier)
+function dureeDe(f){
+  if(!/^(video|audio)\//.test(typeDe(f))) return Promise.resolve(0);
+  return new Promise(ok => {
+    const e = document.createElement(typeDe(f).startsWith('video') ? 'video' : 'audio'), u = URL.createObjectURL(f);
+    const fin = d => { clearTimeout(t); URL.revokeObjectURL(u); ok(isFinite(d) && d > 0 ? Math.round(d) : 0); };
+    const t = setTimeout(() => fin(0), 4000);
+    e.preload = 'metadata'; e.onloadedmetadata = () => fin(e.duration); e.onerror = () => fin(0); e.src = u;
+  });
+}
 async function envoyerFichier(f){
   const m = manche, arrete = () => m !== manche;   // « Arrêter l'envoi » change de manche
   const total = f.size, nom = f.name, cle = await cleDe(f);
@@ -196,7 +206,7 @@ async function envoyerFichier(f){
     }
     if(!arrete()) montrer(f, pos);
   }
-  noterCompte(await fonction('depot-fichier', { id, nom, taille:total }));
+  noterCompte(await fonction('depot-fichier', { id, nom, taille:total, duree:await dureeDe(f) }));
   memoire(cle, null);
 }
 

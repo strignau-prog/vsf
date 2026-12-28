@@ -39,7 +39,7 @@ const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishab
 const CODE = location.hash.slice(1);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const NOMS = { insta:'Ta légende', linkedin_maitre:'Ton post LinkedIn', carte:'Le texte de la carte des réalisations' };
+const NOMS = { insta:'Ta légende', linkedin_maitre:'Ton post LinkedIn', reel:'La légende du réel', carte:'Le texte de la carte des réalisations' };
 let donnees = null, liste = [], i = 0, rec = null, occupe = false;
 
 async function fonction(action, corps){
