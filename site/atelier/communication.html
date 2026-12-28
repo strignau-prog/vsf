@@ -66,6 +66,7 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)
 .tuile .im img{width:100%;height:100%;object-fit:cover}
 .tuile .rang{position:absolute;left:6px;top:6px;background:#111;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
 .tuile small{display:block;color:var(--doux);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}
+.suppr{display:inline-block;border:0;background:none;padding:4px 0;font-size:12px;color:var(--doux);text-decoration:underline;cursor:pointer}.suppr.sur{color:var(--rouge);font-weight:700}
 .tuile label{display:block;font-size:12px;margin-bottom:4px}
 .puce{display:inline-block;background:var(--fond);border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;margin:0 3px 4px 0}
 .puce.on{background:#111;color:#fff}
@@ -105,7 +106,7 @@ const POS = { attendu:0, depose:1, prepare:2, valide:3, programme:4, publie:5 };
 const COMPTES = ['instagram','facebook','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
 const USAGES = ['insta','linkedin_atelier','linkedin_maitre','tuto','carte','blog'];
 const POUR_MAITRE = ['insta','linkedin_maitre','carte'];
-const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, brouillon:{}, url:null, reglages:false, nouveau:false };
+const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, brouillon:{}, url:null, reglages:false, nouveau:false, aSupprimer:null };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const T = () => state.prenoms.maitre || 'maître artisan';
@@ -135,7 +136,7 @@ function faire(action, plus, apres){
       const j = await appel(action, Object.assign({ dossier:state.v && state.v.carte.id }, plus));
       if(j.carte && state.v && j.carte.id === state.v.carte.id){ state.v = j; if(action === 'texte') delete state.brouillon[plus.usage]; }
       if(apres) apres(j);
-    } catch(e){ toast(e.message); }
+    } catch(e){ toast(action === 'retirer' && e.message === 'fiche inconnue' ? 'La fonction « com-drive » n’est pas encore mise à jour.' : e.message); }
     rendre();
   });
   return file;
@@ -197,6 +198,7 @@ function vueMur(){
 
 /* ---------- le volet ---------- */
 const image = f => (state.images[state.v.carte.id] || {})[f.id];
+const suppr = f => '<button class="suppr' + (state.aSupprimer === f.id ? ' sur' : '') + '" data-a="supprimer" data-f="' + f.id + '">' + (state.aSupprimer === f.id ? 'Confirmer : à la corbeille' : 'Supprimer') + '</button>';
 const poids = n => n == null ? '' : n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
 const lienCopier = titre => state.url && state.url.titre === titre ? '<div class="lien"><input id="url" readonly value="' + esc(state.url.url) + '"><button class="b" data-a="copier">Copier</button></div><p class="doux">Ce lien remplace le précédent. Valable 14 jours.</p>' : '';
 function visuels(){
@@ -207,9 +209,9 @@ function visuels(){
   const chip = (f, u, nom) => '<button class="puce' + (f.usage === u ? ' on' : '') + '" data-usage="' + u + '" data-f="' + f.id + '">' + esc(nom) + '</button>';
   const tuile = f => { const im = image(f), r = carrousel.indexOf(f);
     return '<div class="tuile"' + (r >= 0 ? ' draggable="true" data-rang="' + f.id + '"' : '') + '><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (im ? '<img src="' + im + '" alt="">' : 'photo') + (r >= 0 ? '<span class="rang">' + (r + 1) + '</span>' : '') + '</a>' +
-      '<small>' + esc(f.nom) + '</small><label><input type="checkbox" data-voit="' + f.id + '"' + (f.on_voit_le_maitre ? ' checked' : '') + '> on voit ' + esc(state.prenoms.maitre || 'le peintre') + (f.refuse_le ? ' · <b>refusée</b>' : f.accord_le ? ' · d’accord' : '') + '</label>' +
-      (f.refuse_le ? '' : chip(f, 'carrousel', 'carrousel') + chip(f, 'post_perso', 'post ' + (state.prenoms.maitre || 'perso')) + chip(f, 'tuto', 'tuto') + chip(f, 'carte', 'carte')) + '</div>'; };
-  const autre = f => '<div class="tuile"><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (image(f) ? '<img src="' + image(f) + '" alt="">' : f.type === 'video' ? '▶ vidéo' : f.type === 'son' ? '● vocal' : 'image') + '</a><small>' + esc(f.nom) + ' · ' + poids(f.taille) + '</small></div>';
+      '<small>' + esc(f.nom) + '</small><label><input type="checkbox" data-voit="' + f.id + '"' + (f.on_voit_le_maitre ? ' checked' : '') + '> on voit ' + esc(state.prenoms.maitre || 'le peintre') + ' (son accord sera demandé)' + (f.refuse_le ? ' · <b>refusée</b>' : f.accord_le ? ' · d’accord' : '') + '</label>' +
+      (f.refuse_le ? '' : chip(f, 'carrousel', 'carrousel') + chip(f, 'post_perso', 'post ' + (state.prenoms.maitre || 'perso')) + chip(f, 'tuto', 'tuto') + chip(f, 'carte', 'carte')) + '<br>' + suppr(f) + '</div>'; };
+  const autre = f => '<div class="tuile"><a class="im" href="' + f.lien + '" target="_blank" rel="noopener">' + (image(f) ? '<img src="' + image(f) + '" alt="">' : f.type === 'video' ? '▶ vidéo' : f.type === 'son' ? '● vocal' : 'image') + '</a><small>' + esc(f.nom) + ' · ' + poids(f.taille) + '</small>' + suppr(f) + '</div>';
   const autres = V.fichiers.filter(f => f.type !== 'photo' && f.rangement !== 'montages'), montages = V.fichiers.filter(f => f.rangement === 'montages');
   return (photos.length ? '<p>Glissez les photos du carrousel pour les ordonner. <b>Une photo n’a qu’un usage</b> ; la carte reprend le carrousel.</p><div class="tuiles">' + photos.map(tuile).join('') + '</div>' : '<p class="doux">Aucune photo pour l’instant.</p>') +
     (autres.length ? '<h2>Vidéos et vocal</h2><div class="tuiles">' + autres.map(autre).join('') + '</div>' : '') +
@@ -286,6 +288,12 @@ document.addEventListener('click', async e => {
     const t = $('texte'), u = state.usage, e0 = texteDe(u);
     if(t && t.value !== (e0 ? e0.contenu : '')) faire('texte', { usage:u, contenu:t.value });
     return a === 'valider' ? faire('valider_texte', { usage:u }) : faire('pret');
+  }
+  if(a === 'supprimer'){
+    const f = d.f;
+    if(state.aSupprimer !== f){ state.aSupprimer = f; rendre(); setTimeout(() => { if(state.aSupprimer === f){ state.aSupprimer = null; rendre(); } }, 5000); return; }
+    state.aSupprimer = null;
+    return faire('retirer', { fichier:f }, () => toast('À la corbeille du Drive, récupérable 30 jours.'));
   }
   if(a === 'montage') return $('montage').click();
   if(a === 'relire'){ const id = state.v.carte.id; return faire('relire', {}, () => { delete state.images[id]; images(id); }); }
