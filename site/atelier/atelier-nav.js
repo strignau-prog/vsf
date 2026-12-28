@@ -84,7 +84,7 @@ function navAtelierActif(opts){
   const parPage = {
     'strategie-atelier':'pilotage', 'prospection':'clients',
     'client-projet':'chantiers', 'devis-client':'chantiers', 'devis-interne':'chantiers', 'dossier-presentation-v2':'chantiers', 'poncifs-optimisation':'chantiers',
-    'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation', 'constructeur':'formation'
+    'communication':'communication', 'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation', 'constructeur':'formation'
   };
   const secours = { kanban:'chantiers', strategie:'pilotage', prospection:'clients', realisations:'communication', formation:'formation' };
   return parPage[page] || secours[opts.actif] || '';
@@ -125,7 +125,9 @@ function navAtelierHtml(estId, opts){
         lien('Poncifs', u('poncifs-optimisation.html')) +
         bientot('BAT'))}${
       groupe('communication', 'Communication',
-        lien('Réalisations', u('realisations-atelier.html')) + bientot('Publications'))}${
+        lien('Publications', b+'communication.html', ' class="navPubli" hidden') +
+        '<span class="mAvenir navPubliAvenir" aria-disabled="true">Publications<small>à venir</small></span>' +
+        lien('Réalisations', u('realisations-atelier.html')))}${
       groupe('atelier', 'Atelier',
         lien('Stock et commandes', u('stock-atelier.html')) +
         lien('Équipe et rôles', u('atelier-compte.html')+'&tab=equipe') +
@@ -185,6 +187,9 @@ async function navAtelierDroits(){
     montrer('.navPres', infos.pdf);
     montrer('.mFormation', infos.formation);
     montrer('.mAdmin', infos.admin);
+    // Publications : ouvert au super administrateur pendant l'essai ; les autres comptes voient « à venir ».
+    montrer('.navPubli', infos.admin);
+    if(infos.admin) document.querySelectorAll('nav.topnav .navPubliAvenir').forEach(el => { el.hidden = true; });
     // Maître artisan et super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
     if(infos.tableau) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });
     if(infos.prenom) document.querySelectorAll('nav.topnav .mPrenom').forEach(el => { el.textContent = infos.prenom; });
