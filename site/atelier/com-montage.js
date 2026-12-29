@@ -63,9 +63,10 @@
       let fait = 0;
       const textes = cartons.filter(Boolean);
       const dessiner = (q, t) => {
-        if(q.el) p.dessiner(q.el, q.el.videoWidth, q.el.videoHeight, q.reglage);
-        else p.dessiner(q.im, q.im.naturalWidth, q.im.naturalHeight, q.reglage, 1 + .06 * Math.min(1, t / q.duree));
-        x.drawImage(p.toile, 0, 0);
+        const src = q.el || q.im, sl = q.el ? q.el.videoWidth : q.im.naturalWidth, sh = q.el ? q.el.videoHeight : q.im.naturalHeight;
+        const zoom = q.el ? 1 : 1 + .06 * Math.min(1, t / q.duree);
+        if(ComFiltres.neutre(q.reglage || {})) ComFiltres.poser(x, src, sl, sh, largeur, hauteur, zoom);
+        else { p.dessiner(src, sl, sh, q.reglage, zoom); x.drawImage(p.toile, 0, 0); }
         if(son.source === 'muet' && textes.length) carton(x, textes[Math.min(textes.length - 1, Math.floor((fait + t) / total * textes.length))], largeur, hauteur);
         if(avance) avance(Math.min(total, fait + t), total);
       };
@@ -114,7 +115,7 @@
       occupe = true; stop = false; blob = null; if(url) URL.revokeObjectURL(url);
       $('.mVideo').hidden = true; $('.mToile').hidden = false; $('.mFichier').hidden = true;
       $('.mActions').innerHTML = '<button class="b" data-m="arreter">Arrêter</button>';
-      const [largeur, hauteur] = FORMATS[$('.mFormat').value];
+      const [largeur, hauteur] = FORMATS[$('.mFormat').value].slice(0, 2).map(n => enregistrer ? n : n / 2);
       try{
         blob = await jouer({ plans, son, cartons, largeur, hauteur, toile:$('.mToile'), enregistrer, arret:() => stop,
           avance:(t, d) => dire((enregistrer ? 'Fabrication : ' : 'Lecture : ') + Math.round(t) + ' s sur ' + Math.round(d)) });

@@ -64,5 +64,11 @@
     return src;
   }
 
-  window.ComFiltres = { FILTRES:F, peintre, vignette, neutre };
+  /* sans réglage : la source posée telle quelle, recadrée au centre comme le fait le peintre (lecture plus fluide) */
+  function poser(x, source, sl, sh, l, h, zoom){
+    const a = sl / sh, A = l / h, z = zoom || 1, w = sl * (a > A ? A / a : 1) / z, k = sh * (a > A ? 1 : a / A) / z;
+    x.drawImage(source, (sl - w) / 2, (sh - k) / 2, w, k, 0, 0, l, h);
+  }
+
+  window.ComFiltres = { FILTRES:F, peintre, vignette, neutre, poser };
 })();

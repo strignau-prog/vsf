@@ -153,8 +153,10 @@
   }
   function dessiner(){
     if(!tri || !tri.source || !tri.pinceau) return;
-    tri.pinceau.dessiner(tri.source[0], tri.source[1], tri.source[2], reglageMontre());
-    z('media').querySelector('canvas').getContext('2d').drawImage(tri.pinceau.toile, 0, 0);
+    const x = z('media').querySelector('canvas').getContext('2d'), r = reglageMontre(), t = tri.pinceau.toile;
+    if(ComFiltres.neutre(r || {})) return ComFiltres.poser(x, tri.source[0], tri.source[1], tri.source[2], t.width, t.height);
+    tri.pinceau.dessiner(tri.source[0], tri.source[1], tri.source[2], r);
+    x.drawImage(t, 0, 0);
   }
 
   /* tout ce qui change avec les choix : destinations, passages, réglage, pellicule */
@@ -363,7 +365,12 @@
     const s = sonDe(b), vocal = AVEC_SON.includes(b) && s.source === 'vocal' ? fich(s.vocal_id) : null;
     if(AVEC_SON.includes(b) && s.source === 'vocal' && !vocal) return C.toast('Choisissez d’abord le vocal.');
     const manquent = l.filter(x => x.f.type === 'video' && !local(x.f)).map(x => x.f).concat(vocal && !local(vocal) ? [vocal] : []);
-    if(manquent.length) return C.toast('Ajoutez depuis cet appareil (bouton « Ajouter ») : ' + [...new Set(manquent.map(f => f.nom))].join(', '));
+    if(manquent.length){
+      const w = fenetre('<p><b>Pour voir le montage, choisissez ces fichiers sur cet ordinateur :</b></p><p>' + [...new Set(manquent.map(f => E(f.nom)))].join('<br>') +
+        '</p><p class="doux">Puis cliquez de nouveau sur « Voir le montage ».</p><p><button class="b n" data-w="fichiers">Choisir les fichiers</button> <button class="b" data-w="annuler">Fermer</button></p>');
+      w.addEventListener('click', e => { const t = e.target.closest('[data-w]'); if(!t) return; w.remove(); if(t.dataset.w === 'fichiers') entree.click(); });
+      return;
+    }
     let photos = {};
     try { const ids = [...new Set(l.filter(x => x.f.type === 'photo').map(x => x.f.id))]; if(ids.length){ C.toast('Je charge les photos…'); photos = await chargerGrandes(ids); } } catch(e){ return C.toast(e.message); }
     const plans = l.map(x => { const reglage = triplet(effectif(x.p, b));
