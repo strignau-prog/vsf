@@ -62,11 +62,14 @@
       }
       let fait = 0;
       const textes = cartons.filter(Boolean);
+      const coupe = document.createElement('canvas'); coupe.width = largeur; coupe.height = hauteur;
       const dessiner = (q, t) => {
         const src = q.el || q.im, sl = q.el ? q.el.videoWidth : q.im.naturalWidth, sh = q.el ? q.el.videoHeight : q.im.naturalHeight;
-        const zoom = q.el ? 1 : 1 + .06 * Math.min(1, t / q.duree);
-        if(ComFiltres.neutre(q.reglage || {})) ComFiltres.poser(x, src, sl, sh, largeur, hauteur, zoom);
-        else { p.dessiner(src, sl, sh, q.reglage, zoom); x.drawImage(p.toile, 0, 0); }
+        // une photo sans zoom choisi garde son léger mouvement
+        const m = !q.el && !q.zoom ? { zoom:'avant', zoom_force:1.06, zoom_x:q.zoom_x, zoom_y:q.zoom_y } : q;
+        const r = ComFiltres.cadre(sl, sh, largeur / hauteur, m, t / q.duree);
+        if(ComFiltres.neutre(q.reglage || {})) x.drawImage(src, r.x, r.y, r.l, r.h, 0, 0, largeur, hauteur);
+        else { coupe.getContext('2d').drawImage(src, r.x, r.y, r.l, r.h, 0, 0, largeur, hauteur); p.dessiner(coupe, largeur, hauteur, q.reglage); x.drawImage(p.toile, 0, 0); }
         if(son.source === 'muet' && textes.length) carton(x, textes[Math.min(textes.length - 1, Math.floor((fait + t) / total * textes.length))], largeur, hauteur);
         if(avance) avance(Math.min(total, fait + t), total);
       };

@@ -269,8 +269,8 @@
     const f = fich(p.fichier_id); if(!f) return '';
     const outil = (a, signe, titre, off) => '<button data-el="' + a + '" data-v="' + p.id + '" title="' + titre + '" aria-label="' + titre + '"' + (off ? ' disabled' : '') + '>' + signe + '</button>';
     return '<div class="pas" draggable="true" data-pas="' + p.id + '" title="' + E(f.nom) + '">' + cadre(f, triplet(effectif(p, bande))) +
-      (p.debut_s != null ? '<span class="duree">▶ ' + Math.round(Number(p.fin_s) - Number(p.debut_s)) + ' s</span>' : '') + (p.filtre ? '<span class="point"></span>' : '') + (bande ? dejaDans(f.id, bande) : '') +
-      (bande ? '<div class="outils">' + outil('avant', '‹', 'Avancer dans la publication', rang === 0) + (p.debut_s != null ? outil('couper', '✂', 'Couper la vidéo') : '') + outil('oter', '✕', 'Retirer de cette publication') + outil('apres', '›', 'Reculer dans la publication', rang === n - 1) + '</div>' : '') + '</div>';
+      (p.debut_s != null ? '<span class="duree">▶ ' + Math.round(Number(p.fin_s) - Number(p.debut_s)) + ' s</span>' : '') + (p.filtre ? '<span class="point"></span>' : '') + (p.zoom ? '<small class="deja">zoom</small>' : '') + (bande ? dejaDans(f.id, bande) : '') +
+      (bande ? '<div class="outils">' + outil('avant', '‹', 'Avancer dans la publication', rang === 0) + (p.debut_s != null ? outil('couper', '✂', 'Couper et zoomer') : ['story', 'reel', 'tuto'].includes(bande) ? outil('zoom', '⌕', 'Zoomer sur un point') : '') + outil('oter', '✕', 'Retirer de cette publication') + outil('apres', '›', 'Reculer dans la publication', rang === n - 1) + '</div>' : '') + '</div>';
   }
   const sonDe = b => (V().son || []).find(s => s.bande === b) || { bande:b, source:'videos', vocal_id:null, vocal_debut_s:0, cartons:'' };
   const resumeSon = b => ({ videos:'son des vidéos', vocal:'voix (vocal)', muet:'muet + cartons' }[sonDe(b).source]);
@@ -374,7 +374,8 @@
     let photos = {};
     try { const ids = [...new Set(l.filter(x => x.f.type === 'photo').map(x => x.f.id))]; if(ids.length){ C.toast('Je charge les photos…'); photos = await chargerGrandes(ids); } } catch(e){ return C.toast(e.message); }
     const plans = l.map(x => { const reglage = triplet(effectif(x.p, b));
-      return x.f.type === 'video' ? { type:'video', nom:x.f.nom, url:local(x.f).url, debut:Number(x.p.debut_s), fin:Number(x.p.fin_s), reglage } : { type:'photo', nom:x.f.nom, src:photos[x.f.id] || vig(x.f), reglage }; }).filter(q => q.type === 'video' || q.src);
+      const z = { zoom:x.p.zoom || '', zoom_x:x.p.zoom_x, zoom_y:x.p.zoom_y, zoom_force:x.p.zoom_force };
+      return x.f.type === 'video' ? { ...z, type:'video', nom:x.f.nom, url:local(x.f).url, debut:Number(x.p.debut_s), fin:Number(x.p.fin_s), reglage } : { ...z, type:'photo', nom:x.f.nom, src:photos[x.f.id] || vig(x.f), reglage }; }).filter(q => q.type === 'video' || q.src);
     ComMontage.ouvrir({ titre:V().carte.nom + ' · ' + publications().find(x => x.bande === b).court, nom:nomFichier(b), plans,
       son:{ source:AVEC_SON.includes(b) ? s.source : 'videos', url:vocal ? local(vocal).url : null, nom:vocal && vocal.nom, debut:Number(s.vocal_debut_s || 0) },
       cartons:String(s.cartons || '').split('\n').map(x => x.trim()), format:b === 'carrousel' || b === 'post' ? '4:5' : '9:16',
@@ -437,6 +438,8 @@
     });
   }
   /* ---------- couper une vidéo : une ou plusieurs séquences ---------- */
+  const RATIO = b => b === 'carrousel' || b === 'post' ? 4 / 5 : 9 / 16;
+  const zoomDe = p => ({ zoom:p.zoom || '', x:p.zoom_x == null ? .5 : Number(p.zoom_x), y:p.zoom_y == null ? .5 : Number(p.zoom_y), force:Number(p.zoom_force) || 1.5 });
   const sequences = (fid, b) => (V().passages || []).filter(p => p.fichier_id === fid && p.bande === b && p.debut_s != null).sort((x, y) => x.debut_s - y.debut_s);
   function couper(fid, b, p){
     const f = fich(fid), loc = local(f);
@@ -446,62 +449,22 @@
         if(t.dataset.w === 'fichiers') entree.click(); if(t.dataset.w === 'telle'){ basculer(fid, b); C.rendre(); } });
       return;
     }
-    const gardees = sequences(fid, b).filter(x => !x.propose);
-    const w = fenetre('<p><b>Couper · ' + nomDest(b) + '</b> <span class="doux">' + E(f.nom) + '</span></p><video class="mVideo" playsinline preload="auto"></video>' +
-      '<label class="regle">Début <input type="range" data-c="a" min="0" step="0.1"><b data-t="a"></b></label><label class="regle">Fin <input type="range" data-c="z" min="0" step="0.1"><b data-t="z"></b></label>' +
-      '<p class="doux" data-t="d"></p>' +
-      (gardees.length ? '<p class="seqs">Séquences gardées : ' + gardees.map(x => '<span class="passage' + (p && x.id === p.id ? ' on' : '') + '"><button data-sq="' + x.id + '">' + mm(x.debut_s) + ' → ' + mm(x.fin_s) + '</button><button data-so="' + x.id + '" aria-label="retirer cette séquence">✕</button></span>').join('') + '</p>' : '') +
-      '<p><button class="b" data-w="lire">▶ Voir</button> <button class="b n" data-w="garder">Garder</button> <button class="b n" data-w="encore">Garder et en prendre une autre</button> <button class="b" data-w="annuler">Fermer</button></p>');
-    w.querySelector('.mBoite').classList.add('large');
-    const v = w.querySelector('video'), ra = w.querySelector('[data-c="a"]'), rz = w.querySelector('[data-c="z"]');
-    let a = p ? Number(p.debut_s) : 0, z_ = p ? Number(p.fin_s) : 0, lit = false;
-    const fermer = () => { v.pause(); v.removeAttribute('src'); v.load(); w.remove(); };
-    const dire_ = () => { w.querySelector('[data-t="a"]').textContent = mm(a); w.querySelector('[data-t="z"]').textContent = mm(z_); w.querySelector('[data-t="d"]').textContent = 'Séquence de ' + Math.round((z_ - a) * 10) / 10 + ' secondes.'; };
-    v.onloadedmetadata = () => {
-      const max = Math.floor((dureeDe(f) || v.duration || 60) * 10) / 10;
-      if(!p){
-        // une nouvelle séquence : après la dernière gardée, sinon au début, sinon au milieu
-        const fin = gardees.length ? Number(gardees[gardees.length - 1].fin_s) : 0;
-        a = !gardees.length ? Math.max(0, Math.round((max / 2 - 4) * 10) / 10) : (max - fin >= 1 ? fin : 0);
-        z_ = Math.min(max, Math.round((a + (gardees.length ? 3 : 8)) * 10) / 10);
-      }
-      ra.max = max; rz.max = max; ra.value = a; rz.value = z_; v.currentTime = a + .01; dire_();
-    };
-    v.ontimeupdate = () => { if(lit && v.currentTime >= z_){ lit = false; v.pause(); } };
-    v.src = loc.url;
-    w.addEventListener('input', e => {
-      const c = e.target.dataset.c; if(!c) return;
-      lit = false; v.pause();
-      if(c === 'a'){ a = Number(e.target.value); if(a >= z_){ z_ = Math.min(Number(rz.max), a + 1); rz.value = z_; } }
-      else { z_ = Number(e.target.value); if(z_ <= a){ a = Math.max(0, z_ - 1); ra.value = a; } }
-      v.currentTime = (c === 'a' ? a : z_) + .01; dire_();
-    });
-    w.addEventListener('click', async e => {
-      const sq = e.target.closest('[data-sq]');
-      if(sq){ const x = gardees.find(y => y.id === sq.dataset.sq); fermer(); return couper(fid, b, x); }
-      const so = e.target.closest('[data-so]');
-      if(so){ fermer(); await C.faire('trier', { fichier:fid, dest:b, passage:so.dataset.so, mode:'moins' }); return couper(fid, b, null); }
-      const t = e.target.closest('button[data-w]'); if(!t) return; const quoi = t.dataset.w;
-      if(quoi === 'lire'){ v.currentTime = a + .01; lit = true; return v.play(); }
-      if(quoi === 'annuler') return fermer();
-      if(z_ - a < .1) return C.toast('La fin doit suivre le début.');
-      if(z_ - a > 90) return C.toast('90 secondes au plus par séquence.');
-      const rang = elements(b).map(y => y.id), main = elements(b).some(y => y.ordre > 0), debut = Math.round(a * 10) / 10, fin = Math.round(z_ * 10) / 10;
-      fermer();
-      if(p) C.faire('trier', { fichier:fid, dest:b, passage:p.id, mode:'moins' });
-      await C.faire('trier', { fichier:fid, dest:b, debut, fin }, j => {
-        // la séquence recoupée reprend sa place
-        const neuf = (j.passages || []).find(y => y.fichier_id === fid && y.bande === b && Number(y.debut_s) === debut);
-        if(!p || !main || !neuf) return;
-        const ids = rang.filter(i => i !== p.id); ids.splice(rang.indexOf(p.id), 0, neuf.id); C.faire('passage_ordre', { passages:ids });
-      });
-      if(quoi === 'encore') couper(fid, b, null);
-    });
+    const gardes = sequences(fid, b).filter(x => !x.propose);
+    ComCouper.ouvrir({ titre:'Couper et zoomer · ' + nomDest(b), type:'video', url:loc.url, ratio:RATIO(b), depart:p && !p.propose ? Number(p.debut_s) : 0,
+      morceaux:gardes.map(x => ({ debut:Number(x.debut_s), fin:Number(x.fin_s), ...zoomDe(x) })),
+      terminer:liste => C.faire('decoupe', { fichier:fid, dest:b, morceaux:liste }) });
+  }
+  async function zoomerPhoto(p){
+    const f = fich(p.fichier_id); let grande = null;
+    try { C.toast('Je charge la photo…'); grande = (await chargerGrandes([f.id]))[f.id]; } catch(e){ return C.toast(e.message); }
+    ComCouper.ouvrir({ titre:'Zoomer · ' + nomDest(p.bande), type:'photo', src:grande || vig(f), ratio:RATIO(p.bande), morceaux:[zoomDe(p)],
+      terminer:liste => C.faire('zoom', { passage:p.id, ...liste[0] }) });
   }
   function geste(a, id){
     const p = (V().passages || []).find(y => y.id === id); if(!p) return;
     if(a === 'oter') return C.faire('trier', { fichier:p.fichier_id, dest:p.bande, passage:p.id, mode:'moins' });
     if(a === 'couper') return couper(p.fichier_id, p.bande, p);
+    if(a === 'zoom') return zoomerPhoto(p);
     const ids = elements(p.bande).map(y => y.id), i = ids.indexOf(id), j = i + (a === 'avant' ? -1 : 1);
     if(i < 0 || j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];

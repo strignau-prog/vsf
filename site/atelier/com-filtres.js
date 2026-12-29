@@ -70,5 +70,15 @@
     x.drawImage(source, (sl - w) / 2, (sh - k) / 2, w, k, 0, 0, l, h);
   }
 
-  window.ComFiltres = { FILTRES:F, peintre, vignette, neutre, poser };
+  /* la partie de l'image publiée : au format demandé, autour du point choisi, avec le zoom à l'instant p (0 à 1) */
+  function cadre(sl, sh, ratio, m, p){
+    let l = sl / sh > ratio ? sh * ratio : sl, h = sl / sh > ratio ? sh : sl / ratio;
+    const force = Number(m.zoom_force) || 1.5, a = Math.min(1, Math.max(0, p || 0));
+    const z = m.zoom === 'avant' ? 1 + (force - 1) * a : m.zoom === 'arriere' ? force - (force - 1) * a : 1;
+    l /= z; h /= z;
+    const cx = (m.zoom_x == null ? .5 : Number(m.zoom_x)) * sl, cy = (m.zoom_y == null ? .5 : Number(m.zoom_y)) * sh;
+    return { x:Math.min(sl - l, Math.max(0, cx - l / 2)), y:Math.min(sh - h, Math.max(0, cy - h / 2)), l, h };
+  }
+
+  window.ComFiltres = { FILTRES:F, peintre, vignette, neutre, poser, cadre };
 })();
