@@ -53,9 +53,9 @@ h1{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em;overflow
     <p class="doux" id="garde" hidden>Garde cette page ouverte. Si l'envoi s'arrête, il reprend où il en était.</p>
 
     <button type="button" class="carte" id="bFichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><span class="t"><b>Ajouter des fichiers</b><small>photos, vidéos, sons, ensemble</small></span></button>
-    <button type="button" class="carte" id="bVocal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span class="t"><b>Enregistrer ton vocal</b><small>2 à 3 minutes suffisent</small></span></button>
+    <button type="button" class="carte" id="bVocal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span class="t"><b>Enregistrer ton vocal</b><small>un seul vocal, 5 minutes c’est bien</small></span></button>
     <div class="carte bloc" id="micro" hidden><b>● Enregistrement</b><small class="doux" id="chrono">0:00</small><p><button type="button" class="petit" id="arreter">Arrêter</button></p></div>
-    <p class="doux">Parle de : ce qui t'a plu · ce qui a été difficile · ce que le lieu t'a inspiré</p>
+    <div class="doux rappel">Dans ton vocal, pense à parler :<ol style="margin:6px 0 0;padding-left:20px"><li>du lieu : où c’est, ce qu’on voit autour</li><li>des gens : qui ils sont, leur histoire, pourquoi ce commerce</li><li>d’une phrase d’eux, telle qu’ils l’ont dite</li><li>de ce qu’on a peint, et pourquoi ces lettres et ces couleurs</li><li>du chantier : une difficulté, une anecdote</li><li>et finis par un mot pour eux</li></ol></div>
 
     <div class="carte bloc" id="arrive" hidden><b>Arrivé</b><small class="doux" id="deja"></small></div>
     <input type="file" id="iFichiers" multiple hidden>
@@ -206,7 +206,7 @@ async function envoyerFichier(f){
     }
     if(!arrete()) montrer(f, pos);
   }
-  noterCompte(await fonction('depot-fichier', { id, nom, taille:total, duree:await dureeDe(f) }));
+  noterCompte(await fonction('depot-fichier', { id, nom, taille:total, duree:await dureeDe(f), modifie:f.lastModified }));
   memoire(cle, null);
 }
 

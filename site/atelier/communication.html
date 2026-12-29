@@ -53,7 +53,7 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)
 .reglages label{display:block;font-size:13px;font-weight:700;margin-top:8px}
 .reglages input{width:100%;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:5px 0;margin-bottom:4px}
 .voile{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200}
-.volet{position:fixed;top:0;right:0;bottom:0;width:min(900px,100%);background:#fff;z-index:201;overflow-y:auto;padding:22px 26px 60px}
+.volet{position:fixed;top:0;right:0;bottom:0;width:min(1500px,100%);background:#fff;z-index:201;overflow-y:auto;padding:22px 26px 60px}
 .volet .tete h1{font-size:22px}
 .onglets{display:flex;gap:4px;margin:10px 0 18px}
 .onglets button{padding:8px 18px;font-weight:700;border-radius:99px}
@@ -62,6 +62,9 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)
 .pa.mini{width:18px;height:18px;font-size:10px;vertical-align:middle}
 .puce{display:inline-block;background:var(--fond);border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;margin:0 3px 4px 0}
 .puce.on{background:#111;color:#fff}
+.defile{overflow-x:auto}.sortie input{border:0;border-bottom:1px solid var(--ink);background:transparent;font:inherit;padding:3px 0;margin:0 8px}tr.vide td{color:var(--doux)}
+.liste p.sans{display:flex;justify-content:space-between;padding:6px 12px;margin:0 0 4px;font-weight:700}
+.reglages table.ecarts input{width:64px;display:inline-block}
 .deux{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
 .tel{width:290px;border:2px solid #111;border-radius:28px;padding:14px}
 .tel .im{aspect-ratio:4/3;background:#e7e5e4;display:flex;align-items:center;justify-content:center;color:var(--doux);margin:8px 0;overflow:hidden}
@@ -85,6 +88,7 @@ details{background:var(--fond);padding:10px 14px;margin-top:22px}
 summary{font-weight:700;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:99px;z-index:300;max-width:90%}
 @media(max-width:760px){.grille{grid-template-columns:repeat(5,minmax(0,1fr))}.ligne .nom,.ligne .droite,.grille>.vide{grid-column:1/-1;text-align:left}.semaine{grid-template-columns:1fr}.volet{padding:16px}}
+td .versTutos,td p.sans{margin:0;width:auto;background:none;padding:0}
 </style>
 </head>
 <body>
@@ -92,14 +96,14 @@ summary{font-weight:700;cursor:pointer}
 <input type="file" id="montage" accept="video/*,audio/*,image/*" hidden>
 <script src="com-filtres.js"></script>
 <script src="com-montage.js"></script>
-<script src="com-bandes.js"></script>
+<script src="com-tri.js"></script>
 <script>
 const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
 const sb = supabase.createClient(URL_BASE, CLE, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
 const ETAPES = ['Déposé','Préparé','Validé','Programmé','Publié'];
 const POS = { attendu:0, depose:1, prepare:2, valide:3, programme:4, publie:5 };
-const COMPTES = ['instagram','facebook','linkedin_atelier','linkedin_maitre','tuto','tuto_insta','reel','carte','blog'];
-const USAGES = ['insta','linkedin_atelier','linkedin_maitre','tuto','reel','carte','blog'];
+// les textes, dans l'ordre de la liste des publications
+const USAGES = ['insta','linkedin_maitre','tuto','tuto_insta','reel','carte','blog'];
 const POUR_MAITRE = ['insta','linkedin_maitre','reel','carte'];
 const ETAT = { attendu:'En attente', depose:'Déposé', prepare:'Préparé', valide:'Validé', programme:'Programmé', publie:'Publié' };
 const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, durees:{}, brouillon:{}, url:null, reglages:false, nouveau:false, aSupprimer:null };
@@ -110,15 +114,13 @@ const de = n => /^[aeiouyéèêàâîïôûh]/i.test(n) ? 'd’' + n : 'de ' + n
 // les noms des comptes et des personnes viennent des réglages (roue), jamais écrits ici
 const atelier = () => state.prenoms.atelier || 'de l’atelier';
 const chez = (n, sinon) => n ? de(n) : sinon;
-const nomCompte = c => ({ instagram:'Instagram', facebook:'Facebook', linkedin_atelier:'LinkedIn ' + atelier(), linkedin_maitre:'LinkedIn ' + chez(state.prenoms.maitre, 'du maître artisan'), tuto:'Tuto', reel:'Réel · Instagram ' + atelier(), carte:'Carte des réalisations', blog:'Blog', insta:'Instagram et Facebook' }[c]);
-// dans les dates et les mises en ligne, le tuto a deux lignes
-const nomLigne = c => c === 'tuto' ? 'Tuto · LinkedIn ' + chez(state.prenoms.admin, 'de l’administrateur') : c === 'tuto_insta' ? 'Tuto · Instagram ' + (state.prenoms.compte_tuto || '(à saisir dans la roue)') : nomCompte(c);
+const nomCompte = c => ({ insta:'Carrousel', instagram:'Carrousel', facebook:'Facebook', story:'Story', linkedin_atelier:'LinkedIn ' + atelier(), linkedin_maitre:'LinkedIn', tuto:'Tuto · LinkedIn', tuto_insta:'Tuto · Insta', reel:'Réel', carte:'Carte des réalisations', blog:'Blog' }[c]);
 // une pastille porte l'initiale de la personne ; la machine reste grise, sans lettre
 const pastille = (qui, cl) => qui ? '<span class="pa ' + qui + (cl || '') + '">' + esc((state.prenoms[qui] || '').charAt(0).toUpperCase()) + '</span>' : '';
 const jours = d => Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86400000));
 const enRetard = c => jours(c.depuis) > 3 && POS[c.etape] < 4;
 const jourIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const dateFr = (s, o) => new Date(s.length === 10 ? s + 'T12:00' : s).toLocaleDateString('fr-FR', o || { day:'numeric', month:'short' });
+const dateFr = (s, o) => !s ? '' : new Date(s.length === 10 ? s + 'T12:00' : s).toLocaleDateString('fr-FR', o || { day:'numeric', month:'short' });
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
 
 async function appel(action, plus){
@@ -131,14 +133,18 @@ async function appel(action, plus){
   return j;
 }
 /* les enregistrements partent un par un, dans l'ordre où on les a faits */
-let file = Promise.resolve();
+let file = Promise.resolve(), enAttente = 0;
 function faire(action, plus, apres){
+  enAttente++;
   file = file.then(async () => {
     try {
       const j = await appel(action, Object.assign({ dossier:state.v && state.v.carte.id }, plus));
-      if(j.carte && state.v && j.carte.id === state.v.carte.id){ state.v = j; if(action === 'texte') delete state.brouillon[plus.usage]; }
+      if(action === 'texte') delete state.brouillon[plus.usage];
+      if(j.carte && state.v && j.carte.id === state.v.carte.id && enAttente === 1) state.v = j;
       if(apres) apres(j);
-    } catch(e){ toast(action === 'retirer' && e.message === 'fiche inconnue' ? 'La fonction « com-drive » n’est pas encore mise à jour.' : e.message); }
+    } catch(e){ if(action === 'trier' && state.v) appel('carte', { dossier:state.v.carte.id }).then(j => { state.v = j; rendre(); }).catch(() => {});
+      toast(action === 'retirer' && e.message === 'fiche inconnue' ? 'La fonction « com-drive » n’est pas encore mise à jour.' : e.message); }
+    enAttente--;
     rendre();
   });
   return file;
@@ -149,7 +155,7 @@ async function mur(){
   state.cartes = j.cartes; state.neuf = j.neuf; state.prenoms = j.prenoms;
 }
 async function ouvrir(id){
-  state.url = null; state.brouillon = {}; state.onglet = 'visuels'; ComBandes.oublier();
+  state.url = null; state.brouillon = {}; state.onglet = 'visuels'; ComTri.oublier();
   try { state.v = await appel('carte', { dossier:id }); } catch(e){ toast(e.message); return; }
   rendre(); images(id);
   // le Drive est relu à chaque ouverture
@@ -160,8 +166,32 @@ async function images(id){
   if(state.images[id]) return;
   try { const j = await appel('vignettes', { dossier:id }); state.durees[id] = j.durees || {}; state.images[id] = j.vignettes; rendre(); } catch(e){ toast(e.message); }
 }
+/* ---------- temps de traitement : compté tant que la fiche est ouverte, à l'écran, et qu'on s'en sert ---------- */
+let aEnvoyer = { dossier:'', secondes:{} }, gesteLe = 0;
+['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchstart'].forEach(n => document.addEventListener(n, () => { gesteLe = Date.now(); }, { capture:true, passive:true }));
+const secondes = t => Object.values(t || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+const duree = s => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') : Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0');
+const detailTemps = t => [['visuels', 'visuels'], ['textes', 'textes'], ['calendrier', 'calendrier']].filter(x => t && t[x[0]]).map(x => x[1] + ' ' + duree(t[x[0]])).join(' · ');
+function envoyerTemps(){
+  const e = aEnvoyer; aEnvoyer = { dossier:'', secondes:{} };
+  if(!e.dossier || !secondes(e.secondes)) return Promise.resolve();
+  return appel('temps', { dossier:e.dossier, secondes:e.secondes }).catch(() => {});
+}
+setInterval(() => {
+  if(!state.v || document.hidden) return;
+  if(Date.now() - gesteLe > 60000 && ![...document.querySelectorAll('video')].some(v => !v.paused)) return;
+  const c = state.v.carte, id = c.id, o = state.onglet;
+  if(aEnvoyer.dossier && aEnvoyer.dossier !== id) envoyerTemps();
+  aEnvoyer.dossier = id; aEnvoyer.secondes[o] = (aEnvoyer.secondes[o] || 0) + 1;
+  c.temps = Object.assign({}, c.temps); c.temps[o] = (c.temps[o] || 0) + 1;
+  const total = document.querySelector('[data-temps="total"]');
+  if(total){ total.textContent = duree(secondes(c.temps)); document.querySelector('[data-temps="detail"]').textContent = detailTemps(c.temps); }
+  if(secondes(aEnvoyer.secondes) >= 20) envoyerTemps();
+}, 1000);
+document.addEventListener('visibilitychange', () => { if(document.hidden) envoyerTemps(); });
+
 async function fermer(){
-  await file; state.v = null;
+  await file; await envoyerTemps(); state.v = null;
   try { await mur(); } catch(e){ toast(e.message); }
   rendre();
 }
@@ -184,17 +214,20 @@ function vueMur(){
     '<button class="b" data-a="nouveau">+ Nouveau chantier</button><button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
   if(state.nouveau) h += '<div class="reglages"><label>Nom du chantier</label><input id="nNom" autocomplete="off"><label>Ville</label><input id="nVille" autocomplete="off"><p><button class="b n" data-a="creer">Obtenir le lien</button></p></div>';
   if(state.reglages) h += '<div class="reglages"><a href="communication-essai.html">Drive utilisé : voir ou changer</a>' +
-    (state.prenoms.admin && state.prenoms.maitre ? '' : '<p class="doux">Les pastilles prendront l’initiale de chacun dès que les prénoms sont saisis.</p>') + '<label>Votre prénom</label><input id="pAdmin" value="' + esc(state.prenoms.admin) + '"><label>Prénom du maître artisan</label><input id="pMaitre" value="' + esc(state.prenoms.maitre) + '"><label>Prénom de la personne en communication</label><input id="pCom" value="' + esc(state.prenoms.communication) + '">' +
+    (() => { const m = [['admin','votre prénom'], ['maitre','le prénom du maître artisan'], ['compte_tuto','le compte du tuto']].filter(x => !state.prenoms[x[0]]).map(x => x[1]); return m.length ? '<p><b>Il manque : ' + m.join(', ') + '.</b></p>' : ''; })() +
+    '<label>Votre prénom</label><input id="pAdmin" value="' + esc(state.prenoms.admin) + '"><label>Prénom du maître artisan</label><input id="pMaitre" value="' + esc(state.prenoms.maitre) + '"><label>Prénom de la personne en communication</label><input id="pCom" value="' + esc(state.prenoms.communication) + '">' +
     '<label>Nom de l’atelier sur les réseaux</label><input id="pAtelier" value="' + esc(state.prenoms.atelier) + '"><label>Compte Instagram du tuto</label><input id="pTuto" value="' + esc(state.prenoms.compte_tuto) + '">' +
-    '<label>Tuto : combien de jours après le carrousel</label><input id="pJTuto" type="number" min="0" max="30" value="' + esc(state.prenoms.j_tuto) + '"><label>Réel : combien de jours après le carrousel</label><input id="pJReel" type="number" min="0" max="30" value="' + esc(state.prenoms.j_reel) + '"><p><button class="b n" data-a="enregistrer">Enregistrer</button></p></div>';
-  const l = lundi();
+    '<h2>Publications : quand, après la sortie (jour J)</h2><table class="ecarts">' + [['Carrousel', null], ['Story', 'pJStory', 'j_story', 0], ['LinkedIn', 'pJLinkedin', 'j_linkedin', 0], ['Tuto · Insta', 'pJTuto', 'j_tuto', 1], ['Tuto · LinkedIn', 'pJTuto2', 'j_tuto2', 2], ['Réel', 'pJReel', 'j_reel', 3], ['Carte', null, 'avec le carrousel'], ['Blog', null, 'plus tard']]
+      .map(x => '<tr><td>' + x[0] + '</td><td>' + (x[1] ? 'J + <input id="' + x[1] + '" type="number" min="0" max="30" value="' + esc(state.prenoms[x[2]] ?? x[3]) + '">' : x[2] || 'jour J') + '</td></tr>').join('') + '</table><p><button class="b n" data-a="enregistrer">Enregistrer</button></p></div>';
+
+const l = lundi();
   h += '<h2>Cette semaine</h2><div class="semaine">' + [0,1,2,3,4].map(i => { const d = new Date(l); d.setDate(l.getDate() + i); const iso = jourIso(d);
     return '<div><small>' + d.toLocaleDateString('fr-FR', { weekday:'short', day:'numeric' }) + '</small>' + state.cartes.filter(c => c.dates.includes(iso)).map(c => '<button data-ouvrir="' + c.id + '">' + esc(c.nom).toUpperCase() + '</button>').join('') + '</div>'; }).join('') + '</div>';
   h += '<h2>En cours</h2>';
   if(!state.cartes.length) return h + '<p class="doux">Rien pour l’instant. Une réalisation apparaît ici quand son dossier est créé, ou quand le Kanban passe une fiche en « Terminé ».</p>';
   h += '<div class="grille cols"><span class="vide"></span>' + ETAPES.map(e => '<span>' + e + '</span>').join('') + '<span class="vide"></span></div>';
   h += state.cartes.map(c => { const p = POS[c.etape], tard = enRetard(c);
-    return '<button class="grille ligne' + (c.reserve ? ' reserve' : '') + '" data-ouvrir="' + c.id + '"><span class="nom"><b>' + esc(c.nom) + (c.annee ? ' · ' + c.annee : '') + '</b><small>' + esc(c.ville) + '</small></span>' +
+    return '<button class="grille ligne' + (c.reserve ? ' reserve' : '') + '" data-ouvrir="' + c.id + '"><span class="nom"><b>' + esc(c.nom) + (c.annee ? ' · ' + c.annee : '') + '</b><small>' + esc(c.ville) + (secondes(c.temps) ? ' · ' + (POS[c.etape] >= 4 ? 'traité en ' + duree(secondes(c.temps)) : duree(secondes(c.temps)) + ' passées') : '') + '</small></span>' +
       ETAPES.map((e, i) => '<span class="pt">' + (i < p ? '<i class="fait"></i>' : i === p && c.etape !== 'programme' ? pastille(c.attend, tard ? ' tard' : '') : '<i></i>') + '</span>').join('') + '<span class="droite' + (tard ? ' tard' : '') + '">' + esc(quoi(c)) + '</span></button>'; }).join('');
   const n = state.neuf || {}, pl = (x, m, ms) => x ? x + ' ' + (x > 1 ? ms : m) : '';
   const arrive = [pl(n.photo, 'photo', 'photos'), pl(n.video, 'vidéo', 'vidéos'), pl(n.son, 'son', 'sons')].filter(Boolean).join(', ');
@@ -207,7 +240,7 @@ const image = f => (state.images[state.v.carte.id] || {})[f.id];
 const suppr = f => '<button class="suppr' + (state.aSupprimer === f.id ? ' sur' : '') + '" data-a="supprimer" data-f="' + f.id + '">' + (state.aSupprimer === f.id ? 'Confirmer : à la corbeille' : 'Supprimer') + '</button>';
 const poids = n => n == null ? '' : n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' Go' : n >= 1048576 ? Math.round(n / 1048576) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
 const lienCopier = titre => state.url && state.url.titre === titre ? '<div class="lien"><input id="url" readonly value="' + esc(state.url.url) + '"><button class="b" data-a="copier">Copier</button></div><p class="doux">Ce lien remplace le précédent. Valable 14 jours.</p>' : '';
-function visuels(){ return ComBandes.html(); }
+function visuels(){ return ComTri.html(); }
 const texteDe = u => state.v.textes.find(t => t.usage === u);
 function etatTexte(u){
   const t = texteDe(u);
@@ -216,49 +249,70 @@ function etatTexte(u){
   if(POUR_MAITRE.includes(u) && !t.valide_maitre_le) return ['attend ' + (state.prenoms.maitre || 'le maître artisan'), ' a'];
   return ['validé', ' v'];
 }
+/* les tutos ont leur page : ici, une seule ligne pour y aller */
+function versTutos(){
+  const n = state.v.carte.tuto_numero, envoyes = ComTri.elements('tuto').length;
+  return !n && !envoyes ? '<p class="sans"><span>Tuto</span><span class="doux">aucun fichier envoyé</span></p>' : '<button class="u versTutos" data-a="tutos"><span>Tuto' + (n ? ' ' + n : '') + ' → ouvrir dans Tutos</span></button>';
+}
 function textes(){
-  const u = state.usage, t = texteDe(u), V = state.v, p = POS[V.carte.etape];
-  const par = x => V.fichiers.filter(f => f.usage === x).sort((a, b) => a.ordre - b.ordre);
-  const photo = (u === 'linkedin_maitre' ? par('post_perso')[0] : u === 'tuto' ? par('tuto')[0] : null) || par('carrousel')[0];
+  const u = state.usage, t = texteDe(u), V = state.v, p = POS[V.carte.etape], pubs = ComTri.publications();
+  const pub = x => pubs.find(y => y.texte === x);
+  const titre = x => x === 'tuto' ? 'Tuto · LinkedIn (texte lu)' : x === 'tuto_insta' ? 'Tuto · Instagram (légende)' : pub(x).nom + ' · ' + pub(x).nomTexte;
+  const premier = ComTri.elements(pub(u).bande)[0], photo = premier && V.fichiers.find(f => f.id === premier.fichier_id);
   const contenu = u in state.brouillon ? state.brouillon[u] : t ? t.contenu : '';
-  return '<div class="deux"><div class="tel"><b>' + esc(nomCompte(u)) + '</b><div class="im">' + (photo && image(photo) ? '<img src="' + image(photo) + '" alt="">' : 'photo') + '</div><textarea id="texte" data-u="' + u + '" placeholder="Écrivez ici le texte, tel qu’il paraîtra">' + esc(contenu) + '</textarea></div>' +
-    '<div class="liste">' + USAGES.map(x => '<button class="u' + (x === u ? ' on' : '') + '" data-texte="' + x + '"><span>' + esc(nomCompte(x)) + '</span><span class="et' + etatTexte(x)[1] + '">' + esc(etatTexte(x)[0]) + '</span></button>').join('') +
+  const bouton = x => '<button class="u' + (x === u ? ' on' : '') + '" data-texte="' + x + '"><span>' + esc(titre(x)) + '</span><span class="et' + etatTexte(x)[1] + '">' + esc(etatTexte(x)[0]) + '</span></button>';
+  return '<div class="deux"><div class="tel"><b>' + esc(titre(u)) + '</b><div class="im">' + (photo && image(photo) ? '<img src="' + image(photo) + '" alt="">' : 'photo') + '</div><textarea id="texte" data-u="' + u + '" placeholder="' + (u === 'tuto' ? 'Le texte lu, qui sera aussi le texte du post LinkedIn' : u === 'linkedin_maitre' ? 'Le texte du post' : 'Écrivez ici le texte, tel qu’il paraîtra') + '">' + esc(contenu) + '</textarea></div>' +
+    '<div class="liste"><p class="sans"><span>Story</span><span class="doux">pas de texte</span></p>' + ['reel', 'insta', 'linkedin_maitre', 'blog', 'carte'].map(bouton).join('') +
+    versTutos() +
     '<p class="doux">Une correction après validation remet le texte « à valider ».</p><p><button class="b' + (p < 2 ? '' : ' n') + '" data-a="valider">C’est bon pour moi</button></p>' +
-    (p < 2 ? '<p><button class="b n" data-a="pret">C’est prêt : passer à « Préparé »</button></p>' : '<p><button class="b" data-a="lien_validation">Lien de validation' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p><p class="doux">Il valide ce qui parle en son nom ou le montre : légende, son post, le texte de la carte des réalisations.</p>' + lienCopier('validation')) +
+    (p < 2 ? '<p><button class="b n" data-a="pret">C’est prêt : passer à « Préparé »</button></p>' : '<p><button class="b" data-a="lien_validation">Lien de validation' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p><p class="doux">Il valide ce qui parle en son nom ou le montre : la légende, son post, le réel, la carte.</p>' + lienCopier('validation')) +
     '</div></div>';
 }
 const compteDe = c => state.v.comptes.find(x => x.compte === c) || {};
-// une case ne se coche que si la réalisation est à « Validé » et que le texte du compte l’est aussi (la fonction le revérifie)
-function cochable(c){
-  const u = c === 'instagram' || c === 'facebook' ? 'insta' : c === 'tuto_insta' ? 'tuto' : c, t = state.v.textes.find(x => x.usage === u);
-  return POS[state.v.carte.etape] >= POS.valide && !!(t && t.contenu.trim() && t.valide_admin_le && (!POUR_MAITRE.includes(u) || t.valide_maitre_le));
+// une case ne se coche que si la réalisation est à « Validé » et que le texte l'est aussi (la fonction le revérifie)
+function cochable(p){
+  if(POS[state.v.carte.etape] < POS.valide) return false;
+  if(!p.texte) return true;
+  const t = state.v.textes.find(x => x.usage === p.texte);
+  return !!(t && t.contenu.trim() && t.valide_admin_le && (!POUR_MAITRE.includes(p.texte) || t.valide_maitre_le));
 }
-const gris = (c, coche) => coche || cochable(c) ? '' : ' disabled title="à valider d’abord"';
-function dates(){
-  return '<table><tr><th>Compte</th><th>Prévu le</th><th>Programmé dans Metricool</th></tr>' + COMPTES.map(c => { const x = compteDe(c);
-    return '<tr><td><b>' + esc(nomLigne(c)) + '</b>' + (c === 'instagram' ? ' <small class="doux">jour J</small>' : '') + '</td><td><input type="date" data-prevu="' + c + '" value="' + esc(x.prevu_le || '') + '">' + (x.prevu_auto ? ' <small class="doux">proposée</small>' : '') + '</td><td>' + (c === 'carte' || c === 'blog' ? '—' : '<input type="checkbox" data-programme="' + c + '"' + (x.programme_le ? ' checked' : '') + gris(c, x.programme_le) + '>') + '</td></tr>'; }).join('') +
-    '</table><p class="doux">Posez la date d’Instagram : les autres sont proposées, et vous les changez comme vous voulez. L’heure se règle dans Metricool. Un compte ne se coche que si son texte est validé.</p>';
+function calendrier(){
+  const V = state.v, c = V.carte, n = c.tuto_numero ? ' ' + c.tuto_numero : '';
+  const rang = ComTri.publications().filter(p => !/^tuto/.test(p.id)).map(p => {
+    const x = compteDe(p.compte), vide = !ComTri.elements(p.bande).length, ok = cochable(p), blog = p.id === 'blog', carte = p.id === 'carte';
+    const nom = p.suite ? 'Tuto' + n + ' · ' + p.suite : p.nom;
+    const quand = blog ? '<span class="doux">plus tard</span>' : vide ? '<span class="doux">' + (p.id === 'story' ? 'pas de story' : 'rien à publier') + '</span>' : carte ? 'avec le carrousel' :
+      '<input type="date" data-prevu="' + p.compte + '" value="' + esc(x.prevu_le || '') + '">' + (x.prevu_le && !x.prevu_auto ? ' <small class="doux">choisie</small>' : '');
+    const metricool = blog || carte || vide ? '—' : ok || x.programme_le ? '<input type="checkbox" data-programme="' + p.compte + '" aria-label="programmé"' + (x.programme_le ? ' checked' : '') + '>' : '<small class="doux">' + (p.texte ? 'texte à valider' : 'à valider') + '</small>';
+    let ligne = '—';
+    if(!blog && !vide){
+      if(!ok && !x.en_ligne_le) ligne = '<input type="checkbox" disabled aria-label="en ligne">';
+      else ligne = '<input type="checkbox" data-ligne="' + p.compte + '" aria-label="en ligne"' + (x.en_ligne_le ? ' checked' : '') + '>' +
+        (!x.en_ligne_le ? '' : carte ? ' <a href="https://realisations.etsgesret.fr" target="_blank" rel="noopener">Voir sur la carte ↗</a>' :
+          (x.lien ? ' <a href="' + esc(x.lien) + '" target="_blank" rel="noopener">Voir ↗</a>' : ' <input type="url" data-lien="' + p.compte + '" placeholder="coller le lien">'));
+    }
+    return '<tr' + (vide && !blog ? ' class="vide"' : '') + '><td><b>' + esc(nom) + '</b></td><td>' + esc(p.ou) + '</td><td>' + quand + '</td><td>' + metricool + '</td><td>' + ligne + '</td></tr>';
+  }).join('');
+  return '<p class="sortie"><b>Sortie (jour J)</b> <input type="date" data-sortie value="' + esc(c.sortie_le || '') + '"> <span class="doux">les autres dates suivent ; chacune reste modifiable</span></p>' +
+    '<div class="defile"><table><tr><th>Publication</th><th>Où</th><th>Quand</th><th>Metricool</th><th>En ligne</th></tr>' + rang + '<tr><td colspan="5">' + versTutos() + '</td></tr>' +
+    '<tr class="temps"><td><b>Temps de traitement</b></td><td colspan="4"><b data-temps="total">' + duree(secondes(c.temps)) + '</b> <span class="doux" data-temps="detail">' + detailTemps(c.temps) + '</span></td></tr></table></div>';
 }
-function enLigne(){
-  return '<table><tr><th>Compte</th><th>En ligne</th><th>Le</th><th>Lien</th></tr>' + COMPTES.map(c => { const x = compteDe(c);
-    if(c === 'blog') return '<tr><td><b>' + esc(nomLigne(c)) + '</b></td><td colspan="3" class="doux">plus tard</td></tr>';
-    const voir = c === 'carte' ? (x.en_ligne_le ? '<a href="https://realisations.etsgesret.fr" target="_blank" rel="noopener">Voir sur la carte des réalisations ↗</a>' : '') : (x.lien ? '<a href="' + esc(x.lien) + '" target="_blank" rel="noopener">Voir ↗</a> ' : '') + (x.en_ligne_le ? '<input type="url" data-lien="' + c + '" value="' + esc(x.lien || '') + '" placeholder="coller le lien">' : '');
-    return '<tr><td><b>' + esc(nomLigne(c)) + '</b></td><td><input type="checkbox" data-ligne="' + c + '"' + (x.en_ligne_le ? ' checked' : '') + gris(c, x.en_ligne_le) + '></td><td>' + (x.en_ligne_le ? dateFr(x.en_ligne_le) : '') + '</td><td>' + voir + '</td></tr>'; }).join('') + '</table>';
-}
+
 function vueVolet(){
   const V = state.v, c = V.carte, n = jours(c.depuis);
-  const dit = quoi(Object.assign({}, c, { fichiers:V.fichiers.length, vocal:V.fichiers.some(f => f.type === 'son'), dates:V.comptes.filter(x => x.prevu_le).map(x => x.prevu_le) })).split(' · ')[0];
+  const dit = quoi(Object.assign({}, c, { fichiers:V.fichiers.length, vocal:V.fichiers.some(f => f.type === 'son'), dates:V.comptes.filter(x => x.prevu_le && ComTri.publications().some(p => p.compte === x.compte && ComTri.elements(p.bande).length)).map(x => x.prevu_le) })).split(' · ')[0];
   const etat = c.etape === 'publie' ? 'Publié' : c.etape === 'attendu' ? dit.charAt(0).toUpperCase() + dit.slice(1) : ETAT[c.etape] + ' · ' + dit;
   return '<div class="voile" data-a="fermer"></div><div class="volet" id="volet"><div class="tete"><h1>' + esc(c.nom).toUpperCase() + (c.ville ? ' · ' + esc(c.ville) : '') + '</h1><span>' + esc(etat) + '</span>' + pastille(c.attend) + (n && c.etape !== 'publie' ? '<span>' + n + ' j</span>' : '') + '<button class="b" data-a="fermer">Fermer</button></div>' +
-    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['dates','Dates'],['ligne','En ligne']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
-    ({ visuels, textes, dates, ligne:enLigne })[state.onglet]() +
-    '<details' + (state.histo ? ' open' : '') + '><summary>Historique</summary>' + (state.v.journal.map(j => '<p class="doux">' + pastille(j.qui, ' mini') + ' ' + esc(dateFr(j.quand, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + ' · ' + esc(j.quoi.replace(/(insta|linkedin_atelier|linkedin_maitre|tuto_insta|tuto|reel|carte|blog|instagram|facebook)$/, m => /^En ligne/.test(j.quoi) ? nomLigne(m) : nomCompte(m))) + '</p>').join('') || '<p class="doux">Rien encore.</p>') + '</details></div>';
+    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['calendrier','Calendrier']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
+    ({ visuels, textes, calendrier })[state.onglet]() +
+    '<details' + (state.histo ? ' open' : '') + '><summary>Historique</summary>' + (state.v.journal.map(j => '<p class="doux">' + pastille(j.qui, ' mini') + ' ' + esc(dateFr(j.quand, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + ' · ' + esc(j.quoi.replace(/(insta|linkedin_atelier|linkedin_maitre|tuto_insta|tuto|reel|carte|blog|story|instagram|facebook)$/, m => nomCompte(m))) + '</p>').join('') || '<p class="doux">Rien encore.</p>') + '</details></div>';
 }
 function rendre(){
   const ancien = $('volet'), haut = ancien ? ancien.scrollTop : 0, t = $('texte');
   if(t && state.v){ const e = texteDe(t.dataset.u); if(t.value !== (e ? e.contenu : '')) state.brouillon[t.dataset.u] = t.value; }
   const nav = '<nav class="topnav">' + (typeof navAtelierHtml === 'function' ? navAtelierHtml(state.est, { actif:'realisations' }) : '') + '</nav>';
   $('app').innerHTML = nav + '<main>' + vueMur() + '</main>' + (state.v ? vueVolet() : '');
+  if(window.ComTri) ComTri.rafraichir();
   if($('volet')) $('volet').scrollTop = haut;
   document.body.style.overflow = state.v ? 'hidden' : '';
 }
@@ -273,9 +327,10 @@ document.addEventListener('click', async e => {
   if(d.texte){ rendre(); state.usage = d.texte; const t = $('texte'); if(t) t.dataset.u = d.texte, t.value = d.texte in state.brouillon ? state.brouillon[d.texte] : (texteDe(d.texte) || {}).contenu || ''; return rendre(); }
   const a = d.a;
   if(a === 'fermer') return fermer();
+  if(a === 'tutos') return toast('La page Tutos n’est pas encore construite : voir l’esquisse.');
   if(a === 'reglages'){ state.reglages = !state.reglages; return rendre(); }
   if(a === 'enregistrer'){
-    const v = { admin:$('pAdmin').value.trim(), maitre:$('pMaitre').value.trim(), communication:$('pCom').value.trim(), atelier:$('pAtelier').value.trim(), compte_tuto:$('pTuto').value.trim(), j_tuto:$('pJTuto').value, j_reel:$('pJReel').value };
+    const v = { admin:$('pAdmin').value.trim(), maitre:$('pMaitre').value.trim(), communication:$('pCom').value.trim(), atelier:$('pAtelier').value.trim(), compte_tuto:$('pTuto').value.trim(), j_tuto:$('pJTuto').value, j_reel:$('pJReel').value, j_story:$('pJStory').value, j_linkedin:$('pJLinkedin').value, j_tuto2:$('pJTuto2').value };
     return faire('reglages', v, () => { state.prenoms = v; state.reglages = false; });
   }
   if(a === 'copier'){ const u = $('url'); u.select(); try { await navigator.clipboard.writeText(u.value); b.textContent = 'Copié'; } catch(x){ document.execCommand('copy'); } return; }
@@ -300,6 +355,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const x = e.target, d = x.dataset;
   if(x.id === 'texte') return faire('texte', { usage:d.u, contenu:x.value });
+  if(d.sortie !== undefined) return faire('sortie', { date:x.value });
   if(d.prevu) return faire('prevu', { compte:d.prevu, date:x.value });
   if(d.programme) return faire('programme', { compte:d.programme, valeur:x.checked });
   if(d.ligne) return faire('en_ligne', { compte:d.ligne, valeur:x.checked, lien:compteDe(d.ligne).lien || '' });
@@ -312,25 +368,51 @@ function morceau(url, corps, plage){
     x.onload = () => { let id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch(e){} const m = /-(\d+)$/.exec(x.status === 308 ? x.getResponseHeader('Range') || '' : ''); ok({ status:x.status, id, recu:m ? Number(m[1]) + 1 : null }); };
     x.onerror = x.ontimeout = () => ok({ status:0 }); x.timeout = 180000; x.send(corps); });
 }
+async function envoyerMorceaux(url, f, dire){
+  let pos = 0, id = '', rates = 0;
+  while(!id){
+    const fin = Math.min(pos + 8388608, f.size), r = await morceau(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + f.size);
+    if(r.status === 200 || r.status === 201) id = r.id;
+    else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; rates = 0; dire('envoi ' + Math.round(pos / f.size * 100) + ' %'); }
+    else { if(++rates > 5) throw new Error('L’envoi s’est arrêté. Recommencez.'); await new Promise(o => setTimeout(o, rates * 3000));
+      const q = await morceau(url, null, 'bytes */' + f.size); if(q.status === 308) pos = q.recu != null ? q.recu : pos; else if(q.status === 200 || q.status === 201) id = q.id; }
+  }
+  return id;
+}
+async function avecGarde(travail){
+  const garde = ev => { ev.preventDefault(); ev.returnValue = ''; };
+  window.addEventListener('beforeunload', garde);
+  try { return await travail(); } finally { window.removeEventListener('beforeunload', garde); }
+}
 async function envoyerMontage(f, dire){
   if(!state.v) throw new Error('Rouvrez la réalisation.');
   const dossier = state.v.carte.id;
-  const garde = ev => { ev.preventDefault(); ev.returnValue = ''; };
-  window.addEventListener('beforeunload', garde);
-  try {
+  await avecGarde(async () => {
     dire('Envoi…');
     const { url } = await appel('montage_envoi', { dossier, nom:f.name, type:f.type || 'video/mp4', taille:f.size });
-    let pos = 0, id = '', rates = 0;
-    while(!id){
-      const fin = Math.min(pos + 8388608, f.size), r = await morceau(url, f.slice(pos, fin), 'bytes ' + pos + '-' + (fin - 1) + '/' + f.size);
-      if(r.status === 200 || r.status === 201) id = r.id;
-      else if(r.status === 308){ pos = r.recu != null ? r.recu : fin; rates = 0; dire('Envoi ' + Math.round(pos / f.size * 100) + ' %'); }
-      else { if(++rates > 5) throw new Error('L’envoi du montage s’est arrêté. Recommencez.'); await new Promise(o => setTimeout(o, rates * 3000));
-        const q = await morceau(url, null, 'bytes */' + f.size); if(q.status === 308) pos = q.recu != null ? q.recu : pos; else if(q.status === 200 || q.status === 201) id = q.id; }
-    }
+    const id = await envoyerMorceaux(url, f, dire);
     await faire('montage_fichier', { dossier, id, nom:f.name, taille:f.size });
     delete state.images[dossier]; images(dossier);
-  } finally { window.removeEventListener('beforeunload', garde); }
+  });
+}
+const TYPES = { m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', mp4:'video/mp4', mov:'video/quicktime', heic:'image/heic', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png' };
+function dureeLocale(f, type){
+  if(!/^(video|audio)\//.test(type)) return Promise.resolve(null);
+  return new Promise(ok => { const m = document.createElement(type.startsWith('video') ? 'video' : 'audio'), u = URL.createObjectURL(f);
+    const fin = v => { URL.revokeObjectURL(u); ok(v); }; setTimeout(() => fin(null), 8000);
+    m.preload = 'metadata'; m.onloadedmetadata = () => fin(isFinite(m.duration) ? m.duration : null); m.onerror = () => fin(null); m.src = u; });
+}
+/* un fichier choisi avec « Ajouter » : envoyé dans le Drive, sauf s'il y est déjà */
+async function envoyerFichier(dossier, f, dire){
+  const type = f.type || TYPES[f.name.split('.').pop().toLowerCase()] || '';
+  return await avecGarde(async () => {
+    dire('préparation');
+    const r = await appel('ajout_envoi', { dossier, nom:f.name, type, taille:f.size });
+    if(r.deja) return 'deja';
+    const id = await envoyerMorceaux(r.url, f, dire);
+    await appel('ajout_fichier', { dossier, id, nom:f.name, type, taille:f.size, duree:await dureeLocale(f, type), modifie:f.lastModified });
+    return 'envoye';
+  });
 }
 $('montage').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f || !state.v) return;
@@ -338,7 +420,7 @@ $('montage').onchange = async e => {
   catch(x){ toast(x.message); }
   rendre();
 };
-ComBandes.brancher({ state, faire, appel, rendre, toast, esc, chez, envoyerMontage, suppr, poids });
+ComTri.brancher({ state, faire, appel, rendre, toast, esc, chez, envoyerMontage, envoyerFichier, images, suppr, poids });
 
 (async () => {
   const message = t => $('app').innerHTML = '<main><p>' + esc(t) + '</p></main>';

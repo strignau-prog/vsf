@@ -6,7 +6,7 @@
   const FORMATS = { '9:16':[1080, 1920, 'vertical (réel, story)'], '4:5':[1080, 1350, 'portrait (fil Instagram, LinkedIn)'], '1:1':[1080, 1080, 'carré'] };
   const locaux = new Map();                  // nom|taille -> { fichier, url }
   const cle = (nom, taille) => nom + '|' + (taille || '');
-  const trouver = f => locaux.get(cle(f.nom, f.taille)) || [...locaux.values()].find(x => x.fichier.name === f.nom) || null;
+  const trouver = f => locaux.get(cle(f.nom, f.taille)) || [...locaux.values()].reverse().find(x => x.fichier.name === f.nom) || null;
   function ajouterLocaux(liste){
     for(const f of liste) if(!locaux.has(cle(f.name, f.size))) locaux.set(cle(f.name, f.size), { fichier:f, url:URL.createObjectURL(f) });
   }
