@@ -187,9 +187,10 @@ async function navAtelierDroits(){
     montrer('.navPres', infos.pdf);
     montrer('.mFormation', infos.formation);
     montrer('.mAdmin', infos.admin);
-    // Publications : ouvert au super administrateur pendant l'essai ; les autres comptes voient « à venir ».
-    montrer('.navPubli', infos.admin);
-    if(infos.admin) document.querySelectorAll('nav.topnav .navPubliAvenir').forEach(el => { el.hidden = true; });
+    // Publications : ouvert au super administrateur et au maître artisan pendant l'essai ; les autres comptes voient « à venir ».
+    const publications = infos.admin || infos.tableau;
+    montrer('.navPubli', publications);
+    if(publications) document.querySelectorAll('nav.topnav .navPubliAvenir').forEach(el => { el.hidden = true; });
     // Maître artisan et super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
     montrer('.navCal', infos.tableau);
     if(infos.tableau) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });

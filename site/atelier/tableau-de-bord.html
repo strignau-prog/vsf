@@ -489,7 +489,7 @@ function accueil(){
     volet('Les projets clients', ouvrir('#projets'), `<div class="tu7">${tuiles}</div>
       ${inconnus ? `<span class="alerte">${inconnus} projet(s) non classé(s)</span>` : ''}
       <span class="sous">Estimation en ligne : ${estim} · <a href="atelier-compte.html?est=${EST}">Changer →</a></span>`),
-    volet('La communication', SUPER ? ouvrir('communication.html') : '', voletCom()),
+    volet('La communication', ouvrir('communication.html'), voletCom()),
     volet('La prospection', ouvrir('#prospection'), x ? `<div class="rang"><div><span class="gros">${nf(x.v.length)}</span><span class="sous">pistes · + ${nf(x.nouveaux)} ce mois</span></div>
           <div><span class="gros">${x.aDesMails ? nf(x.mailsHg) : '–'}</span><span class="sous">mails Premium · Cible 2 : ${x.aDesMails ? nf(x.mailsCommerces) : '–'}</span></div></div>
         <span class="sous">Premium : <b>${nf(x.hg.length)}</b>, dont prescripteurs : ${nf(x.prescripteurs)}</span>
@@ -524,7 +524,7 @@ function accueil(){
       <a href="#prospection"><b>Prospection</b><span class="gros">${x ? nf(x.v.length) : '–'}</span><small>pistes</small></a>
       <a href="#prospection"><b>Premium signés</b><span class="gros">${x ? x.signes || 0 : '–'} / ${r.objectif_haut_de_gamme}</span><small>${x ? nf(x.contactes.length) : '–'} contactés</small></a>
       <a href="#projets"><b>Projets clients</b><span class="gros">${ouverts.length}</span><small>en cours</small></a>
-      <a href="${SUPER ? 'communication.html' : '#'}"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
+      <a href="communication.html"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
       <a href="../constructeur.html"><b>Parcours</b><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><small>leçons</small></a>
       <a href="#route"><b>Mise en route</b><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><small>en service</small></a>
       <a href="#fixe" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>Coûts digitaux</b><span>${eu(totalCouts())}</span></a>

@@ -436,9 +436,11 @@ ComTri.brancher({ state, faire, appel, rendre, toast, esc, chez, envoyerMontage,
   try {
     const { data:{ session } } = await sb.auth.getSession();
     if(!session){ location.href = 'connexion-dossier.html?suite=' + encodeURIComponent('communication.html' + location.search); return; }
-    if((await sb.rpc('vsf_est_super_admin')).data !== true) return message('Cette page est réservée à l’administrateur pendant l’essai.');
+    // la base ne rend les réglages du tableau de bord qu'à l'administrateur et au maître artisan
+    const atelier = ((await sb.from('tdb_reglages').select('establishment_id').limit(1)).data || [])[0]?.establishment_id;
+    if(!atelier && (await sb.rpc('vsf_est_super_admin')).data !== true) return message('Cette page est réservée à l’administrateur et au maître artisan pendant l’essai.');
     const q = new URLSearchParams(location.search);
-    state.est = q.get('est') || ((await sb.from('tdb_reglages').select('establishment_id').limit(1)).data || [])[0]?.establishment_id || localStorage.getItem('ac_current_est_v1') || '';
+    state.est = q.get('est') || atelier || localStorage.getItem('ac_current_est_v1') || '';
     await mur(); rendre();
     if(q.get('d')) ouvrir(q.get('d'));
   } catch(e){ message(e.message); }
