@@ -255,6 +255,14 @@ function versTutos(){
   const n = state.v.carte.tuto_numero, envoyes = ComTri.elements('tuto').length;
   return !n && !envoyes ? '<p class="sans"><span>Tuto</span><span class="doux">aucun fichier envoyé</span></p>' : '<button class="u versTutos" data-a="tutos"><span>Tuto' + (n ? ' ' + n : '') + ' → ouvrir dans Tutos</span></button>';
 }
+// le vocal du chantier, à écouter pendant qu'on écrit : une petite fenêtre à côté, le texte reste sous les yeux
+function leVocal(){
+  const l = state.v.fichiers.filter(f => f.type === 'son');
+  if(!l.length) return '<span class="doux" style="margin-left:18px;align-self:center">pas de vocal déposé</span>';
+  const mn = s => Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0');
+  return l.map(f => '<a class="b" href="' + esc(f.lien) + '" target="_blank" rel="noopener" title="' + esc(f.nom) + '" style="margin-left:18px;text-decoration:none;font-weight:700;white-space:nowrap;align-self:center" onclick="window.open(this.href,\'vocal\',\'width=480,height=560\');return false">▶ Écouter le vocal' +
+    (f.duree_s ? ' <span class="doux">' + mn(Number(f.duree_s)) + '</span>' : '') + '</a>').join('');
+}
 function textes(){
   const u = state.usage, t = texteDe(u), V = state.v, p = POS[V.carte.etape], pubs = ComTri.publications();
   const pub = x => pubs.find(y => y.texte === x);
@@ -304,7 +312,7 @@ function vueVolet(){
   const dit = quoi(Object.assign({}, c, { fichiers:V.fichiers.length, vocal:V.fichiers.some(f => f.type === 'son'), dates:V.comptes.filter(x => x.prevu_le && ComTri.publications().some(p => p.compte === x.compte && ComTri.elements(p.bande).length)).map(x => x.prevu_le) })).split(' · ')[0];
   const etat = c.etape === 'publie' ? 'Publié' : c.etape === 'attendu' ? dit.charAt(0).toUpperCase() + dit.slice(1) : ETAT[c.etape] + ' · ' + dit;
   return '<div class="voile" data-a="fermer"></div><div class="volet" id="volet"><div class="tete"><h1>' + esc(c.nom).toUpperCase() + (c.ville ? ' · ' + esc(c.ville) : '') + '</h1><span>' + esc(etat) + '</span>' + pastille(c.attend) + (n && c.etape !== 'publie' ? '<span>' + n + ' j</span>' : '') + '<button class="b" data-a="fermer">Fermer</button></div>' +
-    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['calendrier','Calendrier']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
+    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['calendrier','Calendrier']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + (state.onglet === 'textes' ? leVocal() : '') + '</div>' +
     ({ visuels, textes, calendrier })[state.onglet]() +
     '<details' + (state.histo ? ' open' : '') + '><summary>Historique</summary>' + (state.v.journal.map(j => '<p class="doux">' + pastille(j.qui, ' mini') + ' ' + esc(dateFr(j.quand, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + ' · ' + esc(j.quoi.replace(/(insta|linkedin_atelier|linkedin_maitre|tuto_insta|tuto|reel|carte|blog|story|instagram|facebook)$/, m => nomCompte(m))) + '</p>').join('') || '<p class="doux">Rien encore.</p>') + '</details></div>';
 }
