@@ -82,7 +82,7 @@ function navAtelierActif(opts){
   }
   if(page === 'dossier-presentation') return '';   // ancienne version : elle n'est dans aucune entrée
   const parPage = {
-    'strategie-atelier':'pilotage', 'prospection':'clients',
+    'strategie-atelier':'pilotage', 'calendrier':'pilotage', 'prospection':'clients',
     'client-projet':'chantiers', 'devis-client':'chantiers', 'devis-interne':'chantiers', 'dossier-presentation-v2':'chantiers', 'poncifs-optimisation':'chantiers',
     'communication':'communication', 'realisations-atelier':'communication', 'stock-atelier':'atelier', 'constructeur-test':'formation', 'constructeur':'formation'
   };
@@ -112,7 +112,7 @@ function navAtelierHtml(estId, opts){
     <button type="button" class="mToggle" aria-expanded="false"><span class="m">Menu</span><span class="f">Fermer</span></button>
     <div class="mListe">${
       groupe('pilotage', 'Pilotage',
-        lien('Stratégie atelier', u('strategie-atelier.html')) + bientot('Diagnostic') + bientot('Preuves EPV'))}${
+        lien('Stratégie atelier', u('strategie-atelier.html')) + lien('Calendrier', b+'calendrier.html', ' class="navCal" hidden') + bientot('Diagnostic') + bientot('Preuves EPV'))}${
       groupe('clients', 'Clients',
         lien('Prospection', b+'prospection.html') +
         lien('Propositions ↗', 'https://propositions.etsgesret.fr/admin', dehors) +
@@ -191,6 +191,7 @@ async function navAtelierDroits(){
     montrer('.navPubli', infos.admin);
     if(infos.admin) document.querySelectorAll('nav.topnav .navPubliAvenir').forEach(el => { el.hidden = true; });
     // Maître artisan et super administrateur : « Maurice » ouvre le tableau de bord. Pour les autres comptes, rien ne change.
+    montrer('.navCal', infos.tableau);
     if(infos.tableau) document.querySelectorAll('nav.topnav a.mMarque').forEach(el => { el.setAttribute('href', (window.navAtelierBase || '') + 'tableau-de-bord.html'); });
     if(infos.prenom) document.querySelectorAll('nav.topnav .mPrenom').forEach(el => { el.textContent = infos.prenom; });
   }catch(e){ console.error(e); }

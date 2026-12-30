@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Calendrier · Maurice</title>
+<script src="boite-message.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="atelier-nav.js"></script>
+<script src="calendrier.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+body{margin:0;background:#fff;color:#111;font:14px/1.4 Inter,Arial,sans-serif}
+main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-height:520px;display:flex;flex-direction:column;gap:7px;padding:10px clamp(12px,2vw,28px)}
+h1{margin:0;font-size:21px;font-weight:800}
+button,input,select{font:inherit;color:#111}
+a{color:#111}
+.barre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.b button{border:0;background:#f5f5f4;padding:5px 12px;cursor:pointer;font-size:13px}.b button.on{background:#111;color:#fff;font-weight:700}
+.fin{margin-left:auto;display:flex;gap:12px;align-items:center}
+.plein{background:#111;color:#fff;border:0;border-radius:999px;padding:6px 15px;font-weight:700;cursor:pointer}
+.filtres button{border:0;background:#f5f5f4;padding:3px 9px;font-size:12px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.filtres button.non{opacity:.4;text-decoration:line-through}
+.pt{width:9px;height:9px;border-radius:2px;display:inline-block;background:var(--c)}
+.rond{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;background:var(--c);flex:none}
+.vue{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+.g{display:grid;gap:4px}
+.qui{display:flex;gap:6px;align-items:center;font-weight:700;overflow:hidden;white-space:nowrap}
+.lab{font-size:11px;color:#888}
+.pile{display:flex;flex-direction:column;gap:3px}
+.heures{flex:1;min-height:0;display:grid;gap:4px}
+.h,.c{position:relative}
+.h span{position:absolute;right:2px;font-size:10px;color:#888;transform:translateY(-6px)}
+.c{background:repeating-linear-gradient(#f7f7f5 0,#f7f7f5 calc(10% - 1px),#e6e6e3 calc(10% - 1px),#e6e6e3 10%);cursor:copy}
+.e{display:block;border:0;border-left:3px solid var(--c);background:#f3f3f1;background:color-mix(in srgb,var(--c) 13%,#fff);padding:2px 6px;font-size:11.5px;line-height:1.25;text-align:left;text-decoration:none;overflow:hidden;cursor:pointer;width:100%}
+.e.t{position:absolute;left:2px;right:2px;width:auto;display:flex;flex-direction:column;justify-content:flex-start}
+.e.auto{background:#fff;border-left-style:dashed;outline:1px dashed var(--c);outline-offset:-1px}
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;z-index:200;padding:12px}
+.fiche{background:#fff;width:440px;max-width:100%;max-height:100%;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.fiche label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#666}
+.fiche input,.fiche select{border:0;border-bottom:1.5px solid #111;padding:4px 0;background:transparent;font-size:14px;color:#111}
+.fiche .deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fiche .qs{display:flex;flex-wrap:wrap;gap:12px}.fiche .qs label{flex-direction:row;align-items:center;gap:5px;color:#111;font-size:13.5px}
+.lienb{border:0;background:none;padding:0;text-decoration:underline;cursor:pointer}
+.note{font-size:12.5px;color:#666}
+.skol{display:inline-block;background:#111;color:#fff;font-style:normal;font-size:8.5px;font-weight:900;letter-spacing:.06em;padding:0 4px;border-radius:3px;margin-right:4px;vertical-align:1px}
+.mois{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:3px}
+.mois.tetes{flex:none;grid-auto-rows:auto;font-size:11px;color:#888}
+.mois>div{background:#f7f7f5;padding:2px 3px;display:flex;flex-direction:column;gap:2px;overflow:hidden;cursor:pointer}
+.mois>div.hors{opacity:.45}
+.mois>div>b{font-size:12px;align-self:flex-start}.mois>div>b.auj{background:#111;color:#fff;padding:0 5px}
+.mois .e{white-space:nowrap;text-overflow:ellipsis;flex:none;font-size:11px;padding:0 4px}
+.liens{display:flex;flex-direction:column;gap:8px}
+.liens>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.liens b{min-width:90px}
+@media(max-width:700px){
+  main{height:auto}
+  .vue{overflow-x:auto}.g,.heures{min-width:560px}
+  .heures{flex:none;height:520px}
+  .mois{flex:none;grid-auto-rows:minmax(58px,auto)}.mois.tetes{grid-auto-rows:auto}
+  .mois .e{font-size:0;height:6px;padding:0;border:0;background:var(--c)}.mois .e.auto{outline:1px dashed var(--c);background:#fff}
+  .fin{margin-left:0}
+}
+</style>
+</head>
+<body>
+<nav class="topnav" id="nav"></nav>
+<main id="m"><p class="note">Chargement…</p></main>
+<div id="f"></div>
+<script>
+const sb = supabase.createClient('https://uuuigousvpijskbdhcal.supabase.co', 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const AUJ = CAL.iso(new Date());
+const PARAM = new URLSearchParams(location.search);
+const fr = (s, opt) => new Date(s + 'T12:00:00').toLocaleDateString('fr-FR', opt);
+const COULEURS = { chantier:'#8a5a12', rendez_vous:'#1d4e89', publication:'#2f6b3c', tournage:'#6b3fa0', stage:'#b0462f', jalon:'#111111', auto:'#b8860b', autre:'#666666' };
+const SAISIS = { rendez_vous:'Rendez-vous', chantier:'Chantier', tournage:'Tournage', stage:'Stage', autre:'Autre' };
+let EST = null, D = null, JOUR = /^\d{4}-\d{2}-\d{2}$/.test(PARAM.get('le') || '') ? PARAM.get('le') : AUJ, MODE = location.hash === '#semaine' ? 'semaine' : location.hash === '#mois' ? 'mois' : 'jour';
+let SUPER = false;
+const MASQUES = new Set();
+
+async function demarrer(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ location.href = 'connexion-dossier.html?suite=calendrier.html'; return; }
+  EST = PARAM.get('est');
+  if(!EST){ const r = await sb.from('tdb_reglages').select('establishment_id').limit(1); EST = r.data && r.data[0] && r.data[0].establishment_id; }
+  // Le droit est vérifié par la base, comme pour le tableau de bord.
+  const droit = await sb.rpc('tdb_peut_lire', { p_est: EST });
+  if(droit.data !== true){ location.replace('client-projet.html' + (EST ? '?est=' + EST : '')); return; }
+  $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
+  SUPER = (await sb.rpc('vsf_est_super_admin')).data === true;
+  await charger();
+  // un rendez-vous préparé depuis une autre page : calendrier.html?ajouter=rendez_vous&titre=…&ville=…
+  if(SAISIS[PARAM.get('ajouter')] && D.pret) fiche(null, { type:PARAM.get('ajouter'), titre:PARAM.get('titre') || '', ville:PARAM.get('ville') || '' });
+}
+async function charger(){ D = await CAL.charger(sb, EST); dessiner(); }
+
+const visibles = s => CAL.duJour(D, s).filter(e => !MASQUES.has(e.type));
+const coul = e => `--c:${COULEURS[e.type] || COULEURS.autre}`;
+const rond = p => `<span class="rond" style="--c:${esc(p.couleur)}">${esc(p.prenom.charAt(0))}</span>`;
+function puce(e, texte, extra, style){
+  const titre = [e.titre, e.ville, e.note, e.debut ? e.debut + (e.finh ? ' – ' + e.finh : '') : ''].filter(Boolean).join(' · ');
+  return `<button type="button" class="e ${e.type}${extra || ''}" style="${coul(e)}${style || ''}" data-ev="${esc(e.id)}" title="${esc((e.skol ? 'SKOL · ' : '') + titre)}">${e.skol ? '<i class="skol">SKOL</i>' : ''}${texte}</button>`;
+}
+const libelle = e => `<b>${esc(e.titre)}</b>${e.ville ? ' · ' + esc(e.ville) : ''}${e.note ? (e.type === 'auto' ? ' (auto, ' + esc(e.note) + ')' : ' · ' + esc(e.note)) : ''}`;
+const echelle = () => `<div class="h">${[8,10,12,14,16].map((h, i) => `<span style="top:${i * 20}%">${h} h</span>`).join('')}</div>`;
+
+function vueJour(){
+  const P = D.personnes, ev = visibles(JOUR), cols = `style="grid-template-columns:44px repeat(${P.length},minmax(0,1fr))"`;
+  const de = p => ev.filter(e => e.qui.includes(p.id));
+  return `<div class="g" ${cols}><span></span>${P.map(p => `<span class="qui">${rond(p)}${esc(p.prenom)}</span>`).join('')}</div>
+    <div class="g" ${cols}><span class="lab">journée</span>${P.map(p => `<span class="pile">${de(p).filter(e => !e.debut).map(e => puce(e, libelle(e))).join('')}</span>`).join('')}</div>
+    <div class="heures" ${cols}>${echelle()}${P.map(p => `<div class="c" data-qui="${p.id}">${de(p).filter(e => e.debut).map(e => { const x = CAL.place(e); return puce(e, `<b>${esc(e.titre)}</b><span>${e.debut}${e.ville ? ' · ' + esc(e.ville) : ''}</span>`, ' t', `;top:${x.haut}%;height:${x.taille}%`); }).join('')}</div>`).join('')}</div>`;
+}
+function vueSemaine(){
+  const l = CAL.lundi(JOUR), S = [0,1,2,3,4,5,6].map(i => CAL.plus(l, i)), cols = 'style="grid-template-columns:44px repeat(7,minmax(0,1fr))"';
+  const init = e => D.personnes.filter(p => e.qui.includes(p.id)).map(rond).join('');
+  // les chantiers de plusieurs jours en bande au-dessus
+  const longs = D.ev.filter(e => !MASQUES.has(e.type) && e.fin > e.le && e.fin >= S[0] && e.le <= S[6]);
+  const bandes = longs.map(e => { const a = e.le < S[0] ? 0 : S.indexOf(e.le), b = e.fin > S[6] ? 6 : S.indexOf(e.fin);
+    return `<div class="g" ${cols}><span class="lab"></span>${puce(e, init(e) + ' ' + libelle(e), '', `;grid-column:${a + 2}/span ${b - a + 1}`)}</div>`; }).join('');
+  const courts = s => visibles(s).filter(e => !(e.fin > e.le));
+  return `<div class="g" ${cols}><span></span>${S.map(s => `<b><button type="button" class="lienb" data-jour="${s}" style="text-decoration:none;font-weight:800${s === AUJ ? ';background:#111;color:#fff;padding:0 6px' : ''}">${fr(s, { weekday:'short', day:'numeric' })}</button></b>`).join('')}</div>
+    ${bandes}
+    <div class="g" ${cols}><span class="lab">journée</span>${S.map(s => `<span class="pile">${courts(s).filter(e => !e.debut).map(e => puce(e, init(e) + ' ' + esc(e.titre))).join('')}</span>`).join('')}</div>
+    <div class="heures" ${cols}>${echelle()}${S.map(s => `<div class="c" data-le="${s}">${courts(s).filter(e => e.debut).map(e => { const x = CAL.place(e); return puce(e, `<span>${init(e)} ${esc(e.titre)}</span>`, ' t', `;top:${x.haut}%;height:${x.taille}%`); }).join('')}</div>`).join('')}</div>`;
+}
+function vueMois(){
+  const premier = JOUR.slice(0, 8) + '01', mois = JOUR.slice(0, 7), cases = [];
+  // des semaines entières, du lundi qui précède le 1er au dimanche qui suit la fin du mois
+  for(let s = CAL.lundi(premier); s.slice(0, 7) <= mois || cases.length % 7; s = CAL.plus(s, 1)) cases.push(s);
+  const maxi = cases.length > 35 ? 2 : 3;
+  return `<div class="mois tetes">${['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(j => `<span>${j}</span>`).join('')}</div>
+    <div class="mois">${cases.map(s => { const ev = visibles(s);
+      return `<div data-voir="${s}" class="${s.slice(0, 7) === mois ? '' : 'hors'}"><b class="${s === AUJ ? 'auj' : ''}">${Number(s.slice(8))}</b>${ev.slice(0, maxi).map(e => puce(e, esc(e.titre))).join('')}${ev.length > maxi ? `<span class="lab">+ ${ev.length - maxi}</span>` : ''}</div>`; }).join('')}</div>`;
+}
+function dessiner(){
+  const l = CAL.lundi(JOUR);
+  const t = MODE === 'jour' ? fr(JOUR, { weekday:'long', day:'numeric', month:'long', year:'numeric' }) : MODE === 'mois' ? fr(JOUR, { month:'long', year:'numeric' }) : `${fr(l, { day:'numeric', month:'short' })} – ${fr(CAL.plus(l, 6), { day:'numeric', month:'short', year:'numeric' })}`;
+  $('m').innerHTML = `<div class="barre"><h1>Calendrier</h1><span class="b"><button type="button" data-pas="-1" aria-label="Avant">‹</button></span>
+      <b>${t.charAt(0).toUpperCase() + t.slice(1)}${MODE === 'mois' ? '' : ' · semaine ' + CAL.semaine(JOUR)}</b><span class="b"><button type="button" data-pas="1" aria-label="Après">›</button></span>
+      <span class="b"><button type="button" data-mode="jour" class="${MODE === 'jour' ? 'on' : ''}">Jour</button><button type="button" data-mode="semaine" class="${MODE === 'semaine' ? 'on' : ''}">Semaine</button><button type="button" data-mode="mois" class="${MODE === 'mois' ? 'on' : ''}">Mois</button></span>
+      <span class="fin">${JOUR !== AUJ ? '<button type="button" class="lienb" data-jour-auj>aujourd’hui</button>' : ''}${D.complet ? '<button type="button" class="lienb" data-abonner>Outlook / Google</button>' : ''}${D.pret ? '<button type="button" class="plein" data-ajouter>+ Ajouter</button>' : '<span class="note">Saisie possible après la migration 126.</span>'}</span></div>
+    <div class="barre filtres">${Object.entries(CAL.TYPES).filter(([k]) => k !== 'autre' && (k !== 'publication' || D.complet)).map(([k, v]) => `<button type="button" data-type="${k}" class="${MASQUES.has(k) ? 'non' : ''}"><i class="pt" style="--c:${COULEURS[k]}"></i>${v}</button>`).join('')}</div>
+    <div class="vue">${MODE === 'jour' ? vueJour() : MODE === 'mois' ? vueMois() : vueSemaine()}</div>`;
+}
+
+/* ---------- ajouter, modifier ---------- */
+function fiche(e, defaut){
+  const v = e ? e.saisi : { type:'rendez_vous', titre:'', ville:'', le:JOUR, fin:'', debut:'', fin_heure:'', presents:[], ...defaut };
+  const P = D.personnes.filter(p => p.id !== 'atelier');
+  $('f').innerHTML = `<div class="voile" data-fermer><form class="fiche" id="ev" data-id="${e ? e.saisi.id : ''}">
+    <b>${e ? 'Modifier' : 'Ajouter'}</b>
+    <label>Quoi<select name="type">${Object.entries(SAISIS).map(([k, t]) => `<option value="${k}"${k === v.type ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Titre<input name="titre" required maxlength="160" value="${esc(v.titre)}"></label>
+    <label>Ville<input name="ville" maxlength="120" value="${esc(v.ville)}"></label>
+    <div class="deux"><label>Le<input type="date" name="le" required value="${v.le}"></label><label>Jusqu’au<input type="date" name="fin" value="${v.fin || ''}"></label>
+      <label>De<input type="time" name="debut" value="${(v.debut || '').slice(0, 5)}"></label><label>À<input type="time" name="fin_heure" value="${(v.fin_heure || '').slice(0, 5)}"></label></div>
+    <div class="qs">${P.map(p => `<label><input type="checkbox" name="presents" value="${p.id}"${v.presents.includes(p.id) ? ' checked' : ''}> ${esc(p.prenom)}</label>`).join('')}</div>
+    ${D.complet ? `<div class="qs"><label><input type="checkbox" name="skol"${v.skol ? ' checked' : ''}> <i class="skol">SKOL</i></label></div>` : ''}
+    <div class="barre"><button class="plein">Enregistrer</button><button type="button" class="lienb" data-fermer>annuler</button>${e ? '<span class="fin"><button type="button" class="lienb" data-supprimer>supprimer</button></span>' : ''}</div>
+  </form></div>`;
+}
+function infos(e){
+  $('f').innerHTML = `<div class="voile" data-fermer><div class="fiche"><b>${e.skol ? '<i class="skol">SKOL</i>' : ''}${esc(e.titre)}</b>
+    <span>${fr(e.le, { weekday:'long', day:'numeric', month:'long' })}${e.fin > e.le ? ' → ' + fr(e.fin, { day:'numeric', month:'long' }) : ''}${e.debut ? ' · ' + e.debut + (e.finh ? ' – ' + e.finh : '') : ''}</span>
+    ${e.ville ? `<span>${esc(e.ville)}</span>` : ''}
+    <span class="note">${e.type === 'auto' ? 'Date calculée par Maurice (' + esc(e.note) + ').' : e.type === 'chantier' ? 'Les dates se changent dans la fiche du projet.' : e.type === 'jalon' ? 'Date du tableau de bord.' : e.type === 'publication' ? esc(e.note) + '. La date se change dans la Communication.' : 'Journée saisie dans le tableau de bord.'}</span>
+    <div class="barre">${e.lien ? `<a href="${e.lien}">Ouvrir →</a>` : ''}<span class="fin"><button type="button" class="lienb" data-fermer>fermer</button></span></div></div></div>`;
+}
+/* ---------- le lien privé pour Outlook et Google ---------- */
+const adresse = jeton => 'https://uuuigousvpijskbdhcal.supabase.co/functions/v1/calendrier?jeton=' + jeton;
+async function abonner(message){
+  const r = await sb.from('cal_abonnements').select('*');
+  if(r.error){ alert('Lecture impossible : ' + r.error.message); return; }
+  const moi = (await sb.auth.getSession()).data.session.user.id;
+  const lignes = D.personnes.filter(p => p.id !== 'atelier' && (SUPER || p.user_id === moi)).map(p => {
+    const l = r.data.find(a => a.personne_id === p.id);
+    const boutons = l && l.actif
+      ? `<button type="button" class="plein" data-copier="${l.jeton}">Copier le lien</button>${SUPER ? `<button type="button" class="lienb" data-couper="${p.id}">couper</button>` : ''}`
+      : SUPER ? `<button type="button" class="lienb" data-creer="${p.id}">${l ? 'nouveau lien' : 'créer le lien'}</button>` : '<span class="note">Demandez votre lien à l’administrateur.</span>';
+    return `<div><b>${esc(p.prenom)}</b>${boutons}</div>`;
+  }).join('');
+  $('f').innerHTML = `<div class="voile" data-fermer><div class="fiche"><b>Voir Maurice dans Outlook ou Google</b>
+    <div class="liens">${lignes || '<span class="note">Demandez votre lien à l’administrateur.</span>'}</div>
+    <span class="note">${esc(message || 'Un lien par personne, en lecture seule. Chacun n’y voit que ce qui le concerne. Ne le partagez pas.')}</span>
+    <span class="note">Outlook : Ajouter un calendrier › S’abonner à partir du web. Google : Autres agendas + › À partir de l’URL. La mise à jour prend quelques heures.</span>
+    <div class="barre"><span class="fin"><button type="button" class="lienb" data-fermer>fermer</button></span></div></div></div>`;
+}
+async function lienAgenda(d){
+  if(d.copier){
+    try{ await navigator.clipboard.writeText(adresse(d.copier)); await abonner('Lien copié. Collez-le dans Outlook ou Google.'); }
+    catch(e){ await abonner('Copie impossible. Le lien : ' + adresse(d.copier)); }
+    return;
+  }
+  if(d.couper && !await confirmer('Couper ce lien ? L’agenda ne se mettra plus à jour.')) return;
+  const r = d.couper ? await sb.from('cal_abonnements').update({ actif:false }).eq('personne_id', d.couper)
+    : await sb.from('cal_abonnements').upsert({ personne_id:d.creer, actif:true, jeton:crypto.randomUUID() });
+  if(r.error){ alert('Impossible : ' + r.error.message); return; }
+  await abonner(d.couper ? 'Lien coupé.' : 'Lien créé.');
+}
+
+document.addEventListener('click', async ev => {
+  const t = ev.target;
+  if(t.matches('.voile') || t.closest('button[data-fermer]')){ $('f').innerHTML = ''; return; }
+  if(t.closest('[data-supprimer]')){
+    const id = $('ev').dataset.id;
+    if(await confirmer('Supprimer cet événement ?')){ const r = await sb.from('cal_evenements').delete().eq('id', id); if(r.error) alert('Suppression impossible : ' + r.error.message); $('f').innerHTML = ''; await charger(); }
+    return;
+  }
+  const b = t.closest('button');
+  if(b){
+    const d = b.dataset;
+    if('abonner' in d) await abonner();
+    else if(d.copier || d.creer || d.couper) await lienAgenda(d);
+    else if(d.pas){
+      if(MODE === 'mois'){ const m = new Date(JOUR.slice(0, 8) + '01T12:00:00'); m.setMonth(m.getMonth() + Number(d.pas)); JOUR = CAL.iso(m); }
+      else JOUR = CAL.plus(JOUR, Number(d.pas) * (MODE === 'jour' ? 1 : 7));
+      dessiner(); }
+    else if(d.mode){ MODE = d.mode; dessiner(); }
+    else if(d.jour){ JOUR = d.jour; MODE = 'jour'; dessiner(); }
+    else if('jourAuj' in d){ JOUR = AUJ; dessiner(); }
+    else if(d.type){ MASQUES.has(d.type) ? MASQUES.delete(d.type) : MASQUES.add(d.type); dessiner(); }
+    else if('ajouter' in d) fiche(null);
+    else if(d.ev){ const e = D.ev.find(x => String(x.id) === d.ev); if(e) e.saisi ? fiche(e) : infos(e); }
+    return;
+  }
+  // dans le mois : un clic sur une journée l'ouvre
+  const v = t.closest('[data-voir]');
+  if(v){ JOUR = v.dataset.voir; MODE = 'jour'; dessiner(); return; }
+  // un clic dans une case vide : ajouter à cette heure
+  const c = t.closest('.c');
+  if(c && D.pret){
+    const r = c.getBoundingClientRect(), h = Math.min(17, Math.max(8, 8 + Math.floor((ev.clientY - r.top) / r.height * 10)));
+    const hh = n => String(n).padStart(2, '0') + ':00';
+    fiche(null, { le:c.dataset.le || JOUR, debut:hh(h), fin_heure:hh(h + 1), presents:c.dataset.qui && c.dataset.qui !== 'atelier' ? [c.dataset.qui] : [] });
+  }
+});
+document.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target; if(f.id !== 'ev') return;
+  const fd = new FormData(f), v = Object.fromEntries(fd);
+  if(v.fin && v.fin < v.le){ alert('La fin ne peut pas être avant le début.'); return; }
+  const ligne = { establishment_id:EST, type:v.type, titre:v.titre.trim(), ville:v.ville.trim(), le:v.le, fin:v.fin || null, debut:v.debut || null, fin_heure:v.fin_heure || null, presents:fd.getAll('presents') };
+  if(D.complet) ligne.skol = fd.has('skol');
+  const r = f.dataset.id ? await sb.from('cal_evenements').update(ligne).eq('id', f.dataset.id) : await sb.from('cal_evenements').insert(ligne);
+  if(r.error){ alert('Enregistrement impossible : ' + r.error.message); return; }
+  JOUR = v.le; $('f').innerHTML = ''; await charger();
+});
+
+demarrer().catch(e => { console.error(e); $('m').innerHTML = `<p>Le calendrier n'a pas pu être lu : ${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

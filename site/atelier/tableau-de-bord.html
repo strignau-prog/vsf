@@ -8,6 +8,7 @@
 <script src="boite-message.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="atelier-nav.js"></script>
+<script src="calendrier.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <style>
 :root{--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--pale:#FDE3E3;--gris:#f5f5f4;--encre:#111;--doux:#666}
@@ -21,6 +22,8 @@ h3{margin:0 0 8px;font-size:15px}
 a{color:#111}
 button,input,select{font:inherit;color:#111}
 .sous{color:var(--doux);font-size:13px}
+.skol{display:inline-block;background:#111;color:#fff;font-style:normal;font-size:.82em;font-weight:900;letter-spacing:.05em;padding:0 3px;border-radius:2px;margin-right:3px}
+.etapes{display:flex;gap:1.1em;flex-wrap:wrap}.etapes span{font-size:.8em;color:var(--doux)}.etapes b{display:block;font-size:1.65em;font-weight:800;color:#111;line-height:1.1}
 .tete{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;background:var(--gris);padding:10px 20px;margin-bottom:14px}
 .j{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.j b{font-size:26px;font-weight:800;line-height:1}
 .grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -94,6 +97,70 @@ button.com.on{background:#111;color:#fff;border-color:#111}
 .fil p{margin:8px 0;font-size:14px}
 .fil form{display:flex;gap:10px;align-items:flex-end}
 .fil textarea{flex:1;font:inherit;border:0;border-bottom:1px solid #111;background:transparent;resize:vertical}
+/* l'accueil sur un seul écran : tout est en « em » et grandit avec l'écran */
+body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-height:540px;padding:10px 16px;display:flex;flex-direction:column}
+.un{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:18px;font-size:clamp(13px,min(1.04vw,2.33vh),22px);line-height:1.35}
+.un h2{font-size:1.02em}.un .sous{font-size:.8em}
+.gauche{background:var(--gris);padding:.6em .65em;display:flex;flex-direction:column;gap:.4em;min-height:0;position:relative}
+.gauche .haut{align-items:center}
+.gj{border:0;background:none;padding:0;font-size:.78em;color:#555;white-space:nowrap;cursor:pointer}.gj b{font-size:1.45em;color:#111}
+.un .saisie{position:absolute;left:.5em;right:.5em;top:2.6em;z-index:5;margin:0;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px}
+.choix{display:flex;justify-content:space-between;gap:.3em;flex-wrap:wrap}
+.bascule{display:flex}.bascule button{border:0;background:#fff;padding:.2em .6em;font-size:.76em;cursor:pointer}.bascule button.on{background:#111;color:#fff;font-weight:700}
+.jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.jours button{border:0;background:#fff;padding:.2em 0;font-size:.7em;cursor:pointer;white-space:nowrap}.jours button.on{background:#111;color:#fff;font-weight:700}
+.cg{display:grid;gap:3px}
+.cg .qui{display:flex;align-items:center;gap:3px;font-size:.66em;font-weight:700;overflow:hidden;white-space:nowrap}
+.rond{width:1.55em;height:1.55em;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:var(--c);flex:none;font-size:.95em}
+.pile{display:flex;flex-direction:column;gap:2px}
+.ev{display:block;border-left:3px solid var(--c);background:#fff;background:color-mix(in srgb,var(--c) 14%,#fff);padding:1px 3px;font-size:.66em;line-height:1.2;text-decoration:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ev.auto{background:#fff;border-left-style:dashed;outline:1px dashed #b8860b;outline-offset:-1px}
+.hg{flex:1;min-height:0;display:grid;gap:3px}
+.hg .hh,.hg .cc{position:relative}
+.hg .hh span{position:absolute;right:0;font-size:.6em;color:#888;transform:translateY(-50%);white-space:nowrap}
+.hg .cc{background:repeating-linear-gradient(#fff 0,#fff calc(10% - 1px),#e9e9e6 calc(10% - 1px),#e9e9e6 10%)}
+.hg .cc .ev{position:absolute;left:1px;right:1px;white-space:normal}
+.sem{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px}
+.sem>div{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:4px;border-top:1px solid #dcdcd8;padding-top:3px;flex:1}
+.sem>div>b{font-size:.74em}
+.kl{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px}
+.kl .et{border-top:1px solid #dcdcd8;padding-top:3px;display:flex;flex-direction:column;gap:2px}
+.kl .et>b{font-size:.76em;display:flex;justify-content:space-between}
+.kl .et a{background:#fff;border-left:3px solid #111;padding:1px 5px;font-size:.74em;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl .et a.al{border-color:var(--rouge);color:var(--rouge);font-weight:700}
+.kl .et i{font-style:normal;font-size:.68em;color:#666}
+.pie{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.pie .sous{font-size:.66em}.pie a{font-size:.78em;font-weight:700;text-decoration:none}
+.volets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));column-gap:1.4em;min-height:0}
+.v{border-top:1.5px solid #111;padding-top:.4em;display:flex;flex-direction:column;gap:.3em;min-height:0;overflow:auto}
+.v .ouvrir{font-size:.8em}
+.gros{display:block;font-size:1.65em;font-weight:800;line-height:1.1}
+.rang{display:flex;gap:1.4em;align-items:flex-end;flex-wrap:wrap}
+.tu7{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.tu7 div{background:var(--gris);padding:.1em .45em;font-size:.72em}.tu7 b{display:block;font-size:1.6em;line-height:1.15}
+.tu7 div.al{box-shadow:inset 0 0 0 2px var(--rouge);color:var(--rouge)}
+.un .pst{font-size:.74em;padding:0 .5em}
+.un .aremplir{font-size:.95em}
+.chem{font-size:.82em}.chem b{font-size:1.1em}
+.tel{display:none}
+@media(max-width:1000px){
+  body.accueil main{height:auto}
+  .un{grid-template-columns:minmax(0,1fr);font-size:15px}
+  .gauche{height:520px}
+  .volets{grid-template-rows:none}
+}
+@media(max-width:700px){
+  .un{display:none}
+  .tel{display:flex;flex-direction:column;gap:9px;font-size:15px}
+  .tel .bloc{background:var(--gris);padding:9px 11px;display:flex;flex-direction:column;gap:5px}
+  .rdv{display:grid;grid-template-columns:3.3em 1.6em minmax(0,1fr);gap:7px;align-items:center;font-size:13.5px;text-decoration:none}
+  .rdv span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tuiles a{border-top:1.5px solid #111;padding:4px 0 2px;text-decoration:none}.tuiles a b{display:block;font-size:14.5px;font-weight:800}
+  .tuiles a .gros{font-size:23px}.tuiles a small{display:block;font-size:12.5px;color:var(--doux)}
+  .tel .kl{flex:none}.tel .kl .et a,.tel .kl .et>b{font-size:13px}
+  .tel .bascule button{font-size:13px}.tel .pie a{font-size:13px}
+}
 @media(max-width:900px){
   main{padding:14px 12px 30px}
   .grille,.deux{grid-template-columns:minmax(0,1fr)}
@@ -187,6 +254,9 @@ async function charger(){
   ]);
   // « Vu » et commentaires (migration 125) : sans elle, la colonne n'apparaît pas.
   D.commentaires = await lire(par('tdb_commentaires').order('le')).catch(() => null);
+  D.cal = await CAL.charger(sb, EST).catch(e => { console.error(e); return null; });
+  // le volet Communication : des nombres, donnés par la base (migration 128)
+  D.com = await lire(sb.rpc('cal_com_resume', { p_est: EST })).catch(() => null);
   dessiner();
 }
 
@@ -197,6 +267,15 @@ const vide = t => `<div class="nb vide"><b>Pas encore de données</b><span>${t}<
 const saisir = t => `<div class="nb saisir"><b>à saisir</b><span>${t}</span></div>`;
 const illisible = t => `<div class="nb vide"><b>Lecture impossible</b><span>${t}</span></div>`;
 
+const aToi = () => SUPER ? D.com.a_toi_admin : D.com.a_toi_maitre;
+function voletCom(){
+  const c = D.com;
+  if(!c) return '<span class="sous">Pas encore de données.</span>';
+  const e = c.etapes || {}, p = c.prochaine;
+  return `<div class="etapes">${[['depose','Déposé'], ['prepare','Préparé'], ['valide','Validé'], ['programme','Programmé'], ['publie','Publié']].map(([k, t]) => `<span><b>${e[k] || 0}</b>${t}</span>`).join('')}</div>
+    <span class="sous">À toi : <b>${aToi()}</b>${c.bloques ? ` · <span class="alerte">${c.bloques} bloquée(s) depuis plus de 3 jours</span>` : ''}</span>
+    <span class="sous">Prochaine sortie : ${p ? `<b>${dateFr(p.le, { day:'numeric', month:'long' })}</b> · ${esc(p.nom)}` : 'aucune date'}</span>`;
+}
 function plusDe(p){ return D.plus.find(x => x.projet_id === p.id); }
 function hautDeGamme(p){
   const x = plusDe(p);
@@ -283,21 +362,44 @@ function etatOutil(o){
 const outilsParMois = m => D.outils.filter(o => String(o.prevu_le || o.decision_le || '').slice(0, 7) === m).length;
 
 /* ---------- les écrans ---------- */
-function entete(){
-  const r = D.reglages;
-  const jour = dateFr(AUJ, { weekday:'long', day:'numeric', month:'long' });
-  const cible = AUJ <= r.bilan1 ? ['Bilan 1', r.bilan1] : ['Bilan 2', r.bilan2];
-  return `<div class="tete">
-    <h2>${jour.charAt(0).toUpperCase() + jour.slice(1)} · semaine ${semaineIso(AUJ)}</h2>
-    <div class="j">${AUJ <= r.bilan2 ? `<b>J-${jours(AUJ, cible[1])}</b><span class="sous">avant le ${cible[0]} · ${dateFr(cible[1])}</span>` : '<span class="sous">Les deux bilans sont passés.</span>'}
-      ${SUPER ? '<button class="lienb" data-ouvre="dates">modifier les dates</button>' : ''}</div>
-  </div>
-  <form class="saisie" id="dates" hidden style="margin:-8px 0 14px">
-    <label>Bilan 1<input type="date" name="bilan1" value="${r.bilan1}" required></label>
-    <label>Bilan 2<input type="date" name="bilan2" value="${r.bilan2}" required></label>
-    <button class="btn plein">Enregistrer</button>
-  </form>`;
+let GAUCHE = lireChoix(), MODE = 'jour', JOUR = AUJ;
+function lireChoix(){ try{ return localStorage.getItem('maurice.tdb.gauche') === 'projets' ? 'projets' : 'agenda'; }catch(e){ return 'agenda'; } }
+const nomJour = s => dateFr(s, { weekday:'long', day:'numeric', month:'long' });
+const Maj = t => t.charAt(0).toUpperCase() + t.slice(1);
+const rond = p => `<span class="rond" style="--c:${esc(p.couleur)}">${esc(p.prenom.charAt(0))}</span>`;
+const lienCal = s => `calendrier.html?est=${EST}&le=${s}`;
+function puce(e, p, style){
+  const titre = [e.titre, e.ville, e.note, e.debut ? e.debut + (e.finh ? ' – ' + e.finh : '') : ''].filter(Boolean).join(' · ');
+  return `<a class="ev${e.type === 'auto' ? ' auto' : ''}" style="--c:${esc(p.couleur)}${style || ''}" href="${lienCal(JOUR)}" title="${esc((e.skol ? 'SKOL · ' : '') + titre)}">${e.skol ? '<i class="skol">SKOL</i>' : ''}${esc(e.titre)}</a>`;
 }
+function vueAgenda(){
+  if(!D.cal) return '<p class="sous">Agenda illisible.</p>';
+  const P = D.cal.personnes, l = CAL.lundi(JOUR), S = [0,1,2,3,4,5,6].map(i => CAL.plus(l, i));
+  if(MODE === 'semaine') return `<div class="sem">${S.map(s => { const ev = CAL.duJour(D.cal, s);
+      return `<div><b>${'DLMMJVS'[new Date(s + 'T12:00:00').getDay()]} ${Number(s.slice(8))}</b><span class="pile">${ev.slice(0, 3).map(e => puce(e, P.find(p => e.qui.includes(p.id)) || P[0])).join('')}${ev.length > 3 ? `<span class="sous">+ ${ev.length - 3}</span>` : ''}</span></div>`; }).join('')}</div>`;
+  const ev = CAL.duJour(D.cal, JOUR), de = p => ev.filter(e => e.qui.includes(p.id));
+  const cols = `style="grid-template-columns:1.7em repeat(${P.length},minmax(0,1fr))"`;
+  return `<div class="jours">${S.map(s => `<button type="button" data-jour="${s}" class="${s === JOUR ? 'on' : ''}">${'DLMMJVS'[new Date(s + 'T12:00:00').getDay()]} ${Number(s.slice(8))}</button>`).join('')}</div>
+    <div class="cg" ${cols}><span></span>${P.map(p => `<span class="qui" title="${esc(p.prenom)}">${rond(p)}${esc(p.prenom)}</span>`).join('')}</div>
+    <div class="cg" ${cols}><span></span>${P.map(p => { const j = de(p).filter(e => !e.debut); return `<span class="pile">${j.slice(0, 2).map(e => puce(e, p)).join('')}${j.length > 2 ? `<span class="sous">+ ${j.length - 2}</span>` : ''}</span>`; }).join('')}</div>
+    <div class="hg" ${cols}><div class="hh">${[8,10,12,14,16,18].map((h, i) => `<span style="top:${i * 20}%">${h} h</span>`).join('')}</div>
+      ${P.map(p => `<div class="cc">${de(p).filter(e => e.debut).map(e => { const x = CAL.place(e); return puce(e, p, `;top:${x.haut}%;height:${x.taille}%`); }).join('')}</div>`).join('')}</div>`;
+}
+function vueProjets(maxi, sansVides){
+  const ouverts = D.projets.filter(p => colonneDe(p) && colonneDe(p) !== 'hors_tableau');
+  const pleines = COLONNES.filter(([c]) => ouverts.some(p => colonneDe(p) === c)).length || 1;
+  const n = maxi || Math.max(1, Math.floor((window.innerHeight - 370) / (pleines * 23)));
+  return `<div class="kl">${COLONNES.filter(([c]) => !sansVides || ouverts.some(p => colonneDe(p) === c)).map(([cle, nom]) => {
+    const l = ouverts.filter(p => colonneDe(p) === cle);
+    return `<div class="et"><b><span>${nom}</span><span>${l.length}</span></b>${l.slice(0, n).map(p => `<a class="${attente(p) > 10 ? 'al' : ''}" href="client-projet.html?est=${EST}">${esc(p.nom_projet || p.nom || p.client_nom || 'Sans nom')}</a>`).join('')}${l.length > n ? `<i>+ ${l.length - n}</i>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+const bascule = (nom, choix, actif) => `<div class="bascule">${choix.map(([v, t]) => `<button type="button" data-${nom}="${v}" class="${v === actif ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+const choixGauche = () => bascule('gauche', [['agenda','Agenda'], ['projets','Projets']], GAUCHE);
+
+function volet(titre, lien, contenu){ return `<section class="v"><div class="haut"><h2>${titre}</h2>${lien}</div>${contenu}</section>`; }
+const ouvrir = h => `<a class="ouvrir" href="${h}">Ouvrir →</a>`;
+const aSaisir = '<span class="aremplir">à saisir</span>';
 
 function piedFixe(){
   const m = moisSaisi();
@@ -321,54 +423,79 @@ function formulaireMois(){
 }
 
 function accueil(){
+  const r = D.reglages, x = prospection(), m = moisSaisi(), L = D.lecons;
   const ouverts = D.projets.filter(p => colonneDe(p) && colonneDe(p) !== 'hors_tableau');
   const inconnus = D.projets.filter(p => !colonneDe(p)).length;
-  const mk = COLONNES.map(([cle, nom]) => {
+  const tuiles = COLONNES.map(([cle, nom]) => {
     const l = ouverts.filter(p => colonneDe(p) === cle), tard = l.filter(p => attente(p) > 10).length;
-    return `<div class="${tard ? 'al' : ''}"><i>${nom}</i><b>${l.length}</b>${tard ? `<small>${tard} depuis + de 10 jours</small>` : ''}</div>`;
+    return `<div class="${tard ? 'al' : ''}"${tard ? ` title="${tard} depuis plus de 10 jours"` : ''}>${nom}<b>${l.length}</b></div>`;
   }).join('');
   const nbEtat = e => D.outils.filter(o => o.etat === e).length;
   const retards = D.outils.filter(o => o.etat !== 'en_service' && (o.prevu_le || o.decision_le) && (o.prevu_le || o.decision_le) < AUJ).length;
-  const etats = ['en_service','actif_a_tester','a_activer','a_faire','question'].filter(nbEtat)
-    .map(e => `<span class="pst ${ETATS[e][1]}">${nbEtat(e)} · ${ETATS[e][0]}</span>`).join('');
-  const x = prospection(), m = moisSaisi();
-  const faites = D.tournages.filter(t => t.fait).length;
-  const prochain = D.tournages.find(t => !t.fait && t.le >= AUJ);
-  const L = D.lecons, r = D.reglages;
-  return `${entete()}
-  <div class="grille">
-    <section class="volet large"><div class="haut"><h2>Les projets clients</h2><a class="ouvrir" href="#projets">Ouvrir →</a></div>
-      <div class="mk">${mk}</div>
-      ${inconnus ? `<span class="alerte">${inconnus} projet(s) dans une étape non classée.</span>` : ''}
-      ${chiffresDuMois()}
-      <div>Estimation en ligne : ${D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>'} · <a href="atelier-compte.html?est=${EST}" style="white-space:nowrap">Changer →</a></div>
-    </section>
-    <section class="volet"><div class="haut"><h2>Maurice se met en route</h2><a class="ouvrir" href="#route">Ouvrir →</a></div>
-      <span class="sous">${D.outils.length} outils · 1er trimestre 2027</span>
-      <div class="ligne">${etats}</div>
-      ${retards ? `<span class="alerte">${retards} date(s) dépassée(s)</span>` : ''}
-      <div class="nbs">${nbHtml(outilsParMois('2027-01'), 'prévus en janvier')}${nbHtml(outilsParMois('2027-02'), 'en février')}${nbHtml(outilsParMois('2027-03'), 'en mars')}</div>
-      <b>1er avril : test global, dossier EPV</b>
-    </section>
-    <section class="volet"><div class="haut"><h2>La prospection</h2><a class="ouvrir" href="#prospection">Ouvrir →</a></div>
-      ${x ? `<div class="nbs">${nbHtml(nf(x.v.length), 'pistes dans le vivier')}${nbHtml('+ ' + nf(x.nouveaux), 'ajoutées ce mois-ci')}
-          ${x.aDesMails ? nbHtml(x.mailsHg, 'mails premium ce mois') + nbHtml(x.mailsCommerces, 'mails Cible 2 ce mois') : vide('mails du mois')}</div>
-        <span class="sous">Premium : ${nf(x.hg.length)} pistes, dont prescripteurs : ${nf(x.prescripteurs)}</span>
-        <span class="sous">${lesEmails(x)}</span>
-        ${entonnoir(x)}` : illisible('page Prospection')}
-      <div class="nbs">${m.lusha_emails != null ? nbHtml(nf(m.lusha_emails), 'e-mails trouvés par Lusha ce mois') : saisir('e-mails trouvés par Lusha ce mois')}</div>
-    </section>
-    <section class="volet large"><div class="haut"><h2>Le parcours Ambassadeur</h2><a class="ouvrir" href="#parcours">Ouvrir →</a></div>
-      <div class="nbs">
-        ${L ? nbHtml(`${L.validees} sur ${L.total}`, 'leçons du 1er niveau validées') : illisible('leçons du 1er niveau')}
-        ${D.tournages.length ? nbHtml(`${faites} sur ${r.tournages_objectif}`, 'journées de tournage faites') : saisir(`journées de tournage (sur ${r.tournages_objectif})`)}
-        ${prochain ? nbHtml(court(prochain.le), 'prochain tournage') : saisir('prochain tournage')}
-        ${r.preinscrits != null ? nbHtml(`${r.preinscrits} sur ${r.preinscrits_objectif}`, 'apprenants préinscrits') : saisir(`apprenants préinscrits (sur ${r.preinscrits_objectif})`)}
-      </div>
-    </section>
-  </div>
-  ${piedFixe()}`;
+  const etats = ['actif_a_tester','a_activer','a_faire','question'].filter(nbEtat).map(e => `<span class="pst ${ETATS[e][1]}">${nbEtat(e)} ${ETATS[e][0]}</span>`).join(' ');
+  const faites = D.tournages.filter(t => t.fait).length, prochain = D.tournages.find(t => !t.fait && t.le >= AUJ);
+  const eu = v => v != null ? nf(v) + ' €' : aSaisir;
+  const cible = AUJ <= r.bilan1 ? ['Bilan 1', r.bilan1] : ['Bilan 2', r.bilan2];
+  const compte = AUJ <= r.bilan2 ? `<b>J-${jours(AUJ, cible[1])}</b> ${cible[0]}` : '';
+  const estim = D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>';
+
+  const gauche = `<aside class="gauche">
+    <div class="haut"><h2>${Maj(dateFr(AUJ, { weekday:'short', day:'numeric', month:'short' }))} <span class="sous">sem. ${semaineIso(AUJ)}</span></h2>
+      <button type="button" class="gj" ${SUPER ? 'data-ouvre="dates" title="Modifier les dates des bilans"' : ''}>${compte}</button></div>
+    ${SUPER ? `<form class="saisie" id="dates" hidden><label>Bilan 1<input type="date" name="bilan1" value="${r.bilan1}" required></label><label>Bilan 2<input type="date" name="bilan2" value="${r.bilan2}" required></label><button class="btn plein">Enregistrer</button></form>` : ''}
+    <div class="choix">${choixGauche()}${GAUCHE === 'agenda' ? bascule('mode', [['jour','Jour'], ['semaine','Semaine']], MODE) : ''}</div>
+    ${GAUCHE === 'agenda' ? vueAgenda() : vueProjets()}
+    <div class="pie"><span class="sous">${GAUCHE === 'agenda' && D.cal && !D.cal.pret ? 'Colonnes par personne : après la migration 126.' : ''}</span>
+      <a href="${GAUCHE === 'agenda' ? lienCal(JOUR) : 'client-projet.html?est=' + EST}">${GAUCHE === 'agenda' ? 'Calendrier' : 'Kanban complet'} ›</a></div>
+  </aside>`;
+
+  const volets = [
+    volet('Les projets clients', ouvrir('#projets'), `<div class="tu7">${tuiles}</div>
+      ${inconnus ? `<span class="alerte">${inconnus} projet(s) non classé(s)</span>` : ''}
+      <span class="sous">Estimation en ligne : ${estim} · <a href="atelier-compte.html?est=${EST}">Changer →</a></span>`),
+    volet('La communication', SUPER ? ouvrir('communication.html') : '', voletCom()),
+    volet('La prospection', ouvrir('#prospection'), x ? `<div class="rang"><div><span class="gros">${nf(x.v.length)}</span><span class="sous">pistes · + ${nf(x.nouveaux)} ce mois</span></div>
+          <div><span class="gros">${x.aDesMails ? nf(x.mailsHg) : '–'}</span><span class="sous">mails Premium · Cible 2 : ${x.aDesMails ? nf(x.mailsCommerces) : '–'}</span></div></div>
+        <span class="sous">Premium : <b>${nf(x.hg.length)}</b>, dont prescripteurs : ${nf(x.prescripteurs)}</span>
+        <span class="sous">E-mails : ${nf(x.nominatifs)} nominatifs · ${nf(x.generiques)} génériques · ${nf(x.sans)} sans</span>
+        <span class="chem">Premium : <b>${nf(x.contactes.length)}</b> contactés › RDV ${x.rdv === null ? aSaisir : `<b>${nf(x.rdv)}</b>`} › <b>${x.signes || 0} / ${r.objectif_haut_de_gamme}</b> signés</span>`
+      : '<span class="sous">Lecture impossible.</span>'),
+    volet('Maurice se met en route', ouvrir('#route'), `<div class="rang"><div><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><span class="sous">en service</span></div>
+        <span class="sous">prévus : janvier ${outilsParMois('2027-01')} · février ${outilsParMois('2027-02')} · mars ${outilsParMois('2027-03')}</span></div>
+      <div>${etats}</div>
+      <span class="sous">${retards ? `<span class="alerte">${retards} date(s) dépassée(s)</span> · ` : ''}1er avril : test global, dossier EPV</span>`),
+    volet('Le parcours Ambassadeur', ouvrir('#parcours'), `<div><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><span class="sous">leçons du 1er niveau validées</span></div>
+      <span class="sous">Tournages : ${D.tournages.length ? `${faites} sur ${r.tournages_objectif}` : aSaisir} · prochain : ${prochain ? court(prochain.le) : aSaisir}</span>
+      <span class="sous">Préinscrits : ${r.preinscrits != null ? `${r.preinscrits} sur ${r.preinscrits_objectif}` : aSaisir}</span>`),
+    volet('Fixe du mois', '<a class="ouvrir" href="#fixe">Détail →</a>', `<div>${m.fixe_total != null ? `<span class="gros">${nf(m.fixe_total)} €</span>` : aSaisir + ' '}<span class="sous">tout compris</span></div>
+      <span class="sous">LinkedIn Business ${eu(m.fixe_linkedin)} · Maurice ${eu(m.fixe_maurice)} · IA ${eu(m.fixe_ia)} · Lusha ${eu(m.fixe_lusha)}</span>`)
+  ].join('');
+
+  // téléphone : la journée (ou les projets), puis une tuile par volet
+  const P = D.cal ? D.cal.personnes : [];
+  const auj = D.cal ? CAL.duJour(D.cal, AUJ) : [];
+  const tel = `<div class="tel">
+    <span class="sous"><b style="color:#111">Semaine ${semaineIso(AUJ)}</b> · ${compte}</span>
+    <div class="bloc">${choixGauche()}
+      ${GAUCHE === 'agenda' ? `<div class="haut"><h2>${Maj(nomJour(AUJ))}</h2></div>
+        ${auj.slice(0, 5).map(e => { const p = P.find(q => e.qui.includes(q.id)) || P[0]; return `<a class="rdv" href="${lienCal(AUJ)}"><b>${e.debut || 'jour'}</b>${rond(p)}<span>${e.skol ? '<i class="skol">SKOL</i>' : ''}${esc(e.titre)}</span></a>`; }).join('') || '<span class="sous">Rien de prévu aujourd’hui.</span>'}
+        <div class="pie"><span class="sous">${auj.length > 5 ? `+ ${auj.length - 5}` : ''}</span><a href="calendrier.html?est=${EST}#semaine">la semaine ›</a></div>`
+      : `${vueProjets(1, true)}<div class="pie"><span></span><a href="client-projet.html?est=${EST}">Kanban ›</a></div>`}
+    </div>
+    <div class="tuiles">
+      <a href="#projets"><b>Projets clients</b><span class="gros">${ouverts.length}</span><small>en cours</small></a>
+      <a href="${SUPER ? 'communication.html' : '#'}"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
+      <a href="#prospection"><b>Prospection</b><span class="gros">${x ? nf(x.v.length) : '–'}</span><small>pistes</small></a>
+      <a href="#prospection"><b>Premium signés</b><span class="gros">${x ? x.signes || 0 : '–'} / ${r.objectif_haut_de_gamme}</span><small>${x ? nf(x.contactes.length) : '–'} contactés</small></a>
+      <a href="#route"><b>Mise en route</b><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><small>en service</small></a>
+      <a href="#parcours"><b>Parcours</b><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><small>leçons</small></a>
+      <a href="#fixe" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>Fixe du mois</b><span>${eu(m.fixe_total)}</span></a>
+    </div></div>`;
+
+  return `<div class="un">${gauche}<div class="volets">${volets}</div></div>${tel}`;
 }
+
+function ecranFixe(){ return `${retour}<h1>Fixe du mois</h1><p class="sous">${moisFr(MOIS)}</p>${piedFixe()}`; }
 
 const retour = '<a class="retour" href="#">← Retour au tableau de bord</a><br>';
 
@@ -470,7 +597,8 @@ function ecranParcours(){
 }
 
 function dessiner(){
-  const vue = { '#projets':ecranProjets, '#route':ecranRoute, '#prospection':ecranProspection, '#parcours':ecranParcours }[location.hash] || accueil;
+  const vue = { '#projets':ecranProjets, '#route':ecranRoute, '#prospection':ecranProspection, '#parcours':ecranParcours, '#fixe':ecranFixe }[location.hash] || accueil;
+  document.body.classList.toggle('accueil', vue === accueil);
   $('m').innerHTML = vue();
 }
 
@@ -487,6 +615,12 @@ $('m').addEventListener('click', async e => {
   if(o){ const f = $(o.dataset.ouvre); f.hidden = !f.hidden; return; }
   const f = e.target.closest('[data-filtre]');
   if(f){ FILTRE = f.dataset.filtre; dessiner(); return; }
+  const g = e.target.closest('[data-gauche]');
+  if(g){ GAUCHE = g.dataset.gauche; try{ localStorage.setItem('maurice.tdb.gauche', GAUCHE); }catch(err){} dessiner(); return; }
+  const md = e.target.closest('[data-mode]');
+  if(md){ MODE = md.dataset.mode; dessiner(); return; }
+  const jr = e.target.closest('[data-jour]');
+  if(jr){ JOUR = jr.dataset.jour; dessiner(); return; }
   const av = e.target.closest('[data-avis]');
   if(av){ OUTIL = OUTIL === av.dataset.avis ? null : av.dataset.avis; dessiner(); const z = $('fil'); if(z) z.scrollIntoView({ block:'nearest', behavior:'smooth' }); return; }
   const vu = e.target.closest('[data-vu]');
