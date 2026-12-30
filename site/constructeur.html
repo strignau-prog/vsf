@@ -559,6 +559,8 @@ body:has(.barre) #toast .toast{bottom:90px}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="formation/charte-apprenant.css">
 <style>
+/* pendant la lecture des leçons : l'arbre se voit, mais rien n'est cliquable */
+.wrap.attente{pointer-events:none}.wrap.attente #tree{opacity:.55}
 /* le bloc SK : visible du seul super administrateur, en grisé */
 #tr .sk,.sk{opacity:.45;filter:grayscale(1)}
 /* l'aperçu à la charte apprenant : un téléphone de 390 × 844 */
@@ -645,25 +647,19 @@ async function charger(){
   if(!pt.error&&!COPIE)pt=await sb.from('vsf_form_parcours').select('id').eq('code','peintre-en-lettres');
   if(pt.error||!pt.data.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   PID=pt.data[0].id;
-  var su=await sb.rpc('vsf_est_super');SUPER=su.data===true;
-  var ro=await sb.rpc('vsf_form_role_arbre',{p_parcours:PID});PEUT=!!ro.data;   /* le maître du métier et l'administrateur : ajouter, retirer, photos, situations */
-  var ad=await sb.rpc('vsf_est_admin');ADM=ad.error?SUPER:ad.data===true;
+  var dr=await Promise.all([sb.rpc('vsf_est_super'),sb.rpc('vsf_form_role_arbre',{p_parcours:PID}),sb.rpc('vsf_est_admin')]);   /* les trois droits ensemble */
+  var su=dr[0];SUPER=su.data===true;
+  var ro=dr[1];PEUT=!!ro.data;   /* le maître du métier et l'administrateur : ajouter, retirer, photos, situations */
+  var ad=dr[2];ADM=ad.error?SUPER:ad.data===true;
   if(!PEUT&&!ADM&&!SUPER)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   if(COPIE)$('bandeau').style.display='';
   S.role=SUPER?'a':'m';
   if(SUPER){try{if(localStorage.getItem('vsf-constructeur-vue')==='m')S.role='m';}catch(e){}}   /* « voir comme le maître artisan » est gardé d'une visite à l'autre */
   $('plusm').hidden=!PEUT;
-  await poserMenu(sb);
+  poserMenu(sb);   /* le menu se dessine de son côté, l'arbre ne l'attend pas */
   try{await lireArbre();}catch(e){return erreur('Lecture impossible : '+e.message);}
   if(!lecons.length)return erreur('Cette page est réservée à l’équipe et au maître artisan du métier.');
   var codes=lecons.map(function(l){return l.c;});
-  try{await lireContenus(codes);await lireTravail();}catch(e){return erreur('Lecture impossible : '+e.message);}
-  await lireRelus();
-  await lireSuivi();
-  try{var rp=await sb.from('vsf_form_parcours').select('id').eq('code','peintre-en-lettres');var rt=await sb.from('vsf_form_chartes').select('parcours_id,theme');
-    var avec=(rt.data||[]).filter(function(x){return x.theme&&x.theme.logo;});
-    CH=(avec.filter(function(x){return rp.data&&rp.data[0]&&x.parcours_id===rp.data[0].id;})[0]||avec[0]||{}).theme||null;}catch(e){}
-  if(window.CAP)CAP.regler(CH,'');
   var voulu=Q.get('lecon'),mo=Q.get('moment');
   if(voulu&&!byCode[voulu]&&byCode[voulu+'@test'])voulu+='@test';
   S.sel=byCode[voulu]?voulu:(byCode['M-DEC.1@test']?'M-DEC.1@test':(lecons[0]||{}).c);
@@ -671,6 +667,15 @@ async function charger(){
   ['n1','n2','n3'].forEach(function(x){S.closed.add(x);});
   themes.forEach(function(t,i){if(i){S.closed.add('t'+t.c);S.closed.add('n0'+t.c);}});
   S.page=byCode[voulu]?'lecon':'arbre';
+  /* l'arbre s'affiche tout de suite, en attente : rien n'y est cliquable tant que les leçons ne sont pas lues */
+  var cadre=document.querySelector('.wrap');
+  if(S.page==='arbre'){cadre.classList.add('attente');montrer();}
+  var charteLue=Promise.all([sb.from('vsf_form_parcours').select('id').eq('code','peintre-en-lettres'),sb.from('vsf_form_chartes').select('parcours_id,theme')]).then(function(x){
+    var rp=x[0],avec=(x[1].data||[]).filter(function(y){return y.theme&&y.theme.logo;});
+    CH=(avec.filter(function(y){return rp.data&&rp.data[0]&&y.parcours_id===rp.data[0].id;})[0]||avec[0]||{}).theme||null;},function(){});
+  try{await Promise.all([lireContenus(codes).then(lireTravail),lireRelus(),lireSuivi(),charteLue]);}catch(e){return erreur('Lecture impossible : '+e.message);}
+  if(window.CAP)CAP.regler(CH,'');
+  cadre.classList.remove('attente');
   montrer();
   premiereVisite();
 }
@@ -706,10 +711,10 @@ async function lireContenus(codes){
   var sb=VSF.sb,i;
   var rc={data:await tout(function(){return sb.from('vsf_form_contenus').select('*').in('module_code',codes).order('id');})};
   var ids=rc.data.map(function(c){return c.id;}),rb={data:[]};
-  for(i=0;i<ids.length;i+=100){   /* cent écrans à la fois : une adresse trop longue serait refusée */
-    var lot=ids.slice(i,i+100);
-    rb.data=rb.data.concat(await tout(function(){return sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,version,provisoire,maj_le').in('contenu_id',lot).order('rang').order('id');}));
-  }
+  var lots=[];
+  for(i=0;i<ids.length;i+=100)lots.push(ids.slice(i,i+100));   /* cent écrans par demande : une adresse trop longue serait refusée */
+  var lus=await Promise.all(lots.map(function(lot){return tout(function(){return sb.from('vsf_form_briques').select('id,contenu_id,rang,type,champs,fichier,version,provisoire,maj_le').in('contenu_id',lot).order('rang').order('id');});}));
+  lus.forEach(function(x){rb.data=rb.data.concat(x);});
   codes.forEach(function(code){(C[code]||[]).forEach(function(c){delete B[c.id];});delete C[code];});
   (rb.data||[]).forEach(function(b){(B[b.contenu_id]=B[b.contenu_id]||[]).push(b);});
   rc.data.forEach(function(c){if(B[c.id])(C[c.module_code]=C[c.module_code]||[]).push(c);});   /* une case sans aucun écran n'est pas « rédigée » */
@@ -750,9 +755,11 @@ async function lireArbre(){
   var sb=VSF.sb;
   var ra=await sb.from('vsf_form_axes').select('id,code,titre,ordre,archive_le').eq('parcours_id',PID).order('ordre');
   if(ra.error)throw ra.error;
-  var rc=ra.data.length?await sb.from('vsf_form_chapitres').select('id,axe_id,titre,ordre,archive_le').in('axe_id',ra.data.map(function(a){return a.id;})).order('ordre'):{data:[]};
+  var deux=await Promise.all([
+    ra.data.length?sb.from('vsf_form_chapitres').select('id,axe_id,titre,ordre,archive_le').in('axe_id',ra.data.map(function(a){return a.id;})).order('ordre'):{data:[]},
+    sb.from('vsf_prod_modules').select('code,titre,ordre,chapitre_id,genre,niveaux,niveau_entree,essai_securise,modele_rituel,demo,archive_le,lecon_savoir').eq('parcours_id',PID).order('ordre')]);
+  var rc=deux[0],rm=deux[1];
   if(rc.error)throw rc.error;
-  var rm=await sb.from('vsf_prod_modules').select('code,titre,ordre,chapitre_id,genre,niveaux,niveau_entree,essai_securise,modele_rituel,demo,archive_le,lecon_savoir').eq('parcours_id',PID).order('ordre');
   if(rm.error)throw rm.error;
   themes=[];parts=[];lecons=[];byCode={};
   ra.data.forEach(function(a){

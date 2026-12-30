@@ -10,6 +10,13 @@
   const COMPTES = { instagram:'Instagram', facebook:'Facebook', story:'Story', reel:'Réel', linkedin_atelier:'LinkedIn atelier', linkedin_maitre:'LinkedIn', carte:'Carte', blog:'Blog', tuto:'LinkedIn', tuto_insta:'Insta' };
   const TYPES = {chantier:'Chantiers', rendez_vous:'Rendez-vous', publication:'Publications', tournage:'Tournages', stage:'Stages', jalon:'Jalons', auto:'Dates automatiques', autre:'Autres' };
 
+  /* les « Points » : le premier fin avril 2027, puis tous les 4 mois, à la fin du mois */
+  function points(R){
+    const premier = R.bilan1 && R.bilan1 !== '2027-06-30' ? R.bilan1 : '2027-04-30';   // le 30 juin était l'ancienne date d'usine
+    const a = jour(premier);
+    return Array.from({ length:12 }, (_, i) => ({ n:i + 1, le:i ? iso(new Date(a.getFullYear(), a.getMonth() + 4 * i + 1, 0, 12)) : premier }));
+  }
+
   async function charger(sb, est){
     const lire = async q => { const r = await q; if(r.error) throw r.error; return r.data || []; };
     const sinon = q => lire(q).catch(e => { console.warn(e.message); return null; });
@@ -77,7 +84,7 @@
       const le = o.prevu_le || o.decision_le;
       if(le && o.etat !== 'en_service') ev.push({ id:'ja-' + o.id, type:'jalon', titre:(o.prevu_le ? '' : 'Décision : ') + o.nom, le, fin:le, qui:[admin.id], lien:'tableau-de-bord.html#route' });
     }
-    [['bilan1','Bilan 1'], ['bilan2','Bilan 2']].forEach(([c, t]) => { if(R[c]) ev.push({ id:c, type:'jalon', titre:t, le:R[c], fin:R[c], qui:[admin.id, maitre.id] }); });
+    if(reglages && reglages[0]) points(R).forEach(p => ev.push({ id:'pt-' + p.n, type:'jalon', titre:'Point', le:p.le, fin:p.le, qui:[admin.id, maitre.id] }));
     ev.sort((a, b) => (a.debut || '').localeCompare(b.debut || '') || a.titre.localeCompare(b.titre));
     return { pret, complet:!!publications, personnes:liste, ev };
   }
@@ -91,5 +98,5 @@
     return { haut, taille:Math.max(b / 6 - 80 - haut, 8) };
   }
 
-  window.CAL = { iso, plus, lundi, semaine, charger, duJour, place, TYPES };
+  window.CAL = { iso, plus, lundi, semaine, charger, duJour, place, points, TYPES };
 })();

@@ -30,7 +30,7 @@ button,input,select{font:inherit;color:#111}
 .volet{border:1px solid #e4e4e1;padding:16px 20px;display:flex;flex-direction:column;gap:11px}
 .large{grid-column:1/-1}
 .haut{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.ouvrir{font-weight:700;white-space:nowrap;font-size:14px;text-decoration:none}
+.ouvrir{font-weight:700;white-space:nowrap;font-size:14px;text-decoration:none;color:var(--rouge)}
 .mk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mk div{background:var(--gris);padding:9px 11px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between}
 .mk i{font-style:normal;font-size:12.5px;font-weight:600}
@@ -131,7 +131,7 @@ body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-heigh
 .kl .et i{font-style:normal;font-size:.68em;color:#666}
 .pie{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .pie .sous{font-size:.66em}.pie a{font-size:.78em;font-weight:700;text-decoration:none}
-.volets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));column-gap:1.4em;min-height:0}
+.volets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:1.4em;min-height:0}
 .v{border-top:1.5px solid #111;padding-top:.4em;display:flex;flex-direction:column;gap:.3em;min-height:0;overflow:auto}
 .v .ouvrir{font-size:.8em}
 .gros{display:block;font-size:1.65em;font-weight:800;line-height:1.1}
@@ -147,7 +147,7 @@ body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-heigh
   body.accueil main{height:auto}
   .un{grid-template-columns:minmax(0,1fr);font-size:15px}
   .gauche{height:520px}
-  .volets{grid-template-rows:none}
+  .volets{grid-template-rows:none;grid-auto-flow:row}
 }
 @media(max-width:700px){
   .un{display:none}
@@ -257,6 +257,8 @@ async function charger(){
   D.cal = await CAL.charger(sb, EST).catch(e => { console.error(e); return null; });
   // le volet Communication : des nombres, donnés par la base (migration 128)
   D.com = await lire(sb.rpc('cal_com_resume', { p_est: EST })).catch(() => null);
+  // les abonnements, une ligne datée par coût (migration 129)
+  D.couts = await lire(par('tdb_couts').order('ordre')).catch(() => null);
   dessiner();
 }
 
@@ -401,11 +403,44 @@ function volet(titre, lien, contenu){ return `<section class="v"><div class="hau
 const ouvrir = h => `<a class="ouvrir" href="${h}">Ouvrir →</a>`;
 const aSaisir = '<span class="aremplir">à saisir</span>';
 
+/* ---------- les coûts digitaux ---------- */
+const finDuMois = k => CAL.iso(new Date(+k.slice(0, 4), +k.slice(5, 7), 0, 12));
+const actifs = k => (D.couts || []).filter(c => (!c.du || c.du <= finDuMois(k)) && (!c.au || c.au >= k + '-01'));
+const somme = k => actifs(k).reduce((s, c) => s + Number(c.montant), 0);
+// les abonnements du mois, plus ce qui a été saisi à la main pour ce mois
+function totalCouts(){
+  const m = moisSaisi();
+  if(!D.couts) return m.fixe_total != null ? m.fixe_total : null;
+  return somme(MOIS) + ['fixe_linkedin', 'fixe_maurice', 'fixe_ia', 'fixe_lusha'].reduce((s, k) => s + Number(m[k] || 0), 0);
+}
+// le prochain mois où le total des abonnements change
+function changement(){
+  const d = new Date(MOIS + '-15T12:00:00');
+  for(let i = 0; i < 24; i++){
+    d.setMonth(d.getMonth() + 1);
+    const k = CAL.iso(d).slice(0, 7), ecart = somme(k) - somme(MOIS);
+    if(ecart) return `À partir de ${moisFr(k).toLowerCase()} : <b>${ecart > 0 ? '+' : '−'}${nf(Math.abs(ecart))} €</b>`;
+  }
+  return '';
+}
+const abo = c => `${esc(c.libelle)} <b>${nf(c.montant)} €</b>${c.au ? ` <span class="sous">(jusqu’au ${court(c.au)})</span>` : ''}`;
+function abonnements(){
+  if(!D.couts) return '';
+  const ligne = c => `<form class="saisie" data-cout="${c ? c.id : ''}">
+    <label>${c ? 'Nom' : 'Nouveau coût'}<input type="text" name="libelle" maxlength="80" value="${c ? esc(c.libelle) : ''}" required></label>
+    <label>€ HT par mois<input type="number" min="0" step="0.01" name="montant" value="${c ? Number(c.montant) : ''}" required></label>
+    <label>À partir du<input type="date" name="du" value="${c && c.du || ''}"></label>
+    <label>Jusqu’au<input type="date" name="au" value="${c && c.au || ''}"></label>
+    <button class="btn${c ? '' : ' plein'}">${c ? 'Enregistrer' : 'Ajouter'}</button></form>`;
+  return `<h3>Les abonnements, par mois</h3>${SUPER ? D.couts.map(ligne).join('') + ligne(null) : D.couts.map(c => `<p>${abo(c)}</p>`).join('')}`;
+}
+
 function piedFixe(){
   const m = moisSaisi();
   const v = x => x != null ? nf(x) + ' €' : '<span class="aremplir">à saisir</span>';
   return `<div class="pied">
-    <span class="g">Fixe du mois : ${v(m.fixe_total)}, tout compris</span>
+    <span class="g">Coûts digitaux du mois : ${v(totalCouts())} HT</span>
+    ${actifs(MOIS).map(c => `<span>${abo(c)}</span>`).join('')}
     <span>LinkedIn Business ${v(m.fixe_linkedin)}</span><span>Maurice ${v(m.fixe_maurice)}</span>
     <span>IA ${v(m.fixe_ia)}</span><span>Lusha ${v(m.fixe_lusha)}</span>
     <span class="sous">compte rendu détaillé le 1er du mois</span>
@@ -417,7 +452,7 @@ function formulaireMois(){
   const m = moisSaisi();
   const c = (nom, texte) => `<label>${texte}<input type="number" min="0" step="1" name="${nom}" value="${m[nom] != null ? Math.round(m[nom]) : ''}"></label>`;
   return `<form class="saisie" id="saisieMois" hidden><b style="width:100%">${moisFr(MOIS)}</b>
-    ${c('fixe_total','Fixe, tout compris (€)')}${c('fixe_linkedin','LinkedIn Business (€)')}${c('fixe_maurice','Maurice (€)')}${c('fixe_ia','IA (€)')}${c('fixe_lusha','Lusha (€)')}
+${c('fixe_linkedin','LinkedIn Business (€)')}${c('fixe_maurice','Maurice (€)')}${c('fixe_ia','IA (€)')}${c('fixe_lusha','Lusha (€)')}
     ${c('lusha_emails','E-mails trouvés par Lusha')}${c('rendez_vous','Rendez-vous')}${c('factures_meg','Factures MEG Compta')}
     <button class="btn plein">Enregistrer</button></form>`;
 }
@@ -435,14 +470,14 @@ function accueil(){
   const etats = ['actif_a_tester','a_activer','a_faire','question'].filter(nbEtat).map(e => `<span class="pst ${ETATS[e][1]}">${nbEtat(e)} ${ETATS[e][0]}</span>`).join(' ');
   const faites = D.tournages.filter(t => t.fait).length, prochain = D.tournages.find(t => !t.fait && t.le >= AUJ);
   const eu = v => v != null ? nf(v) + ' €' : aSaisir;
-  const cible = AUJ <= r.bilan1 ? ['Bilan 1', r.bilan1] : ['Bilan 2', r.bilan2];
-  const compte = AUJ <= r.bilan2 ? `<b>J-${jours(AUJ, cible[1])}</b> ${cible[0]}` : '';
+  const point = CAL.points(r).find(p => p.le >= AUJ);
+  const compte = point ? `<b>J-${jours(AUJ, point.le)}</b> Point` : '';
   const estim = D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>';
 
   const gauche = `<aside class="gauche">
     <div class="haut"><h2>${Maj(dateFr(AUJ, { weekday:'short', day:'numeric', month:'short' }))} <span class="sous">sem. ${semaineIso(AUJ)}</span></h2>
-      <button type="button" class="gj" ${SUPER ? 'data-ouvre="dates" title="Modifier les dates des bilans"' : ''}>${compte}</button></div>
-    ${SUPER ? `<form class="saisie" id="dates" hidden><label>Bilan 1<input type="date" name="bilan1" value="${r.bilan1}" required></label><label>Bilan 2<input type="date" name="bilan2" value="${r.bilan2}" required></label><button class="btn plein">Enregistrer</button></form>` : ''}
+      <button type="button" class="gj" ${SUPER ? 'data-ouvre="dates" title="Changer la date du premier Point (ensuite tous les 4 mois)"' : ''}>${compte}</button></div>
+    ${SUPER ? `<form class="saisie" id="dates" hidden><label>Premier Point<input type="date" name="bilan1" value="${CAL.points(r)[0].le}" required></label><span class="sous">puis tous les 4 mois</span><button class="btn plein">Enregistrer</button></form>` : ''}
     <div class="choix">${choixGauche()}${GAUCHE === 'agenda' ? bascule('mode', [['jour','Jour'], ['semaine','Semaine']], MODE) : ''}</div>
     ${GAUCHE === 'agenda' ? vueAgenda() : vueProjets()}
     <div class="pie"><span class="sous">${GAUCHE === 'agenda' && D.cal && !D.cal.pret ? 'Colonnes par personne : après la migration 126.' : ''}</span>
@@ -464,12 +499,14 @@ function accueil(){
         <span class="sous">prévus : janvier ${outilsParMois('2027-01')} · février ${outilsParMois('2027-02')} · mars ${outilsParMois('2027-03')}</span></div>
       <div>${etats}</div>
       <span class="sous">${retards ? `<span class="alerte">${retards} date(s) dépassée(s)</span> · ` : ''}1er avril : test global, dossier EPV</span>`),
-    volet('Le parcours Ambassadeur', ouvrir('#parcours'), `<div><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><span class="sous">leçons du 1er niveau validées</span></div>
-      <span class="sous">Tournages : ${D.tournages.length ? `${faites} sur ${r.tournages_objectif}` : aSaisir} · prochain : ${prochain ? court(prochain.le) : aSaisir}</span>
-      <span class="sous">Préinscrits : ${r.preinscrits != null ? `${r.preinscrits} sur ${r.preinscrits_objectif}` : aSaisir}</span>`),
-    volet('Fixe du mois', '<a class="ouvrir" href="#fixe">Détail →</a>', `<div>${m.fixe_total != null ? `<span class="gros">${nf(m.fixe_total)} €</span>` : aSaisir + ' '}<span class="sous">tout compris</span></div>
+    volet('Le parcours peinture en lettres', ouvrir('../constructeur.html'), `<div><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><span class="sous">leçons du 1er niveau validées</span></div>`),
+    volet('Coûts digitaux', '<a class="ouvrir" href="#fixe">Détail →</a>', `<div>${totalCouts() != null ? `<span class="gros">${nf(totalCouts())} € HT</span>` : aSaisir + ' '}<span class="sous">ce mois-ci</span></div>
+      ${actifs(MOIS).length ? `<span class="sous">${actifs(MOIS).map(abo).join(' · ')}</span>` : ''}
+      ${D.couts && changement() ? `<span class="sous">${changement()}</span>` : ''}
       <span class="sous">LinkedIn Business ${eu(m.fixe_linkedin)} · Maurice ${eu(m.fixe_maurice)} · IA ${eu(m.fixe_ia)} · Lusha ${eu(m.fixe_lusha)}</span>`)
-  ].join('');
+  ];
+  // colonne de gauche : prospection, projets, communication ; colonne de droite : parcours, mise en route, coûts
+  const blocs = [2, 0, 1, 4, 3, 5].map(i => volets[i]).join('');
 
   // téléphone : la journée (ou les projets), puis une tuile par volet
   const P = D.cal ? D.cal.personnes : [];
@@ -483,19 +520,19 @@ function accueil(){
       : `${vueProjets(1, true)}<div class="pie"><span></span><a href="client-projet.html?est=${EST}">Kanban ›</a></div>`}
     </div>
     <div class="tuiles">
-      <a href="#projets"><b>Projets clients</b><span class="gros">${ouverts.length}</span><small>en cours</small></a>
-      <a href="${SUPER ? 'communication.html' : '#'}"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
       <a href="#prospection"><b>Prospection</b><span class="gros">${x ? nf(x.v.length) : '–'}</span><small>pistes</small></a>
       <a href="#prospection"><b>Premium signés</b><span class="gros">${x ? x.signes || 0 : '–'} / ${r.objectif_haut_de_gamme}</span><small>${x ? nf(x.contactes.length) : '–'} contactés</small></a>
+      <a href="#projets"><b>Projets clients</b><span class="gros">${ouverts.length}</span><small>en cours</small></a>
+      <a href="${SUPER ? 'communication.html' : '#'}"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
+      <a href="../constructeur.html"><b>Parcours</b><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><small>leçons</small></a>
       <a href="#route"><b>Mise en route</b><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><small>en service</small></a>
-      <a href="#parcours"><b>Parcours</b><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><small>leçons</small></a>
-      <a href="#fixe" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>Fixe du mois</b><span>${eu(m.fixe_total)}</span></a>
+      <a href="#fixe" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>Coûts digitaux</b><span>${eu(totalCouts())}</span></a>
     </div></div>`;
 
-  return `<div class="un">${gauche}<div class="volets">${volets}</div></div>${tel}`;
+  return `<div class="un">${gauche}<div class="volets">${blocs}</div></div>${tel}`;
 }
 
-function ecranFixe(){ return `${retour}<h1>Fixe du mois</h1><p class="sous">${moisFr(MOIS)}</p>${piedFixe()}`; }
+function ecranFixe(){ return `${retour}<h1>Coûts digitaux</h1><p class="sous">${moisFr(MOIS)}</p>${piedFixe()}${abonnements()}`; }
 
 const retour = '<a class="retour" href="#">← Retour au tableau de bord</a><br>';
 
@@ -641,9 +678,13 @@ $('m').addEventListener('submit', async e => {
   const f = e.target, v = Object.fromEntries(new FormData(f));
   const maj = new Date().toISOString();
   if(f.id === 'commenter') await ecrire(sb.rpc('tdb_commenter', { p_outil:OUTIL, p_texte:v.texte }));
-  else if(f.id === 'dates') await ecrire(sb.from('tdb_reglages').update({ bilan1:v.bilan1, bilan2:v.bilan2, maj_le:maj }).eq('establishment_id', EST));
+  else if(f.id === 'dates') await ecrire(sb.from('tdb_reglages').update({ bilan1:v.bilan1, maj_le:maj }).eq('establishment_id', EST));
   else if(f.id === 'preins') await ecrire(sb.from('tdb_reglages').update({ preinscrits:nombre(v.preinscrits), maj_le:maj }).eq('establishment_id', EST));
   else if(f.id === 'tournage') await ecrire(sb.from('tdb_tournages').insert({ establishment_id:EST, le:v.le }));
+  else if(f.dataset.cout !== undefined){
+    const c = { establishment_id:EST, libelle:v.libelle.trim(), montant:Number(v.montant), du:v.du || null, au:v.au || null };
+    await ecrire(f.dataset.cout ? sb.from('tdb_couts').update(c).eq('id', f.dataset.cout) : sb.from('tdb_couts').insert({ ...c, ordre:D.couts.length + 1 }));
+  }
   else if(f.id === 'saisieMois'){
     const ligne = { establishment_id:EST, mois:MOIS + '-01', maj_le:maj };
     Object.keys(v).forEach(k => { ligne[k] = nombre(v[k]); });
