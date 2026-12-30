@@ -12,7 +12,8 @@
   const fich = id => V().fichiers.find(f => f.id === id);
   const vig = f => (C.state.images[V().carte.id] || {})[f.id];
   const dureeDe = f => Number(f.duree_s || (C.state.durees[V().carte.id] || {})[f.id] || 0);
-  const local = f => ComMontage.trouver(f);
+  // même nom ET même poids : deux vidéos d'un téléphone peuvent porter le même nom
+  const local = f => [...ComMontage.locaux.values()].find(x => x.fichier.name === f.nom && (!f.taille || x.fichier.size === Number(f.taille))) || null;
   const mm = s => { s = Math.round(s * 10) / 10; const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + String(Math.round(r * 10) / 10).replace('.', ','); };
   const quandDe = f => String(f.pris_le || f.depose_le || '');
   const visuels = () => V().fichiers.filter(f => f.type !== 'son' && f.rangement !== 'montages').sort((a, b) => quandDe(a).localeCompare(quandDe(b)) || a.nom.localeCompare(b.nom));
@@ -108,6 +109,27 @@
   }
   const z = nom => tri.el.querySelector('[data-z="' + nom + '"]');
 
+  /* la vidéo arrive de Drive toute seule ; les autres du chantier suivent, sur un grand écran seulement */
+  function chercher(f){
+    const moi = f.id, dossier = V().carte.id;
+    const zone = () => tri && tri.fid === moi && z('video').querySelector('[data-z="drive"]');
+    ComMedias.obtenir(f, dossier, t => { const p = zone(); if(p) p.textContent = t; }, true)
+      .then(() => { if(tri && tri.fid === moi && !tri.video) montrer(); })
+      .catch(e => { const p = zone(); if(p) p.innerHTML = E(e.message) + ' <button class="suppr" data-tr="reessayer">Réessayer</button> · <button class="suppr" data-tr="ajouter">la choisir sur cet appareil</button>'; });
+    if(window.matchMedia('(min-width:900px)').matches) visuels().filter(x => x.type === 'video' && x.id !== moi).forEach(x => ComMedias.obtenir(x, dossier).catch(() => {}));
+  }
+  /* la même chose depuis une fenêtre (couper, voir le montage) ; en cas d'échec, on revient au choix sur l'appareil */
+  async function depuisDrive(fichiers, ensuite, sinon, plus){
+    const w = fenetre('<p><b>Chargement depuis Drive…</b></p><p class="doux" data-w="avance"></p><p>' + (plus ? '<button class="b" data-w="telle">' + plus.texte + '</button> ' : '') + '<button class="b" data-w="annuler">Annuler</button></p>');
+    let stop = false;
+    w.addEventListener('click', e => { const t = e.target.closest('[data-w="annuler"], [data-w="telle"]'); if(!t) return; stop = true; w.remove(); if(t.dataset.w === 'telle') plus.faire(); });
+    try {
+      for(const f of fichiers) await ComMedias.obtenir(f, V().carte.id, t => { w.querySelector('[data-w="avance"]').textContent = f.nom + ' · ' + t; }, true);
+    } catch(e){ if(stop) return; w.remove(); C.toast(e.message); return sinon(); }
+    if(stop) return;
+    w.remove(); ensuite();
+  }
+
   /* l'image ou la vidéo en grand : construite une fois par fichier, pour ne pas couper la lecture */
   function montrer(){
     arreterMedia(); tri.passage = null; tri.essai = null; tri.retouche = false; MARQUES();
@@ -118,7 +140,8 @@
     z('video').innerHTML = f.type !== 'video' ? '' : loc
       ? '<div class="lecture"><button class="b" data-tr="lire">Lecture</button><input type="range" data-tr="temps" min="0" max="' + (dureeDe(f) || 1) + '" step="0.05" value="0"><span data-z="temps">0:00</span></div>' +
         '<div class="marques"><button class="b" data-tr="debut">Début (I)</button><button class="b" data-tr="fin">Fin (O)</button><span data-z="marque" class="doux"></span></div><div data-z="passages"></div>'
-      : '<p class="doux">Pour la lire et choisir des passages, <button class="suppr" data-tr="ajouter">ajoutez cette vidéo depuis cet appareil</button>.</p><div data-z="passages"></div>';
+      : '<p class="doux" data-z="drive">Chargement de la vidéo depuis Drive…</p><div data-z="passages"></div>';
+    if(f.type === 'video' && !loc) chercher(f);
     const toile = z('media').querySelector('canvas'), moi = f.id;
     const poser = (source, l, h) => { if(!tri || tri.fid !== moi) return; const max = 1100, k = Math.min(1, max / Math.max(l, h));
       if(!tri.pinceau || tri.pinceau.toile.width !== Math.round(l * k) || tri.pinceau.toile.height !== Math.round(h * k)){ if(tri.pinceau) tri.pinceau.liberer(); tri.pinceau = ComFiltres.peintre(Math.round(l * k), Math.round(h * k)); toile.width = tri.pinceau.toile.width; toile.height = tri.pinceau.toile.height; }
@@ -227,6 +250,7 @@
     if(a === 'oter'){ const p = siens(f.id).find(x => x.id === v); tri.passage = null; return p && C.faire('trier', { fichier:f.id, dest:p.bande, passage:p.id, mode:'moins' }, () => peindre()); }
     if(a === 'retouche'){ tri.retouche = !tri.retouche; tri.essai = null; return peindre(); }
     if(a === 'ajouter') return entree.click();
+    if(a === 'reessayer') return montrer();
     if(a === 'corbeille'){
       if(C.state.aSupprimer !== f.id){ C.state.aSupprimer = f.id; peindre(); setTimeout(() => { if(C.state.aSupprimer === f.id){ C.state.aSupprimer = null; if(tri) peindre(); } }, 5000); return; }
       C.state.aSupprimer = null; return C.faire('retirer', { fichier:f.id }, () => peindre());
@@ -360,12 +384,13 @@
 
   /* ---------- montage et photos ---------- */
   const nomFichier = b => (V().carte.nom + ' ' + (b === 'post' ? 'linkedin' : b)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase();
-  async function monter(b){
+  async function monter(b, sansDrive){
     const l = elements(b).map(p => ({ p, f:fich(p.fichier_id) }));
     const s = sonDe(b), vocal = AVEC_SON.includes(b) && s.source === 'vocal' ? fich(s.vocal_id) : null;
     if(AVEC_SON.includes(b) && s.source === 'vocal' && !vocal) return C.toast('Choisissez d’abord le vocal.');
     const manquent = l.filter(x => x.f.type === 'video' && !local(x.f)).map(x => x.f).concat(vocal && !local(vocal) ? [vocal] : []);
     if(manquent.length){
+      if(!sansDrive) return depuisDrive([...new Set(manquent)], () => monter(b), () => monter(b, true));
       const w = fenetre('<p><b>Pour voir le montage, choisissez ces fichiers sur cet ordinateur :</b></p><p>' + [...new Set(manquent.map(f => E(f.nom)))].join('<br>') +
         '</p><p class="doux">Puis cliquez de nouveau sur « Voir le montage ».</p><p><button class="b n" data-w="fichiers">Choisir les fichiers</button> <button class="b" data-w="annuler">Fermer</button></p>');
       w.addEventListener('click', e => { const t = e.target.closest('[data-w]'); if(!t) return; w.remove(); if(t.dataset.w === 'fichiers') entree.click(); });
@@ -412,6 +437,7 @@
     for(let i = 0; i < liste.length; i++){
       try {
         const r = await C.envoyerFichier(dossier, liste[i], t => annoncer('Fichier ' + (i + 1) + ' sur ' + liste.length + ' · ' + t));
+        ComMedias.garder({ nom:liste[i].name, taille:liste[i].size }, liste[i]);   // déjà sur cet appareil : on le garde
         if(r === 'deja') deja++; else envoyes++;
       } catch(e){ rates++; C.toast(liste[i].name + ' : ' + e.message); }
     }
@@ -441,8 +467,10 @@
   const RATIO = b => b === 'carrousel' || b === 'post' ? 4 / 5 : 9 / 16;
   const zoomDe = p => ({ zoom:p.zoom || '', x:p.zoom_x == null ? .5 : Number(p.zoom_x), y:p.zoom_y == null ? .5 : Number(p.zoom_y), force:Number(p.zoom_force) || 1.5 });
   const sequences = (fid, b) => (V().passages || []).filter(p => p.fichier_id === fid && p.bande === b && p.debut_s != null).sort((x, y) => x.debut_s - y.debut_s);
-  function couper(fid, b, p){
+  function couper(fid, b, p, sansDrive){
     const f = fich(fid), loc = local(f);
+    if(!loc && !sansDrive) return depuisDrive([f], () => couper(fid, b, p), () => couper(fid, b, p, true),
+      sequences(fid, b).length ? null : { texte:'L’ajouter sans couper', faire:() => { basculer(fid, b); C.rendre(); } });
     if(!loc){
       const w = fenetre('<p><b>' + E(f.nom) + '</b></p><p class="doux">Pour la couper, la vidéo doit être sur cet appareil.</p><p><button class="b n" data-w="fichiers">Choisir la vidéo…</button> ' + (sequences(fid, b).length ? '' : '<button class="b" data-w="telle">L’ajouter sans couper</button> ') + '<button class="b" data-w="annuler">Annuler</button></p>');
       w.addEventListener('click', e => { const t = e.target.closest('[data-w]'); if(!t) return; w.remove();
