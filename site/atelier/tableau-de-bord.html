@@ -23,7 +23,14 @@ a{color:#111}
 button,input,select{font:inherit;color:#111}
 .sous{color:var(--doux);font-size:13px}
 .skol{display:inline-block;background:#111;color:#fff;font-style:normal;font-size:.82em;font-weight:900;letter-spacing:.05em;padding:0 3px;border-radius:2px;margin-right:3px}
-.etapes{display:flex;gap:1.1em;flex-wrap:wrap}.etapes span{font-size:.8em;color:var(--doux)}.etapes b{display:block;font-size:1.65em;font-weight:800;color:#111;line-height:1.1}
+.etapes{display:flex;gap:.3em .9em;flex-wrap:wrap;align-items:baseline}.etapes span{font-size:.8em;color:var(--doux)}.etapes b{font-size:1.65em;font-weight:800;color:#111;line-height:1.1;margin-right:.15em}
+.ligne1{display:flex;gap:.45em;align-items:baseline;flex-wrap:wrap}
+.coupe{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.barres .m{display:flex;flex-direction:column;gap:2px;align-items:center;font-size:12px;color:var(--doux)}
+.barres .p{height:120px;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center}
+.barres i{display:block;width:42%;background:#cfcfca}.barres i.c{background:#111}
+.ca td,.ca th{padding:2px 6px}.ca input{width:96px;border:0;border-bottom:1px solid #999;background:transparent;text-align:right;padding:1px 2px}
 .tete{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;align-items:baseline;background:var(--gris);padding:10px 20px;margin-bottom:14px}
 .j{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.j b{font-size:26px;font-weight:800;line-height:1}
 .grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -99,7 +106,8 @@ button.com.on{background:#111;color:#fff;border-color:#111}
 .fil textarea{flex:1;font:inherit;border:0;border-bottom:1px solid #111;background:transparent;resize:vertical}
 /* l'accueil sur un seul écran : tout est en « em » et grandit avec l'écran */
 body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-height:540px;padding:10px 16px;display:flex;flex-direction:column}
-.un{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:18px;font-size:clamp(13px,min(1.04vw,2.33vh),22px);line-height:1.35}
+.un{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:18px;font-size:clamp(12px,min(1.03vw,2.27vh),22px);line-height:1.3}
+.un .alerte{font-size:1em}
 .un h2{font-size:1.02em}.un .sous{font-size:.8em}
 .gauche{background:var(--gris);padding:.6em .65em;display:flex;flex-direction:column;gap:.4em;min-height:0;position:relative}
 .gauche .haut{align-items:center}
@@ -131,14 +139,15 @@ body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-heigh
 .kl .et i{font-style:normal;font-size:.68em;color:#666}
 .pie{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .pie .sous{font-size:.66em}.pie a{font-size:.78em;font-weight:700;text-decoration:none}
-.volets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:1.4em;min-height:0}
-.v{border-top:1.5px solid #111;padding-top:.4em;display:flex;flex-direction:column;gap:.3em;min-height:0;overflow:auto}
+.volets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-auto-flow:column;column-gap:1.4em;row-gap:.3em;min-height:0}
+.v{border-top:1.5px solid #111;padding-top:.25em;display:flex;flex-direction:column;gap:.14em;min-height:0;overflow:auto}
+.v .estim{margin-left:auto;font-size:.8em;text-decoration:none;white-space:nowrap}
 .v .ouvrir{font-size:.8em}
 .v .haut{justify-content:flex-start;gap:.8em}
 .gros{display:block;font-size:1.65em;font-weight:800;line-height:1.1}
 .rang{display:flex;gap:1.4em;align-items:flex-end;flex-wrap:wrap}
-.tu7{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-.tu7 div{background:var(--gris);padding:.1em .45em;font-size:.72em}.tu7 b{display:block;font-size:1.6em;line-height:1.15}
+.tu7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.tu7 div{background:var(--gris);padding:0 .4em;font-size:.68em;overflow:hidden;white-space:nowrap}.tu7 b{display:block;font-size:1.55em;line-height:1.15}
 .tu7 div.al{box-shadow:inset 0 0 0 2px var(--rouge);color:var(--rouge)}
 .un .pst{font-size:.74em;padding:0 .5em}
 .un .aremplir{font-size:.95em}
@@ -156,9 +165,10 @@ body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-heigh
   .tel .bloc{background:var(--gris);padding:9px 11px;display:flex;flex-direction:column;gap:5px}
   .rdv{display:grid;grid-template-columns:3.3em 1.6em minmax(0,1fr);gap:7px;align-items:center;font-size:13.5px;text-decoration:none}
   .rdv span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .tuiles a{border-top:1.5px solid #111;padding:4px 0 2px;text-decoration:none}.tuiles a b{display:block;font-size:14.5px;font-weight:800}
-  .tuiles a .gros{font-size:23px}.tuiles a small{display:block;font-size:12.5px;color:var(--doux)}
+  .tel .v{overflow:visible;gap:4px;padding-top:6px}
+  .tel .v .haut{flex-wrap:wrap;row-gap:2px}.tel .v .estim{margin-left:0;width:100%}
+  .tel .coupe{white-space:normal}
+  .tel .tu7{grid-template-columns:repeat(4,minmax(0,1fr))}.tel .tu7 div{font-size:12px}
   .tel .kl{flex:none}.tel .kl .et a,.tel .kl .et>b{font-size:13px}
   .tel .bascule button{font-size:13px}.tel .pie a{font-size:13px}
 }
@@ -260,7 +270,25 @@ async function charger(){
   D.com = await lire(sb.rpc('cal_com_resume', { p_est: EST })).catch(() => null);
   // les abonnements, une ligne datée par coût (migration 129)
   D.couts = await lire(par('tdb_couts').order('ordre')).catch(() => null);
+  // les blocs du bas. Sans la migration 131, l'encaissé et l'objectif restent « pas encore de données ».
+  [D.pubs, D.real, D.encaisse, D.objectifs] = await Promise.all([
+    lire(sb.rpc('cal_publications', { p_est: EST })).catch(() => null),
+    lireRealisations().catch(e => { console.warn(e.message); return null; }),
+    lire(par('tdb_encaisse').order('mois')).catch(() => null),
+    lire(par('tdb_objectifs').order('le')).catch(() => null)
+  ]);
   dessiner();
+}
+// Seulement avec le droit « Réalisations » : sans lui, la base ne montre que les fiches publiques, et les nombres seraient faux.
+async function lireRealisations(){
+  const { data:{ session } } = await sb.auth.getSession();
+  const d = await lire(sb.from('realisations_droits').select('user_id').eq('establishment_id', EST).eq('user_id', session.user.id));
+  if(!d.length) return { droit:false };
+  let lignes = [], de = 0;
+  for(;;){
+    const lot = await lire(sb.from('realisations').select('id,enseigne,statut,lat,lng,photos,created_at').eq('establishment_id', EST).order('created_at').range(de, de + 999));
+    lignes = lignes.concat(lot); if(lot.length < 1000) return { droit:true, lignes }; de += 1000;
+  }
 }
 
 /* ---------- calculs ---------- */
@@ -275,9 +303,73 @@ function voletCom(){
   const c = D.com;
   if(!c) return '<span class="sous">Pas encore de données.</span>';
   const e = c.etapes || {}, p = c.prochaine;
-  return `<div class="etapes">${[['depose','Déposé'], ['prepare','Préparé'], ['valide','Validé'], ['programme','Programmé'], ['publie','Publié']].map(([k, t]) => `<span><b>${e[k] || 0}</b>${t}</span>`).join('')}</div>
-    <span class="sous">À toi : <b>${aToi()}</b>${c.bloques ? ` · <span class="alerte">${c.bloques} bloquée(s) depuis plus de 3 jours</span>` : ''}</span>
-    <span class="sous">Prochaine sortie : ${p ? `<b>${dateFr(p.le, { day:'numeric', month:'long' })}</b> · ${esc(p.nom)}` : 'aucune date'}</span>`;
+  const ce = (D.pubs || []).filter(x => x.publie && String(x.le).slice(0, 7) === MOIS);
+  const estTuto = x => x.compte === 'tuto' || x.compte === 'tuto_insta';
+  const nb = f => new Set(ce.filter(f).map(x => x.dossier_id)).size;
+  return `<div class="etapes">${[['depose','déposé'], ['prepare','préparé'], ['valide','validé'], ['programme','programmé'], ['publie','publié']].map(([k, t]) => `<span><b>${e[k] || 0}</b>${t}</span>`).join('')}</div>
+    <span class="sous coupe">À toi : <b>${aToi()}</b> · prochaine sortie : ${p ? `<b>${dateFr(p.le, { day:'numeric', month:'long' })}</b> · ${esc(p.nom)}` : 'aucune date'}</span>
+    <span class="sous">${D.pubs ? `Ce mois : <b>${nb(x => !estTuto(x))}</b> publiée(s) · <b>${nb(estTuto)}</b> tuto(s)` : ''}${c.bloques ? ` · <span class="alerte">${c.bloques} bloquée(s) depuis plus de 3 jours</span>` : ''}</span>`;
+}
+
+/* ---------- les réalisations en ligne ---------- */
+function voletRealisations(){
+  const R = D.real;
+  if(!R || !R.droit) return `<span class="sous">Pas encore de données.</span>${R ? '<span class="sous">Ce compte n’a pas le droit « Réalisations ».</span>' : ''}`;
+  const L = R.lignes.filter(r => r.statut !== 'refusee');   // les fiches masquées l'ont été exprès
+  const placee = r => r.lat != null && r.lng != null, avecPhoto = r => (r.photos || []).length > 0;
+  const pas = L.filter(r => r.statut !== 'validee' || !placee(r));
+  const a = pas.filter(r => !placee(r)).length, p = pas.filter(r => !avecPhoto(r)).length, v = pas.filter(r => placee(r) && avecPhoto(r)).length;
+  return `<div class="ligne1"><span class="gros">${nf(L.length - pas.length)}</span><span class="sous">sur la carte publique, sur ${nf(L.length)} fiches</span></div>
+    ${pas.length ? `<span class="sous"><b>${nf(pas.length)}</b> pas en ligne · sans adresse ${nf(a)} · sans photo ${nf(p)}${v ? ` · à publier ${nf(v)}` : ''}</span>
+    <span class="sous coupe">La plus ancienne : ${esc(pas[0].enseigne)} (fiche de ${moisFr(String(pas[0].created_at).slice(0, 7)).toLowerCase()})</span>` : '<span class="sous">Toutes les fiches sont en ligne.</span>'}`;
+}
+
+/* ---------- les retombées ---------- */
+function voletRetombees(){
+  const n = duMois(D.devis, 'created_at').length, c = totalCouts();
+  return `<div class="ligne1"><span class="gros">${nf(n)}</span><span class="sous">demande(s) de devis ce mois${n >= 5 && c ? ` · soit <b>${nf(c / n)} €</b> l’une` : ''}</span></div>
+    <span class="sous">Instagram, abonnés et vues : pas encore de données</span>
+    <span class="sous">Fiche Google, note et avis : pas encore de données</span>`;
+}
+
+/* ---------- le chiffre d'affaires encaissé (saisi mois par mois, en attendant les factures) ---------- */
+const kEur = v => (v / 1000).toLocaleString('fr-FR', { maximumFractionDigits:1 }) + ' k€';
+const prochainPoint = () => CAL.points(D.reglages).find(p => p.le >= AUJ);
+const total = (l, k) => l.reduce((s, e) => s + Number(e[k] || 0), 0);
+function lignesCA(){
+  const pt = prochainPoint();
+  const o = pt && (D.objectifs || []).find(x => x.le === pt.le && x.montant != null);
+  const obj = o ? `objectif <b>${kEur(o.montant)}</b> au ${dateFr(pt.le, { day:'numeric', month:'long' })}` : '';
+  const an = Number(AUJ.slice(0, 4)), de = a => (D.encaisse || []).filter(e => Number(e.mois.slice(0, 4)) === a);
+  const cette = de(an).filter(e => e.montant != null);
+  if(!cette.length) return `<span class="sous">Encaissé depuis janvier : pas encore de données</span>${obj ? `<span class="sous">${obj}</span>` : ''}`;
+  const avant = cette.map(e => de(an - 1).find(x => x.mois.slice(5, 7) === e.mois.slice(5, 7)));
+  const x = total(cette, 'montant'), y = avant.every(e => e && e.montant != null) ? total(avant, 'montant') : null;
+  const prem = cette.some(e => e.premium != null) ? `dont premium <b>${kEur(total(cette, 'premium'))}</b>` : '';
+  return `<span class="sous">Encaissé à fin ${moisFr(cette[cette.length - 1].mois.slice(0, 7)).split(' ')[0].toLowerCase()} : <b>${kEur(x)}</b>${y ? ` contre ${kEur(y)} en ${an - 1} · <b>${x >= y ? '+' : '−'}${Math.abs(Math.round((x - y) / y * 100))} %</b>` : ''}</span>
+    <span class="sous">${[prem, obj].filter(Boolean).join(' · ')}</span>`;
+}
+function sectionCA(){
+  const titre = '<h3 style="margin-top:22px">Chiffre d’affaires encaissé, mois par mois</h3>';
+  if(!D.encaisse || !D.objectifs) return titre + '<p class="sous">Les cases de saisie arriveront avec la prochaine mise à jour de la base.</p>';
+  const an = Number(AUJ.slice(0, 4)), ans = [an - 1, an];
+  const cle = (a, m) => `${a}-${String(m).padStart(2, '0')}-01`;
+  const lu = (a, m, k) => { const e = D.encaisse.find(x => x.mois === cle(a, m)); return e && e[k] != null ? Number(e[k]) : null; };
+  const max = Math.max(1, ...D.encaisse.filter(e => Number(e.mois.slice(0, 4)) >= an - 1).map(e => Number(e.montant || 0)));
+  const nomM = m => new Date(2027, m - 1, 15).toLocaleDateString('fr-FR', { month:'short' });
+  const M = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const barres = `<div class="barres">${M.map(m => `<div class="m"><div class="p">${ans.map((a, i) => { const v = lu(a, m, 'montant'); return `<i class="${i ? 'c' : ''}" style="height:${v ? v / max * 100 : 0}%" title="${nomM(m)} ${a} : ${v != null ? nf(v) + ' €' : 'pas de montant'}"></i>`; }).join('')}</div>${nomM(m)}</div>`).join('')}</div>
+    <p class="sous">En gris ${an - 1}, en noir ${an}. ${ans.map(a => `${a} : <b>${nf(total(D.encaisse.filter(e => Number(e.mois.slice(0, 4)) === a), 'montant'))} €</b>`).join(' · ')}</p>`;
+  if(!SUPER) return titre + barres;
+  const champ = (nom, v) => `<input type="number" min="0" step="0.01" name="${nom}" value="${v != null ? v : ''}">`;
+  const saisie = a => `<form data-ca="${a}"><h3>${a}</h3><table class="ca"><thead><tr><th>Mois</th><th>Encaissé € HT</th><th>dont premium</th><th>Déclaré à la TVA</th><th>Écart</th></tr></thead><tbody>${M.map(m => { const mm = String(m).padStart(2, '0'), e = lu(a, m, 'montant'), t = lu(a, m, 'tva');
+      return `<tr><td>${nomM(m)}</td><td>${champ('e_' + mm, e)}</td><td>${champ('p_' + mm, lu(a, m, 'premium'))}</td><td>${champ('t_' + mm, t)}</td><td>${e != null && t != null ? nf(e - t) : ''}</td></tr>`; }).join('')}</tbody></table>
+    <button class="btn plein" style="margin-top:8px">Enregistrer ${a}</button></form>`;
+  const pts = CAL.points(D.reglages).filter(p => p.le >= AUJ).slice(0, 3);
+  return titre + barres + `<form class="saisie" id="objectifs"><b style="width:100%">Objectif « premium » à chaque Point, € HT</b>
+      ${pts.map(p => { const o = D.objectifs.find(x => x.le === p.le); return `<label>au ${dateFr(p.le)}<input type="number" min="0" step="1" name="o_${p.le}" value="${o && o.montant != null ? Math.round(o.montant) : ''}"></label>`; }).join('')}
+      <button class="btn plein">Enregistrer</button></form>
+    <div class="deux">${ans.map(saisie).join('')}</div>`;
 }
 function plusDe(p){ return D.plus.find(x => x.projet_id === p.id); }
 function hautDeGamme(p){
@@ -402,12 +494,12 @@ const choixGauche = () => bascule('gauche', [['agenda','Agenda'], ['projets','Pr
 
 function volet(titre, lien, contenu){ return `<section class="v"><div class="haut"><h2>${titre}</h2>${lien}</div>${contenu}</section>`; }
 const ouvrir = h => `<a class="ouvrir" href="${h}">Ouvrir →</a>`;
-const aSaisir = '<span class="aremplir">à saisir</span>';
 
 /* ---------- les coûts digitaux ---------- */
 const finDuMois = k => CAL.iso(new Date(+k.slice(0, 4), +k.slice(5, 7), 0, 12));
 const actifs = k => (D.couts || []).filter(c => (!c.du || c.du <= finDuMois(k)) && (!c.au || c.au >= k + '-01'));
-const somme = k => actifs(k).reduce((s, c) => s + Number(c.montant), 0);
+const parMois = c => c.par_an ? Number(c.montant) / 12 : Number(c.montant);
+const somme = k => actifs(k).reduce((s, c) => s + parMois(c), 0);
 // les abonnements du mois, plus ce qui a été saisi à la main pour ce mois
 function totalCouts(){
   const m = moisSaisi();
@@ -424,16 +516,38 @@ function changement(){
   }
   return '';
 }
-const abo = c => `${esc(c.libelle)} <b>${nf(c.montant)} €</b>${c.au ? ` <span class="sous">(jusqu’au ${court(c.au)})</span>` : ''}`;
+const abo = c => `${esc(c.libelle)} <b>${nf(c.montant)} €</b>${c.par_an ? ' par an' : ''}${c.au ? ` <span class="sous">(jusqu’au ${court(c.au)})</span>` : ''}`;
+const MANUELS = [['fixe_linkedin','LinkedIn Business'], ['fixe_maurice','Maurice'], ['fixe_lusha','Lusha'], ['fixe_ia','IA']];
+function voletCouts(){
+  const m = moisSaisi(), t = totalCouts(), a = actifs(MOIS);
+  const saisis = MANUELS.filter(([k]) => m[k] != null).map(([k, n]) => `${n} <b>${nf(m[k])} €</b>`);
+  const absents = MANUELS.filter(([k, n]) => m[k] == null && !a.some(c => c.libelle.toLowerCase().includes(n.toLowerCase()))).map(x => x[1]);
+  return `<div class="ligne1">${t != null ? `<span class="gros">${nf(t)} € HT</span><span class="sous">ce mois-ci</span>` : '<span class="sous">Pas encore de données.</span>'}</div>
+    ${a.length ? `<span class="sous coupe">${a.map(abo).join(' · ')}</span>` : ''}
+    ${D.couts && changement() ? `<span class="sous">${changement()}</span>` : ''}
+    <span class="sous coupe">${[...saisis, absents.length ? 'pas encore comptés : ' + absents.join(', ') : ''].filter(Boolean).join(' · ')}</span>`;
+}
+function voletParcours(){
+  const r = D.reglages, L = D.lecons, pts = CAL.points(r);
+  const ventes = dateFr(CAL.plus(pts[1].le, 1), { month:'long' });
+  const saisis = ((D.cal && D.cal.ev) || []).filter(e => e.type === 'tournage' && e.saisi);
+  const faits = D.tournages.filter(t => t.fait).length + saisis.filter(e => e.le < AUJ).length;
+  const prevus = D.tournages.filter(t => !t.fait && t.le >= AUJ).length + saisis.filter(e => e.le >= AUJ).length;
+  return `<div class="ligne1"><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><span class="sous">leçons du 1er niveau validées</span></div>
+    <span class="sous">Offre prête à vendre le <b>${dateFr(pts[0].le, { day:'numeric', month:'long' })}</b> · ventes dès ${ventes}</span>
+    <span class="sous">Tournages <b>${faits} / ${r.tournages_objectif}</b>${prevus ? `, ${prevus} prévu(s)` : ''} · préinscrits ${r.preinscrits != null ? `<b>${r.preinscrits}</b>` : ': pas encore de données'}</span>`;
+}
 function abonnements(){
   if(!D.couts) return '';
+  const annuel = D.couts.length && 'par_an' in D.couts[0];   // la case « par an » arrive avec la migration 131
   const ligne = c => `<form class="saisie" data-cout="${c ? c.id : ''}">
     <label>${c ? 'Nom' : 'Nouveau coût'}<input type="text" name="libelle" maxlength="80" value="${c ? esc(c.libelle) : ''}" required></label>
-    <label>€ HT par mois<input type="number" min="0" step="0.01" name="montant" value="${c ? Number(c.montant) : ''}" required></label>
+    <label>€ HT${annuel ? '' : ' par mois'}<input type="number" min="0" step="0.01" name="montant" value="${c ? Number(c.montant) : ''}" required></label>
+    ${annuel ? `<label>Payé<select name="par_an"><option value="">chaque mois</option><option value="1"${c && c.par_an ? ' selected' : ''}>chaque année</option></select></label>` : ''}
     <label>À partir du<input type="date" name="du" value="${c && c.du || ''}"></label>
     <label>Jusqu’au<input type="date" name="au" value="${c && c.au || ''}"></label>
     <button class="btn${c ? '' : ' plein'}">${c ? 'Enregistrer' : 'Ajouter'}</button></form>`;
-  return `<h3>Les abonnements, par mois</h3>${SUPER ? D.couts.map(ligne).join('') + ligne(null) : D.couts.map(c => `<p>${abo(c)}</p>`).join('')}`;
+  return `<h3>Les abonnements</h3>${SUPER ? D.couts.map(ligne).join('') + ligne(null) : D.couts.map(c => `<p>${abo(c)}</p>`).join('')}`;
 }
 
 function piedFixe(){
@@ -459,19 +573,18 @@ ${c('fixe_linkedin','LinkedIn Business (€)')}${c('fixe_maurice','Maurice (€)
 }
 
 function accueil(){
-  const r = D.reglages, x = prospection(), m = moisSaisi(), L = D.lecons;
+  const r = D.reglages, x = prospection();
   const ouverts = D.projets.filter(p => colonneDe(p) && colonneDe(p) !== 'hors_tableau');
   const inconnus = D.projets.filter(p => !colonneDe(p)).length;
   const tuiles = COLONNES.map(([cle, nom]) => {
     const l = ouverts.filter(p => colonneDe(p) === cle), tard = l.filter(p => attente(p) > 10).length;
-    return `<div class="${tard ? 'al' : ''}"${tard ? ` title="${tard} depuis plus de 10 jours"` : ''}>${nom}<b>${l.length}</b></div>`;
+    const bref = { estimation:'Estim.', preparation:'Prépa' }[cle] || nom;
+    return `<div class="${tard ? 'al' : ''}"${tard ? ` title="${tard} depuis plus de 10 jours"` : ''}>${bref}<b>${l.length}</b></div>`;
   }).join('');
   const nbEtat = e => D.outils.filter(o => o.etat === e).length;
   const retards = D.outils.filter(o => o.etat !== 'en_service' && (o.prevu_le || o.decision_le) && (o.prevu_le || o.decision_le) < AUJ).length;
   const etats = ['actif_a_tester','a_activer','a_faire','question'].filter(nbEtat).map(e => `<span class="pst ${ETATS[e][1]}">${nbEtat(e)} ${ETATS[e][0]}</span>`).join(' ');
-  const faites = D.tournages.filter(t => t.fait).length, prochain = D.tournages.find(t => !t.fait && t.le >= AUJ);
-  const eu = v => v != null ? nf(v) + ' €' : aSaisir;
-  const point = CAL.points(r).find(p => p.le >= AUJ);
+  const point = prochainPoint();
   const compte = point ? `<b>J-${jours(AUJ, point.le)}</b> Point` : '';
   const estim = D.ouverte === null ? '<span class="sous">lecture impossible</span>' : D.ouverte ? '<span class="pst vert">en marche</span>' : '<span class="pst rouge">à l’arrêt</span>';
 
@@ -486,30 +599,26 @@ function accueil(){
   </aside>`;
 
   const volets = [
-    volet('Les projets clients', ouvrir('#projets'), `<div class="tu7">${tuiles}</div>
+    volet('Les projets clients', ouvrir('#projets') + `<a class="estim" href="atelier-compte.html?est=${EST}" title="Changer">Estimation ${estim} ▾</a>`, `<div class="tu7">${tuiles}</div>
       ${inconnus ? `<span class="alerte">${inconnus} projet(s) non classé(s)</span>` : ''}
-      <span class="sous">Estimation en ligne : ${estim} · <a href="atelier-compte.html?est=${EST}">Changer →</a></span>`),
+      ${lignesCA()}`),
     volet('La communication', ouvrir('communication.html'), voletCom()),
-    volet('La prospection', ouvrir('#prospection'), x ? `<div class="rang"><div><span class="gros">${nf(x.v.length)}</span><span class="sous">pistes · + ${nf(x.nouveaux)} ce mois</span></div>
-          <div><span class="gros">${x.aDesMails ? nf(x.mailsHg) : '–'}</span><span class="sous">mails Premium · Cible 2 : ${x.aDesMails ? nf(x.mailsCommerces) : '–'}</span></div></div>
-        <span class="sous">Premium : <b>${nf(x.hg.length)}</b>, dont prescripteurs : ${nf(x.prescripteurs)}</span>
+    volet('La prospection', ouvrir('#prospection'), x ? `<div class="ligne1"><span class="gros">${nf(x.v.length)}</span><span class="sous">pistes · + ${nf(x.nouveaux)} ce mois · <b>${x.aDesMails ? nf(x.mailsHg) : '–'}</b> mails Premium · Cible 2 : ${x.aDesMails ? nf(x.mailsCommerces) : '–'}</span></div>
         <span class="sous">E-mails : ${nf(x.nominatifs)} nominatifs · ${nf(x.generiques)} génériques · ${nf(x.sans)} sans</span>
-        <span class="chem">Premium : <b>${nf(x.contactes.length)}</b> contactés › RDV ${x.rdv === null ? aSaisir : `<b>${nf(x.rdv)}</b>`} › <b>${x.signes || 0} / ${r.objectif_haut_de_gamme}</b> signés</span>`
+        <span class="chem">Premium : <b>${nf(x.contactes.length)}</b> contactés › RDV <b>${x.rdv === null ? '–' : nf(x.rdv)}</b> › devis <b>${nf(x.devis || 0)}</b> › <b>${x.signes || 0} / ${r.objectif_haut_de_gamme}</b> signés</span>`
       : '<span class="sous">Lecture impossible.</span>'),
-    volet('Maurice se met en route', ouvrir('#route'), `<div class="rang"><div><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><span class="sous">en service</span></div>
-        <span class="sous">prévus : janvier ${outilsParMois('2027-01')} · février ${outilsParMois('2027-02')} · mars ${outilsParMois('2027-03')}</span></div>
+    volet('Maurice se met en route', ouvrir('#route'), `<div class="ligne1"><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><span class="sous">en service · prévus : janvier ${outilsParMois('2027-01')} · février ${outilsParMois('2027-02')} · mars ${outilsParMois('2027-03')}</span></div>
       <div>${etats}</div>
       <span class="sous">${retards ? `<span class="alerte">${retards} date(s) dépassée(s)</span> · ` : ''}1er avril : test global, dossier EPV</span>`),
-    volet('Le parcours peinture en lettres', ouvrir('../constructeur.html'), `<div><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><span class="sous">leçons du 1er niveau validées</span></div>`),
-    volet('Coûts digitaux', '<a class="ouvrir" href="#fixe">Détail →</a>', `<div>${totalCouts() != null ? `<span class="gros">${nf(totalCouts())} € HT</span>` : aSaisir + ' '}<span class="sous">ce mois-ci</span></div>
-      ${actifs(MOIS).length ? `<span class="sous">${actifs(MOIS).map(abo).join(' · ')}</span>` : ''}
-      ${D.couts && changement() ? `<span class="sous">${changement()}</span>` : ''}
-      <span class="sous">LinkedIn Business ${eu(m.fixe_linkedin)} · Maurice ${eu(m.fixe_maurice)} · IA ${eu(m.fixe_ia)} · Lusha ${eu(m.fixe_lusha)}</span>`)
+    volet('Le parcours peinture en lettres', ouvrir('../constructeur.html'), voletParcours()),
+    volet('Coûts digitaux', '<a class="ouvrir" href="#fixe">Détail →</a>', voletCouts()),
+    volet('Réalisations en ligne', `<a class="ouvrir" href="realisations-atelier.html?est=${EST}&filtre=hors_ligne">Compléter →</a>`, voletRealisations()),
+    volet('Retombées', '', voletRetombees())
   ];
-  // colonne de gauche : prospection, projets, communication ; colonne de droite : parcours, mise en route, coûts
-  const blocs = [2, 0, 1, 4, 3, 5].map(i => volets[i]).join('');
+  // colonne de gauche : prospection, projets, communication, réalisations ; à droite : parcours, mise en route, coûts, retombées
+  const blocs = [2, 0, 1, 6, 4, 3, 5, 7].map(i => volets[i]).join('');
 
-  // téléphone : la journée (ou les projets), puis une tuile par volet
+  // téléphone : la journée (ou les projets), puis les 8 blocs l'un sous l'autre
   const P = D.cal ? D.cal.personnes : [];
   const auj = D.cal ? CAL.duJour(D.cal, AUJ) : [];
   const tel = `<div class="tel">
@@ -520,15 +629,7 @@ function accueil(){
         <div class="pie"><span class="sous">${auj.length > 5 ? `+ ${auj.length - 5}` : ''}</span><a href="calendrier.html?est=${EST}#semaine">la semaine ›</a></div>`
       : `${vueProjets(1, true)}<div class="pie"><span></span><a href="client-projet.html?est=${EST}">Kanban ›</a></div>`}
     </div>
-    <div class="tuiles">
-      <a href="#prospection"><b>Prospection</b><span class="gros">${x ? nf(x.v.length) : '–'}</span><small>pistes</small></a>
-      <a href="#prospection"><b>Premium signés</b><span class="gros">${x ? x.signes || 0 : '–'} / ${r.objectif_haut_de_gamme}</span><small>${x ? nf(x.contactes.length) : '–'} contactés</small></a>
-      <a href="#projets"><b>Projets clients</b><span class="gros">${ouverts.length}</span><small>en cours</small></a>
-      <a href="communication.html"><b>Communication</b><span class="gros">${D.com ? aToi() : '–'}</span><small>${D.com ? 'à toi' : 'pas encore'}</small></a>
-      <a href="../constructeur.html"><b>Parcours</b><span class="gros">${L ? `${L.validees} / ${L.total}` : '–'}</span><small>leçons</small></a>
-      <a href="#route"><b>Mise en route</b><span class="gros">${nbEtat('en_service')} / ${D.outils.length}</span><small>en service</small></a>
-      <a href="#fixe" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><b>Coûts digitaux</b><span>${eu(totalCouts())}</span></a>
-    </div></div>`;
+    ${blocs}</div>`;
 
   return `<div class="un">${gauche}<div class="volets">${blocs}</div></div>${tel}`;
 }
@@ -555,6 +656,7 @@ function ecranProjets(){
     <div class="filtres">${b('tous','Tous')}${b('commerces','Cible 2')}${b('hg','Premium')}</div>
     <div class="defile"><div class="kb">${cols}</div></div>
     <h3 style="margin-top:22px">${moisFr(MOIS)}</h3>${chiffresDuMois()}
+    ${sectionCA()}
     <p class="bas">Les cartes se déplacent dans le Kanban des chantiers, pas ici.${AUJ < D.reglages.kanban_actif_le ? ` Le compteur des 10 jours démarre le ${dateFr(D.reglages.kanban_actif_le)}.` : ''}</p>`;
 }
 
@@ -684,7 +786,21 @@ $('m').addEventListener('submit', async e => {
   else if(f.id === 'tournage') await ecrire(sb.from('tdb_tournages').insert({ establishment_id:EST, le:v.le }));
   else if(f.dataset.cout !== undefined){
     const c = { establishment_id:EST, libelle:v.libelle.trim(), montant:Number(v.montant), du:v.du || null, au:v.au || null };
+    if(v.par_an !== undefined) c.par_an = !!v.par_an;
     await ecrire(f.dataset.cout ? sb.from('tdb_couts').update(c).eq('id', f.dataset.cout) : sb.from('tdb_couts').insert({ ...c, ordre:D.couts.length + 1 }));
+  }
+  else if(f.dataset.ca){
+    const lignes = [];
+    for(let m = 1; m <= 12; m++){
+      const mm = String(m).padStart(2, '0');
+      const l = { establishment_id:EST, mois:`${f.dataset.ca}-${mm}-01`, montant:nombre(v['e_' + mm]), premium:nombre(v['p_' + mm]), tva:nombre(v['t_' + mm]) };
+      if(l.montant != null || l.premium != null || l.tva != null || D.encaisse.some(x => x.mois === l.mois)) lignes.push(l);
+    }
+    if(lignes.length) await ecrire(sb.from('tdb_encaisse').upsert(lignes, { onConflict:'establishment_id,mois' }));
+  }
+  else if(f.id === 'objectifs'){
+    const lignes = Object.keys(v).map(k => ({ establishment_id:EST, le:k.slice(2), montant:nombre(v[k]) })).filter(l => l.montant != null || D.objectifs.some(x => x.le === l.le));
+    if(lignes.length) await ecrire(sb.from('tdb_objectifs').upsert(lignes, { onConflict:'establishment_id,le' }));
   }
   else if(f.id === 'saisieMois'){
     const ligne = { establishment_id:EST, mois:MOIS + '-01', maj_le:maj };

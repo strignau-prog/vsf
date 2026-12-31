@@ -227,13 +227,15 @@ function panneauUne(){
 /* ---------------------------------------------------------------- tableau de bord */
 function lignesFiltrees(){
   const q = sans(state.recherche).trim();
-  return state.lignes.filter(r => {
+  const trouvees = state.lignes.filter(r => {
     if(state.filtre !== 'tous' && !(FILTRES[state.filtre] || (x => x.statut === state.filtre))(r)) return false;
     if(!q) return true;
     return sans([r.enseigne, r.ville, r.adresse, (r.tags || []).join(' '), nomMembre(r.peintre_user_id)].join(' ')).includes(q);
   });
+  return state.filtre === 'hors_ligne' ? trouvees.reverse() : trouvees;   // la plus ancienne en haut
 }
-const FILTRES = { non_publiees:r => r.statut !== 'validee', sans_photo:r => incomplete(r), a_localiser:r => horsCarte(r) };
+// « pas en ligne » : le bloc « Réalisations en ligne » de l'accueil arrive ici (les fiches masquées l'ont été exprès)
+const FILTRES = { non_publiees:r => r.statut !== 'validee', sans_photo:r => incomplete(r), a_localiser:r => horsCarte(r), hors_ligne:r => r.statut !== 'refusee' && (r.statut !== 'validee' || horsCarte(r)) };
 function puces(){   // les compteurs servent de boutons : un clic ne montre que les fiches concernées, un second clic montre tout
   const L = state.lignes, pl = n => n > 1 ? 's' : '';
   const puce = (cle, n, texte) => `<button type="button" class="puce${cle !== 'tous' && state.filtre === cle ? ' on' : ''}" onclick="filtrerPuce('${cle}')" aria-pressed="${state.filtre === cle}" title="${cle === 'tous' ? 'Tout afficher' : 'N\'afficher que ces fiches'}"><b>${n}</b><span>${texte}</span></button>`;
@@ -257,7 +259,7 @@ function render(){
         <div class="barre">
           <input class="input" id="recherche" placeholder="Rechercher (enseigne, ville, mot-clé, peintre…)" value="${esc(state.recherche)}" oninput="chercher(this.value)">
           <select class="select" id="filtre" onchange="filtrer(this.value)">
-            ${[['tous', 'Toutes'], ['non_publiees', 'Non publiées'], ['validee', 'Publiées'], ['en_attente', 'Brouillons'],['refusee', 'Masquées'], ['sans_photo', 'Fiches incomplètes (sans photo)'], ['a_localiser', 'Sans adresse (hors carte)']].map(o => `<option value="${o[0]}" ${state.filtre === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
+            ${[['tous', 'Toutes'], ['non_publiees', 'Non publiées'], ['validee', 'Publiées'], ['en_attente', 'Brouillons'],['refusee', 'Masquées'], ['sans_photo', 'Fiches incomplètes (sans photo)'], ['a_localiser', 'Sans adresse (hors carte)'], ['hors_ligne', 'Pas en ligne, la plus ancienne d’abord']].map(o => `<option value="${o[0]}" ${state.filtre === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
           </select>
           <a class="btn" href="https://realisations.etsgesret.fr/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Voir la carte publique ↗</a>
           <a class="btn" href="realisation-ajout.html#zoneImport" style="text-decoration:none;color:inherit" title="Importer plusieurs lieux d'un coup depuis un fichier Excel ou CSV">Importer un tableau (Excel)</a>
@@ -530,6 +532,7 @@ async function initApp(){
     if(!state.estId){ window.location.href = 'federation-accueil.html'; return; }
     localStorage.setItem('ac_current_est_v1', state.estId);
     await charger();
+    if(new URLSearchParams(window.location.search).get('filtre') === 'hors_ligne') state.filtre = 'hors_ligne';
     state.ed = formulaire(null);
     render();
   }catch(e){
