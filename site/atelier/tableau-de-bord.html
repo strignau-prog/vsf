@@ -241,6 +241,8 @@ async function demarrer(){
   $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
   await charger();
   window.addEventListener('hashchange', () => { dessiner(); window.scrollTo(0, 0); });
+  // Les vœux, jusqu'au 10 janvier. On n'arrive ici qu'avec le droit donné par la base : gérant (maître artisan) ou super admin.
+  const voeux = document.createElement('script'); voeux.src = 'annonce-accueil.js'; voeux.dataset.config = 'annonce-accueil.json'; document.body.appendChild(voeux);
 }
 
 async function charger(){
