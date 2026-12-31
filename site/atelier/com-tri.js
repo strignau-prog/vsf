@@ -315,11 +315,11 @@
     const reg = reglageDe(b);
     let h = '<div class="pub' + (ouverte === b ? ' ouverte' : '') + '"><button class="nom" data-tx="ligne" data-b="' + b + '"><b>' + nom + (ouverte === b ? ' ▾' : ' ▸') + '</b><small>' + E(sous) + '</small></button>' +
       '<div class="piste" data-piste="' + b + '">' + l.map((p, i) => vignetteDe(p, b, i, l.length)).join('') + '<button class="plus" data-tx="plus" data-b="' + b + '" aria-label="Ajouter à ' + nom + '">+<small>Ajouter</small></button></div>' +
-      '<span class="compte">' + E(compte) + (l.length ? '<br>' + (videos || AVEC_SON.includes(b) || b === 'story' ? '<button class="b" data-tx="monter" data-b="' + b + '">▶ Voir le montage</button>' : '<button class="b" data-tx="photos" data-b="' + b + '">Télécharger</button>') : '') + '</span>' +
+      '<span class="compte">' + E(compte) + (l.length ? '<br>' + (b === 'tuto' && C.state.page === 'tutos' ? '<button class="b" data-tx="monter" data-b="tuto">▶ Instagram 9:16</button> <button class="b" data-tx="monter45" data-b="tuto">▶ LinkedIn 4:5</button>' : videos || AVEC_SON.includes(b) || b === 'story' ? '<button class="b" data-tx="monter" data-b="' + b + '">▶ Voir le montage</button>' : '<button class="b" data-tx="photos" data-b="' + b + '">Télécharger</button>') : '') + '</span>' +
       '<button class="reg' + (reg ? ' propre' : '') + '" data-tx="reglage" data-b="' + b + '">couleur : ' + (reg ? E(dire(reg)) : 'comme les autres') + '</button>';
     if(ouverte === b){
       h += '<div class="detail">';
-      if(b === 'tuto') h += '<p>Tuto n° <input type="number" min="1" max="9999" data-numero value="' + E(V().carte.tuto_numero || '') + '"></p>';
+      if(b === 'tuto' && C.state.page !== 'tutos') h += '<p>Tuto n° <input type="number" min="1" max="9999" data-numero value="' + E(V().carte.tuto_numero || '') + '"></p>';
       if(AVEC_SON.includes(b)) h += panneauSon(b);
       if(b === 'carrousel' && videos) h += '<p class="doux">Pour LinkedIn, seules les photos sont reprises.</p>';
       if(b === 'reel') h += '<p><button class="suppr" data-a="montage" id="bMontage">ou : déposer un réel déjà monté</button></p>';
@@ -329,13 +329,25 @@
   }
 
   /* tous les fichiers, chacun avec ses supports à cocher */
-  function grille(){
+  // une photo déjà prise par un autre tuto du chantier : un signal doux, rien n'est bloqué
+  const dejaTuto = fid => { const l = (V().deja_tuto || {})[fid]; if(!l) return ''; const n = l.filter(Boolean).sort((a, b) => a - b);
+    return '<small class="deja">déjà dans ' + (n.length ? 'le tuto ' + n.join(', ') : 'un autre tuto') + '</small>'; };
+  function grille(choix){
     return '<div class="grille6">' + visuels().map(f => {
-      const mes = siens(f.id).filter(p => p.bande !== 'ecarte'), src = vig(f);
+      const mes = siens(f.id).filter(p => p.bande !== 'ecarte' && (!choix || choix.includes(p.bande))), src = vig(f);
       return '<div class="carte6' + (mes.length ? '' : ' rien') + '"><button class="voir" data-voir="' + f.id + '" title="Voir en grand · ' + E(f.nom) + '">' + (src ? '<img src="' + src + '" alt="' + E(f.nom) + '">' : '<span>' + (f.type === 'video' ? '▶' : 'photo') + '</span>') +
-        (f.type === 'video' ? '<em>▶ ' + (dureeDe(f) ? mm(Math.round(dureeDe(f))) : 'vidéo') + '</em>' : '') + '</button><div class="sous6">' + dejaDans(f.id) + '</div><div class="cases">' +
-        CHOIX.map(d => { const n = mes.filter(p => p.bande === d).length; return '<button data-bascule="' + d + '" data-f="' + f.id + '"' + (d === 'tuto' ? ' title="envoyer ce fichier à la page Tutos"' : '') + ' aria-pressed="' + !!n + '"' + (n ? ' class="on"' : '') + '>' + nomDest(d) + (n > 1 ? ' ×' + n : '') + '</button>'; }).join('') + '</div></div>';
+        (f.type === 'video' ? '<em>▶ ' + (dureeDe(f) ? mm(Math.round(dureeDe(f))) : 'vidéo') + '</em>' : '') + '</button><div class="sous6">' + (choix ? dejaTuto(f.id) : dejaDans(f.id)) + '</div><div class="cases">' +
+        (choix || CHOIX).map(d => { const n = mes.filter(p => p.bande === d).length; return '<button data-bascule="' + d + '" data-f="' + f.id + '"' + (d === 'tuto' ? ' title="envoyer ce fichier à la page Tutos"' : '') + ' aria-pressed="' + !!n + '"' + (n ? ' class="on"' : '') + '>' + nomDest(d) + (n > 1 ? ' ×' + n : '') + '</button>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
+  }
+
+  /* la page Tutos : les mêmes fichiers et le même montage, avec la seule case « Tuto » */
+  function tuto(){
+    const c = V().carte;
+    return '<p class="barre"><button class="b n" data-tx="ajouter">Ajouter des fichiers</button>' + (etatAjout ? '<span class="doux">' + E(etatAjout) + '</span>' : '') +
+      '<span class="fin"><button data-a="relire" title="Relire le Drive">↻</button><a href="' + E(c.lien || '#') + '" target="_blank" rel="noopener">Drive ↗</a></span></p>' +
+      '<h2 class="titre6">1 · Cochez les images du tuto</h2>' + grille(['tuto']) +
+      '<h2 class="titre6">2 · Montage <small>+ ajouter · ✕ retirer · ‹ › changer l’ordre · ✂ couper une vidéo</small></h2>' + ligne('tuto', 'Tuto', 'Instagram, puis LinkedIn');
   }
 
   function html(){
@@ -383,14 +395,14 @@
   }
 
   /* ---------- montage et photos ---------- */
-  const nomFichier = b => (V().carte.nom + ' ' + (b === 'post' ? 'linkedin' : b)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase();
-  async function monter(b, sansDrive){
+  const nomFichier = b => (V().carte.nom + ' ' + (b === 'post' ? 'linkedin' : b === 'tuto' && V().carte.tuto_numero ? 'tuto ' + V().carte.tuto_numero : b)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase();
+  async function monter(b, sansDrive, format){
     const l = elements(b).map(p => ({ p, f:fich(p.fichier_id) }));
     const s = sonDe(b), vocal = AVEC_SON.includes(b) && s.source === 'vocal' ? fich(s.vocal_id) : null;
     if(AVEC_SON.includes(b) && s.source === 'vocal' && !vocal) return C.toast('Choisissez d’abord le vocal.');
     const manquent = l.filter(x => x.f.type === 'video' && !local(x.f)).map(x => x.f).concat(vocal && !local(vocal) ? [vocal] : []);
     if(manquent.length){
-      if(!sansDrive) return depuisDrive([...new Set(manquent)], () => monter(b), () => monter(b, true));
+      if(!sansDrive) return depuisDrive([...new Set(manquent)], () => monter(b, false, format), () => monter(b, true, format));
       const w = fenetre('<p><b>Pour voir le montage, choisissez ces fichiers sur cet ordinateur :</b></p><p>' + [...new Set(manquent.map(f => E(f.nom)))].join('<br>') +
         '</p><p class="doux">Puis cliquez de nouveau sur « Voir le montage ».</p><p><button class="b n" data-w="fichiers">Choisir les fichiers</button> <button class="b" data-w="annuler">Fermer</button></p>');
       w.addEventListener('click', e => { const t = e.target.closest('[data-w]'); if(!t) return; w.remove(); if(t.dataset.w === 'fichiers') entree.click(); });
@@ -403,7 +415,7 @@
       return x.f.type === 'video' ? { ...z, type:'video', nom:x.f.nom, url:local(x.f).url, debut:Number(x.p.debut_s), fin:Number(x.p.fin_s), reglage } : { ...z, type:'photo', nom:x.f.nom, src:photos[x.f.id] || vig(x.f), reglage }; }).filter(q => q.type === 'video' || q.src);
     ComMontage.ouvrir({ titre:V().carte.nom + ' · ' + publications().find(x => x.bande === b).court, nom:nomFichier(b), plans,
       son:{ source:AVEC_SON.includes(b) ? s.source : 'videos', url:vocal ? local(vocal).url : null, nom:vocal && vocal.nom, debut:Number(s.vocal_debut_s || 0) },
-      cartons:String(s.cartons || '').split('\n').map(x => x.trim()), format:b === 'carrousel' || b === 'post' ? '4:5' : '9:16',
+      cartons:String(s.cartons || '').split('\n').map(x => x.trim()), format:format || (b === 'carrousel' || b === 'post' ? '4:5' : '9:16'),
       deposer:(fichier, d) => C.envoyerMontage(fichier, d) });
   }
   async function telecharger(b){
@@ -521,6 +533,7 @@
     if(a === 'ligne'){ ouverte = ouverte === v ? null : v; return C.rendre(); }
     if(a === 'reglage') return choisirReglage(v);
     if(a === 'monter') return monter(v);
+    if(a === 'monter45') return monter(v, false, '4:5');
     if(a === 'photos') return telecharger(v);
   });
   document.addEventListener('change', e => {
@@ -603,5 +616,5 @@
   ].join('');
   document.head.appendChild(style);
 
-  window.ComTri = { html, publications, ouvrir:ouvrirTri, ouvert:() => !!tri, rafraichir:() => { if(tri) peindre(); }, elements, brancher:contexte => { C = contexte; }, oublier:() => { ouverte = null; etatAjout = ''; grandes.clear(); } };
+  window.ComTri = { html, tuto, publications, ouvrir:ouvrirTri, ouvert:() => !!tri, rafraichir:() => { if(tri) peindre(); }, elements, brancher:contexte => { C = contexte; }, oublier:() => { ouverte = null; etatAjout = ''; grandes.clear(); } };
 })();

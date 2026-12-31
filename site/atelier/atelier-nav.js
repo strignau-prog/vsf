@@ -126,6 +126,7 @@ function navAtelierHtml(estId, opts){
         bientot('BAT'))}${
       groupe('communication', 'Communication',
         lien('Publications', b+'communication.html', ' class="navPubli" hidden') +
+        lien('Tutos', b+'communication.html?page=tutos', ' class="navPubli" hidden') +
         '<span class="mAvenir navPubliAvenir" aria-disabled="true">Publications<small>à venir</small></span>' +
         lien('Réalisations', u('realisations-atelier.html')))}${
       groupe('atelier', 'Atelier',
