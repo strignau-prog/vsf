@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="vsf-menu.css">
+<style>#app input[type=password]{display:block;width:100%;max-width:640px;min-height:44px;border:0;border-radius:0;padding:10px 0;font:inherit;font-size:17px;background-color:transparent;color:var(--ink)}#app input[type=password]:placeholder-shown{padding-left:12px}#app input[type=password]:focus{outline:none;box-shadow:0 2px 0 0 var(--ink)}</style>
 </head>
 <body>
 <script src="vsf-menu.js"></script>
@@ -32,7 +33,11 @@ var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, fun
 var P = new URLSearchParams(location.search);
 var suite = VSF.suiteSure(P.get('suite'));
 var mailInvite = (P.get('mail') || '').trim().slice(0, 200);      // adresse prérenseignée par un lien d'invitation
-var etat = { mode: P.get('mode') === 'connexion' ? 'connexion' : 'creation', prenom: '', nom: '', mail: /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mailInvite) ? mailInvite : '', envoye: 0 };
+var etat = { mode: P.get('mode') === 'connexion' ? 'connexion' : 'creation', prenom: '', nom: '', mail: /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(mailInvite) ? mailInvite : '', envoye: 0, mdp: false };
+// qui s'est déjà connecté avec un mot de passe sur cet appareil arrive directement sur ce champ
+var MEMOIRE_MDP = 'vsf_connexion_mdp';
+function retenirMdp(oui) { etat.mdp = oui; try { if (oui) localStorage.setItem(MEMOIRE_MDP, '1'); else localStorage.removeItem(MEMOIRE_MDP); } catch (e) { /* rien */ } }
+try { if (localStorage.getItem(MEMOIRE_MDP) === '1') { etat.mdp = true; etat.mode = 'connexion'; } } catch (e) { /* rien */ }
 $('lienAccueil').href = VSF.ACCUEIL;
 
 function ecran(html) { $('app').innerHTML = html; window.scrollTo(0, 0); var f = $('app').querySelector('input'); if (f) setTimeout(function () { f.focus(); }, 30); }
@@ -41,6 +46,7 @@ function dire(texte) { var m = $('msg'); if (m) m.textContent = texte || ''; }
 /* ───── 1. saisie ───── */
 function vueSaisie() {
   var conn = etat.mode === 'connexion';
+  if (conn && etat.mdp) return vueMotDePasse();
   ecran('<p class="etiquette">' + (conn ? 'Connexion' : 'Créer mon compte') + '</p>' +
     '<h1>' + (conn ? 'Content de vous revoir.' : 'Votre parcours commence ici.') + '</h1>' +
     '<p class="legende">' + (conn
@@ -53,10 +59,40 @@ function vueSaisie() {
     '<p class="legende">Votre adresse ne sert qu’à vous connecter. Rien de ce que vous faites ici n’est visible sans votre accord.</p>' +
     '<p class="message" id="msg" role="alert"></p>' +
     '<button class="bouton" id="bEnvoi" onclick="envoyerCode()">Recevoir mon code</button><br>' +
+    (conn ? '<button class="bouton discret" onclick="lireSaisie();etat.mdp=true;vueSaisie()">J’ai un mot de passe</button><br>' : '') +
     '<button class="bouton discret" onclick="etat.mode=\'' + (conn ? 'creation' : 'connexion') + '\';lireSaisie();vueSaisie()">' +
       (conn ? 'Je n’ai pas encore de compte' : 'J’ai déjà un compte') + '</button>');
   var ok = $('iMail'); if (ok) ok.addEventListener('keydown', function (e) { if (e.key === 'Enter') envoyerCode(); });
 }
+/* ───── 1 bis. avec un mot de passe ───── */
+function vueMotDePasse() {
+  ecran('<p class="etiquette">Connexion</p><h1>Content de vous revoir.</h1>' +
+    '<form id="fMdp" autocomplete="on">' +
+    '<label class="champ" for="iMail">Adresse e-mail</label><input id="iMail" name="email" type="email" autocomplete="username" inputmode="email" placeholder=" " value="' + E(etat.mail) + '">' +
+    '<label class="champ" for="iMdp">Mot de passe</label><input id="iMdp" name="password" type="password" placeholder=" " autocomplete="current-password">' +
+    '<p class="message" id="msg" role="alert"></p>' +
+    '<button class="bouton" id="bMdp" type="submit">Me connecter</button></form>' +
+    '<button class="bouton discret" onclick="lireSaisie();retenirMdp(false);vueSaisie()">Mot de passe oublié ? Recevoir un code</button>');
+  $('fMdp').addEventListener('submit', entrerAvecMotDePasse);
+  if (etat.mail) setTimeout(function () { $('iMdp').focus(); }, 60);
+}
+async function entrerAvecMotDePasse(ev) {
+  ev.preventDefault(); lireSaisie();
+  var mdp = $('iMdp').value;
+  if (!/^\S+@\S+\.\S+$/.test(etat.mail)) return dire('Cette adresse e-mail ne semble pas valide.');
+  if (!mdp) return dire('Saisissez votre mot de passe.');
+  $('bMdp').disabled = true; dire('Connexion…');
+  var r = await VSF.sb.auth.signInWithPassword({ email: etat.mail, password: mdp });
+  if (r.error || !(r.data && r.data.session)) {
+    $('bMdp').disabled = false; $('iMdp').value = '';
+    var m = String((r.error && r.error.message) || '');
+    if (/rate|too many/i.test(m)) return dire('Trop d’essais. Patientez une minute puis réessayez.');
+    return dire('Adresse ou mot de passe incorrect.');
+  }
+  retenirMdp(true);
+  finaliser();
+}
+
 function lireSaisie() {
   if ($('iPrenom')) etat.prenom = $('iPrenom').value.trim();
   if ($('iNom')) etat.nom = $('iNom').value.trim();
