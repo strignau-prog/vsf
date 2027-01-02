@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="atelier-nav.js"></script>
 <script src="calendrier.js"></script>
+<script src="com-valider.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <style>
 :root{--jaune:#F5C518;--vert:#2E7D32;--rouge:#C62828;--pale:#FDE3E3;--gris:#f5f5f4;--encre:#111;--doux:#666}
@@ -190,6 +191,7 @@ body.accueil main{height:calc(100vh - 52px);height:calc(100dvh - 52px);min-heigh
 </head>
 <body>
 <nav class="topnav" id="nav"></nav>
+<div id="aValider"></div>
 <main id="m"><p class="sous">Chargement…</p></main>
 <script>
 const sb = supabase.createClient('https://uuuigousvpijskbdhcal.supabase.co', 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp', { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
@@ -239,6 +241,8 @@ async function demarrer(){
   if(droit.data !== true){ location.replace('client-projet.html' + (EST ? '?est=' + EST : '')); return; }
   SUPER = (await sb.rpc('vsf_est_super_admin')).data === true;
   $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
+  // le maître artisan voit en haut ce qui attend sa validation ou son dépôt
+  if(!SUPER) ComValider.accueil($('aValider'), { sb, est:EST }).catch(e => console.error(e));
   await charger();
   window.addEventListener('hashchange', () => { dessiner(); window.scrollTo(0, 0); });
   // Les vœux, jusqu'au 10 janvier. On n'arrive ici qu'avec le droit donné par la base : gérant (maître artisan) ou super admin.

@@ -54,8 +54,10 @@
   const NEUTRE = { filtre:'original', lumiere:0, contraste:0 };
   const reglageDe = portee => (V().reglages || []).find(r => r.portee === portee);
   const general = () => reglageDe('general') || NEUTRE;
-  const effectif = (p, bande) => (p && p.filtre ? p : (bande && reglageDe(bande)) || general());
+  const effectif = () => NEUTRE;   // au tri et dans les bandes, les images sont montrées telles quelles
+  // couleur et lumière : un seul réglage pour tout le montage, choisi à la fin, juste avant de publier
   const triplet = r => ({ filtre:r.filtre || 'original', lumiere:r.lumiere || 0, contraste:r.contraste || 0 });
+  const duMontage = b => triplet(reglageDe(b) || general());
   const signe = n => (n > 0 ? '+' : '') + n;
   const dire = r => [ComFiltres.FILTRES[r.filtre || 'original'].nom.replace('Spectaculaire ', ''), r.lumiere ? 'Lumière ' + signe(r.lumiere) : '', r.contraste ? 'Contraste ' + signe(r.contraste) : ''].filter(Boolean).join(' · ');
   const court = n => n.replace('Spectaculaire ', '');
@@ -77,6 +79,22 @@
     return Object.fromEntries(ids.map(id => [id, grandes.get(id)]));
   }
   const charger = src => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = src; });
+
+  /* dès qu'un fichier est choisi pour une publication, on le cherche sur Drive sans attendre le montage */
+  const demandes = new Set();
+  const grandEcran = () => window.matchMedia('(min-width:900px)').matches;
+  function precharger(){
+    if(!V()) return;
+    const dossier = V().carte.id;
+    const choisis = [...new Set((V().passages || []).filter(p => p.bande !== 'ecarte').map(p => p.fichier_id))].map(id => V().fichiers.find(f => f.id === id)).filter(Boolean);
+    const photos = choisis.filter(f => f.type === 'photo' && !grandes.has(f.id) && !demandes.has(f.id));
+    photos.forEach(f => demandes.add(f.id));
+    if(photos.length) chargerGrandes(photos.map(f => f.id)).catch(() => photos.forEach(f => demandes.delete(f.id)));
+    if(!grandEcran()) return;                        // au téléphone, on ne télécharge pas les vidéos d'avance
+    choisis.filter(f => f.type === 'video' && !local(f) && !demandes.has(f.id)).forEach(f => { demandes.add(f.id);
+      ComMedias.obtenir(f, dossier).then(() => C.rendre()).catch(() => demandes.delete(f.id)); });
+  }
+  const enRoute = l => l.filter(p => p.debut_s != null).map(p => V().fichiers.find(f => f.id === p.fichier_id)).filter(f => f && !local(f)).length;
 
   /* =================================== le tri =================================== */
   let tri = null;
@@ -193,16 +211,13 @@
     z('rang').textContent = (f.type === 'video' ? 'vidéo ' : 'photo ') + (tri.i + 1) + ' / ' + l.length;
     z('dest').innerHTML = '<h2>Où va-t-elle ? <small>(un ou plusieurs)</small></h2>' + DEST().map(d => '<button class="dest' + (actifs.has(d.id) ? ' on' : '') + '" data-tr="dest" data-v="' + d.id + '"><kbd>' + d.k + '</kbd><b>' + d.nom + '</b><small>' + E(d.ou) + '</small><i>' + (actifs.has(d.id) ? '✓' : '') + '</i></button>').join('') +
       '<p><button class="suppr' + (C.state.aSupprimer === f.id ? ' sur' : '') + '" data-tr="corbeille">' + (C.state.aSupprimer === f.id ? 'Confirmer : à la corbeille du Drive' : 'Supprimer ce fichier') + '</button></p>';
-    const propre = mes.some(p => p.filtre), r = reglageMontre();
-    z('reglage').innerHTML = !tri.retouche ? '<p><button class="suppr" data-tr="retouche">Couleur et lumière de cette image' + (propre ? ' (réglée)' : '') + '</button></p>'
-      : '<h2>Cette image seulement</h2>' + controles(r) + '<p><button class="b n" data-tr="seul">Enregistrer</button> <button class="b" data-tr="retouche">Fermer</button></p>' +
-        (propre ? '<p><button class="suppr" data-tr="rendre">Revenir comme les autres</button></p>' : '');
+    z('reglage').innerHTML = '';
     const pz = z('passages');
     if(pz) pz.innerHTML = mes.filter(p => p.debut_s != null && p.bande !== 'ecarte').sort((a, b) => a.debut_s - b.debut_s).map(p => '<span class="passage' + (p.id === tri.passage ? ' on' : '') + '"><button data-tr="passage" data-v="' + p.id + '">' + mm(p.debut_s) + ' → ' + mm(p.fin_s) + ' · ' + nomDest(p.bande) + (p.propose ? ' (proposé)' : '') + '</button><button data-tr="oter" data-v="' + p.id + '" aria-label="retirer ce passage">✕</button></span>').join('');
     const m = z('marque');
     if(m) m.textContent = tri.a == null && tri.b == null ? 'Pour garder un passage : Début, Fin, puis le support.' : 'passage : ' + (tri.a == null ? '…' : mm(tri.a)) + ' → ' + (tri.b == null ? '…' : mm(tri.b));
     z('bande').innerHTML = l.map((x, i) => { const s = siens(x.id), src = vig(x), lettres = [...new Set(s.map(p => lettre(p.bande)))].join(' ');
-      return '<button class="mini' + (i === tri.i ? ' on' : '') + (s.every(p => p.bande === 'ecarte') && s.length ? ' hors' : '') + '" data-tr="voir" data-v="' + i + '">' + (src ? '<img src="' + src + '" alt="">' : '<span>' + (x.type === 'video' ? '▶' : 'photo') + '</span>') + '<em>' + lettres + '</em>' + (s.some(p => p.filtre) ? '<span class="point"></span>' : '') + '</button>'; }).join('');
+      return '<button class="mini' + (i === tri.i ? ' on' : '') + (s.every(p => p.bande === 'ecarte') && s.length ? ' hors' : '') + '" data-tr="voir" data-v="' + i + '">' + (src ? '<img src="' + src + '" alt="">' : '<span>' + (x.type === 'video' ? '▶' : 'photo') + '</span>') + '<em>' + lettres + '</em>' + '</button>'; }).join('');
     const bas = z('bande').children[tri.i]; if(bas && bas.scrollIntoView) bas.scrollIntoView({ block:'nearest', inline:'nearest' });
     z('comptes').textContent = ORDRE_BANDES.map(b => nomDest(b) + ' ' + elements(b).length).join(' · ');
     dessiner();
@@ -293,7 +308,7 @@
     const f = fich(p.fichier_id); if(!f) return '';
     const outil = (a, signe, titre, off) => '<button data-el="' + a + '" data-v="' + p.id + '" title="' + titre + '" aria-label="' + titre + '"' + (off ? ' disabled' : '') + '>' + signe + '</button>';
     return '<div class="pas" draggable="true" data-pas="' + p.id + '" title="' + E(f.nom) + '">' + cadre(f, triplet(effectif(p, bande))) +
-      (p.debut_s != null ? '<span class="duree">▶ ' + Math.round(Number(p.fin_s) - Number(p.debut_s)) + ' s</span>' : '') + (p.filtre ? '<span class="point"></span>' : '') + (p.zoom ? '<small class="deja">zoom</small>' : '') + (bande ? dejaDans(f.id, bande) : '') +
+      (p.debut_s != null ? '<span class="duree">▶ ' + Math.round(Number(p.fin_s) - Number(p.debut_s)) + ' s</span>' : '') + (p.zoom ? '<small class="deja">zoom</small>' : '') + (bande ? dejaDans(f.id, bande) : '') +
       (bande ? '<div class="outils">' + outil('avant', '‹', 'Avancer dans la publication', rang === 0) + (p.debut_s != null ? outil('couper', '✂', 'Couper et zoomer') : ['story', 'reel', 'tuto'].includes(bande) ? outil('zoom', '⌕', 'Zoomer sur un point') : '') + outil('oter', '✕', 'Retirer de cette publication') + outil('apres', '›', 'Reculer dans la publication', rang === n - 1) + '</div>' : '') + '</div>';
   }
   const sonDe = b => (V().son || []).find(s => s.bande === b) || { bande:b, source:'videos', vocal_id:null, vocal_debut_s:0, cartons:'' };
@@ -311,12 +326,10 @@
 
   function ligne(b, nom, sous){
     const l = elements(b), photos = l.filter(p => p.debut_s == null).length, videos = l.length - photos;
-    const compte = !l.length ? (b === 'story' ? 'pas de story' : 'vide') : [photos ? photos + (photos > 1 ? ' photos' : ' photo') : '', videos ? videos + (videos > 1 ? ' vidéos' : ' vidéo') : '', (b === 'reel' || b === 'tuto') ? '≈ ' + Math.round(dureeBande(l)) + ' s · ' + resumeSon(b) : ''].filter(Boolean).join(' · ');
-    const reg = reglageDe(b);
+    const compte = !l.length ? (b === 'story' ? 'pas de story' : 'vide') : [photos ? photos + (photos > 1 ? ' photos' : ' photo') : '', videos ? videos + (videos > 1 ? ' vidéos' : ' vidéo') : '', (b === 'reel' || b === 'tuto') ? '≈ ' + Math.round(dureeBande(l)) + ' s · ' + resumeSon(b) : '', videos && grandEcran() ? (enRoute(l) ? 'chargement…' : 'prêt à monter') : ''].filter(Boolean).join(' · ');
     let h = '<div class="pub' + (ouverte === b ? ' ouverte' : '') + '"><button class="nom" data-tx="ligne" data-b="' + b + '"><b>' + nom + (ouverte === b ? ' ▾' : ' ▸') + '</b><small>' + E(sous) + '</small></button>' +
       '<div class="piste" data-piste="' + b + '">' + l.map((p, i) => vignetteDe(p, b, i, l.length)).join('') + '<button class="plus" data-tx="plus" data-b="' + b + '" aria-label="Ajouter à ' + nom + '">+<small>Ajouter</small></button></div>' +
-      '<span class="compte">' + E(compte) + (l.length ? '<br>' + (b === 'tuto' && C.state.page === 'tutos' ? '<button class="b" data-tx="monter" data-b="tuto">▶ Instagram 9:16</button> <button class="b" data-tx="monter45" data-b="tuto">▶ LinkedIn 4:5</button>' : videos || AVEC_SON.includes(b) || b === 'story' ? '<button class="b" data-tx="monter" data-b="' + b + '">▶ Voir le montage</button>' : '<button class="b" data-tx="photos" data-b="' + b + '">Télécharger</button>') : '') + '</span>' +
-      '<button class="reg' + (reg ? ' propre' : '') + '" data-tx="reglage" data-b="' + b + '">couleur : ' + (reg ? E(dire(reg)) : 'comme les autres') + '</button>';
+      '<span class="compte">' + E(compte) + (l.length ? '<br>' + (b === 'tuto' && C.state.page === 'tutos' ? '<button class="b" data-tx="monter" data-b="tuto">▶ Instagram 9:16</button> <button class="b" data-tx="monter45" data-b="tuto">▶ LinkedIn 4:5</button>' : videos || AVEC_SON.includes(b) || b === 'story' ? '<button class="b" data-tx="monter" data-b="' + b + '">▶ Voir le montage</button>' : '<button class="b" data-tx="photos" data-b="' + b + '">Télécharger</button>') : '') + '</span>';
     if(ouverte === b){
       h += '<div class="detail">';
       if(b === 'tuto' && C.state.page !== 'tutos') h += '<p>Tuto n° <input type="number" min="1" max="9999" data-numero value="' + E(V().carte.tuto_numero || '') + '"></p>';
@@ -344,6 +357,7 @@
   /* la page Tutos : les mêmes fichiers et le même montage, avec la seule case « Tuto » */
   function tuto(){
     const c = V().carte;
+    setTimeout(precharger, 0);
     return '<p class="barre"><button class="b n" data-tx="ajouter">Ajouter des fichiers</button>' + (etatAjout ? '<span class="doux">' + E(etatAjout) + '</span>' : '') +
       '<span class="fin"><button data-a="relire" title="Relire le Drive">↻</button><a href="' + E(c.lien || '#') + '" target="_blank" rel="noopener">Drive ↗</a></span></p>' +
       '<h2 class="titre6">1 · Cochez les images du tuto</h2>' + grille(['tuto']) +
@@ -354,43 +368,43 @@
     const c = V().carte, pubs = publications(), de = id => pubs.find(x => x.id === id);
     const montages = V().fichiers.filter(f => f.rangement === 'montages'), sons = vocaux();
     const neufs = c.trie_le ? new Set((V().passages || []).filter(p => p.propose && String(p.ajoute_le) > String(c.trie_le)).map(p => p.fichier_id)).size : 0;
-    let h = '<p class="barre"><button class="b n" data-tx="ajouter">Ajouter des fichiers</button><button class="b" data-tx="trier">Voir un par un en grand' + (neufs ? ' (' + neufs + (neufs > 1 ? ' nouveaux)' : ' nouveau)') : '') + '</button>' +
+    setTimeout(precharger, 0);
+    let h = '<p class="barre"><button class="b' + (visuels().length ? '' : ' n') + '" data-tx="ajouter">Ajouter des fichiers</button><button class="b" data-tx="trier">Voir un par un en grand' + (neufs ? ' (' + neufs + (neufs > 1 ? ' nouveaux)' : ' nouveau)') : '') + '</button>' +
       (etatAjout ? '<span class="doux" data-z="ajout">' + E(etatAjout) + '</span>' : '') +
       '<span class="fin"><button class="suppr" data-a="lien_depot">Lien pour le téléphone</button><button data-a="relire" title="Relire le Drive">↻</button><a href="' + E(c.lien || '#') + '" target="_blank" rel="noopener">Drive ↗</a></span></p>' +
       '<h2 class="titre6">1 · Cochez les supports de chaque fichier <small>(un ou plusieurs)</small></h2>' + grille() +
       '<h2 class="titre6">2 · Montage <small>+ ajouter · ✕ retirer · ‹ › changer l’ordre · ✂ couper une vidéo</small></h2>';
     h += ligne('story', 'Story', 'Insta · ' + de('story').quand) + ligne('reel', 'Réel', 'Insta + Facebook · ' + de('reel').quand) + ligne('carrousel', 'Carrousel', 'Insta + Facebook · J') +
       ligne('tuto', 'Tuto', 'envoyés à la page Tutos') + ligne('post', 'LinkedIn', (P().maitre || 'maître artisan') + ' · ' + de('linkedin').quand);
-    h += '<div class="pub' + (ouverte === 'blog' ? ' ouverte' : '') + '"><button class="nom" data-tx="ligne" data-b="blog"><b>Blog' + (ouverte === 'blog' ? ' ▾' : ' ▸') + '</b><small>plus tard</small></button><div class="doux reprise">reprend le carrousel et sa couleur</div>' + (ouverte === 'blog' ? '<div class="detail">' + panneauSon('blog') + '</div>' : '') + '</div>';
-    h += '<div class="pub"><span class="nom"><b>Carte</b><small>des réalisations</small></span><div class="doux reprise">reprend le carrousel et sa couleur</div></div>';
-    h += '<p class="general">Couleur et lumière de toutes les photos, sur tous les supports : <button class="reg propre" data-tx="reglage" data-b="general">' + E(dire(general())) + '</button></p>';
+    h += '<div class="pub' + (ouverte === 'blog' ? ' ouverte' : '') + '"><button class="nom" data-tx="ligne" data-b="blog"><b>Blog' + (ouverte === 'blog' ? ' ▾' : ' ▸') + '</b><small>plus tard</small></button><div class="doux reprise">reprend le carrousel</div>' + (ouverte === 'blog' ? '<div class="detail">' + panneauSon('blog') + '</div>' : '') + '</div>';
+    h += '<div class="pub"><span class="nom"><b>Carte</b><small>des réalisations</small></span><div class="doux reprise">reprend le carrousel</div></div>';
     if(sons.length) h += '<h2>Vocaux</h2>' + sons.map(f => '<p class="vocal">● ' + E(f.nom) + (dureeDe(f) ? ' · ' + mm(dureeDe(f)) : '') + ' ' + C.suppr(f) + '</p>').join('');
     if(montages.length) h += '<h2>Montages</h2><div class="piste">' + montages.map(f => '<div class="mont"><a href="' + f.lien + '" target="_blank" rel="noopener">' + cadre(f, NEUTRE) + '</a><small>' + E(f.nom) + '</small><small>' + C.poids(f.taille) + '</small>' + C.suppr(f) + '</div>').join('') + '</div>';
+    if(visuels().length) h += '<p class="suite"><button class="b n" data-onglet="textes">Suite : 2 · Textes →</button></p>';
     return h;
   }
 
-  /* ---------- le réglage d'une publication, ou le général ---------- */
+  /* ---------- couleur et lumière, juste avant de télécharger les photos ---------- */
   function fenetre(contenu){ const w = document.createElement('div'); w.className = 'mFen'; w.innerHTML = '<div class="mBoite">' + contenu + '</div>'; document.body.appendChild(w); return w; }
-  function choisirReglage(b){
-    const gen = b === 'general', pub = publications().find(x => x.bande === b);
-    const premier = gen ? visuels()[0] : (elements(b)[0] ? fich(elements(b)[0].fichier_id) : visuels()[0]);
-    const r = triplet(gen ? general() : reglageDe(b) || general());
-    const w = fenetre('<p><b>' + (gen ? 'Couleur et lumière de toutes les photos' : 'Couleur et lumière · ' + E(pub.court)) + '</b></p><canvas class="mToile"></canvas><div data-z="c">' + controles(r) + '</div>' +
-      '<p><button class="b n" data-w="garder">' + (gen ? 'Appliquer à toutes les photos' : 'Garder pour ce support') + '</button> ' + (!gen && reglageDe(b) ? '<button class="b" data-w="general">Comme les autres</button> ' : '') + '<button class="b" data-w="annuler">Annuler</button></p>');
+  function avantDeTelecharger(b){
+    const pub = publications().find(x => x.bande === b), l = elements(b).filter(p => p.debut_s == null), premier = l[0] && fich(l[0].fichier_id);
+    const r = duMontage(b), avant = JSON.stringify(r);
+    const w = fenetre('<p><b>Avant de télécharger · ' + E(pub.court) + '</b></p><canvas class="mToile"></canvas><p class="doux">Couleur et lumière, pour ' + (l.length > 1 ? 'les ' + l.length + ' photos' : 'la photo') + ' ensemble.</p><div data-z="c">' + controles(r) + '</div>' +
+      '<p><button class="b n" data-w="dl">Télécharger</button> <button class="b" data-w="annuler">Fermer</button></p>');
     let source = null, pinceau = null;
     const peindreW = () => { if(!source) return; const t = w.querySelector('canvas');
       if(!pinceau){ const k = Math.min(1, 640 / source.naturalWidth); pinceau = ComFiltres.peintre(Math.round(source.naturalWidth * k), Math.round(source.naturalHeight * k)); t.width = pinceau.toile.width; t.height = pinceau.toile.height; }
       pinceau.dessiner(source, source.naturalWidth, source.naturalHeight, r); t.getContext('2d').drawImage(pinceau.toile, 0, 0); };
     if(premier && vig(premier)) charger(vig(premier)).then(i => { source = i; peindreW(); });
-    const fermer = () => { if(pinceau) pinceau.liberer(); w.remove(); };
     w.addEventListener('input', e => { const k = e.target.dataset.rg; if(k){ r[k] = Number(e.target.value); w.querySelector('[data-vu="' + k + '"]').textContent = signe(r[k]); peindreW(); } });
     w.addEventListener('click', e => {
       const f = e.target.closest('button[data-rg="filtre"]');
       if(f){ r.filtre = f.dataset.v; w.querySelectorAll('button[data-rg="filtre"]').forEach(x => x.classList.toggle('on', x === f)); return peindreW(); }
-      const t = e.target.closest('button[data-w]'); if(!t) return; const a = t.dataset.w;
-      fermer();
-      if(a === 'garder') C.faire('reglage', Object.assign({ portee:b }, r));
-      if(a === 'general') C.faire('reglage', { portee:b, effacer:true });
+      const t = e.target.closest('button[data-w]'); if(!t) return;
+      if(pinceau) pinceau.liberer(); w.remove();
+      if(t.dataset.w !== 'dl') return;
+      if(JSON.stringify(r) !== avant) C.faire('reglage', Object.assign({ portee:b }, r));
+      telecharger(b, r);
     });
   }
 
@@ -410,15 +424,26 @@
     }
     let photos = {};
     try { const ids = [...new Set(l.filter(x => x.f.type === 'photo').map(x => x.f.id))]; if(ids.length){ C.toast('Je charge les photos…'); photos = await chargerGrandes(ids); } } catch(e){ return C.toast(e.message); }
-    const plans = l.map(x => { const reglage = triplet(effectif(x.p, b));
+    const plans = l.map(x => { const reglage = duMontage(b), vignette = vig(x.f) || '';
       const z = { zoom:x.p.zoom || '', zoom_x:x.p.zoom_x, zoom_y:x.p.zoom_y, zoom_force:x.p.zoom_force };
-      return x.f.type === 'video' ? { ...z, type:'video', nom:x.f.nom, url:local(x.f).url, debut:Number(x.p.debut_s), fin:Number(x.p.fin_s), reglage } : { ...z, type:'photo', nom:x.f.nom, src:photos[x.f.id] || vig(x.f), reglage }; }).filter(q => q.type === 'video' || q.src);
+      return x.f.type === 'video' ? { ...z, vignette, type:'video', nom:x.f.nom, url:local(x.f).url, debut:Number(x.p.debut_s), fin:Number(x.p.fin_s), reglage } : { ...z, vignette, type:'photo', nom:x.f.nom, src:photos[x.f.id] || vig(x.f), reglage }; }).filter(q => q.type === 'video' || q.src);
     ComMontage.ouvrir({ titre:V().carte.nom + ' · ' + publications().find(x => x.bande === b).court, nom:nomFichier(b), plans,
       son:{ source:AVEC_SON.includes(b) ? s.source : 'videos', url:vocal ? local(vocal).url : null, nom:vocal && vocal.nom, debut:Number(s.vocal_debut_s || 0) },
+      couleur:{ r:duMontage(b), html:controles, garder:r => C.faire('reglage', Object.assign({ portee:b }, r)) },
       cartons:String(s.cartons || '').split('\n').map(x => x.trim()), format:format || (b === 'carrousel' || b === 'post' ? '4:5' : '9:16'),
-      deposer:(fichier, d) => C.envoyerMontage(fichier, d) });
+      deposer:async (fichier, d) => {
+        await C.envoyerMontage(fichier, d, b);
+        if(!V().fichiers.some(f => f.rangement === 'montages' && f.nom === fichier.name)) throw new Error('Le fichier n’a pas pu être rangé sur le Drive.');
+      },
+      suite:C.state.page === 'tutos' ? null : () => apresMontage(b) });
   }
-  async function telecharger(b){
+  // après un montage rangé : le suivant qui reste à faire, sinon les textes
+  function apresMontage(fait){
+    const reste = (V().publications || []).find(x => x.a_monter && x.etat === 'monter' && x.id !== fait);
+    if(reste) return { texte:'Montage suivant : ' + publications().find(x => x.bande === reste.id).court + ' →', faire:() => monter(reste.id) };
+    return { texte:'Passer aux textes →', faire:() => { C.state.onglet = 'textes'; C.state.url = null; C.rendre(); const v = document.getElementById('volet'); if(v) v.scrollTop = 0; } };
+  }
+  async function telecharger(b, reglage){
     const l = elements(b).filter(p => p.debut_s == null);
     try{
       C.toast('Je prépare les photos…');
@@ -427,7 +452,7 @@
       for(const p of l){
         const src = grands[p.fichier_id]; if(!src) continue;
         const im = await charger(src);
-        const x = ComFiltres.peintre(im.naturalWidth, im.naturalHeight); x.dessiner(im, im.naturalWidth, im.naturalHeight, triplet(effectif(p, b)));
+        const x = ComFiltres.peintre(im.naturalWidth, im.naturalHeight); x.dessiner(im, im.naturalWidth, im.naturalHeight, reglage || duMontage(b));
         const a = document.createElement('a'); a.href = x.toile.toDataURL('image/jpeg', .92); a.download = nomFichier(b) + '-' + (++n) + '.jpg'; document.body.appendChild(a); a.click(); a.remove(); x.liberer();
         await new Promise(ok => setTimeout(ok, 400));
       }
@@ -492,7 +517,9 @@
     const gardes = sequences(fid, b).filter(x => !x.propose);
     ComCouper.ouvrir({ titre:'Couper et zoomer · ' + nomDest(b), type:'video', url:loc.url, ratio:RATIO(b), depart:p && !p.propose ? Number(p.debut_s) : 0,
       morceaux:gardes.map(x => ({ debut:Number(x.debut_s), fin:Number(x.fin_s), ...zoomDe(x) })),
-      terminer:liste => C.faire('decoupe', { fichier:fid, dest:b, morceaux:liste }) });
+      // le morceau coupé, on passe tout de suite au montage de cette publication
+      suite:'Terminé : voir le montage →',
+      terminer:liste => C.faire('decoupe', { fichier:fid, dest:b, morceaux:liste }).then(() => { if(V() && elements(b).length) return monter(b); }) });
   }
   async function zoomerPhoto(p){
     const f = fich(p.fichier_id); let grande = null;
@@ -531,10 +558,9 @@
     if(a === 'plus') return ajouterA(v);
     if(a === 'ajouter') return entree.click();
     if(a === 'ligne'){ ouverte = ouverte === v ? null : v; return C.rendre(); }
-    if(a === 'reglage') return choisirReglage(v);
     if(a === 'monter') return monter(v);
     if(a === 'monter45') return monter(v, false, '4:5');
-    if(a === 'photos') return telecharger(v);
+    if(a === 'photos') return avantDeTelecharger(v);
   });
   document.addEventListener('change', e => {
     if(!C || !V() || tri) return;
@@ -616,5 +642,5 @@
   ].join('');
   document.head.appendChild(style);
 
-  window.ComTri = { html, tuto, publications, ouvrir:ouvrirTri, ouvert:() => !!tri, rafraichir:() => { if(tri) peindre(); }, elements, brancher:contexte => { C = contexte; }, oublier:() => { ouverte = null; etatAjout = ''; grandes.clear(); } };
+  window.ComTri = { html, tuto, publications, ouvrir:ouvrirTri, ouvert:() => !!tri, rafraichir:() => { if(tri) peindre(); }, elements, brancher:contexte => { C = contexte; }, oublier:() => { ouverte = null; etatAjout = ''; grandes.clear(); demandes.clear(); } };
 })();

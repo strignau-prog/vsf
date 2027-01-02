@@ -22,16 +22,18 @@
     return l.length ? l : [neuf(0, duree, true)];
   }
 
-  function ouvrir({ titre, type, url, src, ratio, morceaux:gardes, depart, terminer }){
+  function ouvrir({ titre, type, url, src, ratio, morceaux:gardes, depart, terminer, suite }){
     const video = type === 'video';
     const fen = document.createElement('div'); fen.className = 'cpFen';
     fen.innerHTML =
-      '<header><h2></h2><div class="droite"><button data-c="fermer">Fermer sans rien changer</button><button class="n" data-c="fini">Terminé</button></div></header>' +
-      '<div class="cpHaut"><div class="zone"><b>' + (video ? 'La vidéo' : 'La photo') + ' · cliquez pour placer le point</b><canvas class="source"></canvas></div>' +
+      '<header><h2></h2><div class="droite"><button data-c="fermer">Fermer sans rien changer</button><button class="n" data-c="fini">' + (suite || 'Terminé') + '</button></div></header>' +
+      '<div class="cpHaut"><div class="zone"><b>' + (video ? 'La vidéo' : 'La photo') + ' · cliquez pour placer le centre du cadre</b><canvas class="source"></canvas></div>' +
       '<div class="zone"><b>Le cadrage publié</b><canvas class="rendu"></canvas></div>' +
       '<div class="cpReg"><p><b>' + (video ? 'Zoom du morceau entouré' : 'Zoom de la photo') + '</b></p>' +
-      '<button data-z="">' + (video ? 'Sans zoom' : 'Mouvement léger') + '</button><button data-z="avant">Zoom avant (on s’approche)</button><button data-z="arriere">Zoom arrière (on s’éloigne)</button>' +
-      '<p>Force <span class="forceTxt"></span></p><input type="range" class="force" min="1.2" max="2.2" step="0.1"><p class="doux">Au-delà de × 1,5, l’image peut devenir floue.</p></div></div>' +
+      '<button data-z="avant">Zoom avant (on s’approche)</button><button data-z="arriere">Zoom arrière (on s’éloigne)</button>' +
+      '<div class="cpForce"><button data-c="moins" aria-label="dézoomer">−</button><span class="cpGlisse"><i title="× 1,5"></i><input type="range" class="force" min="1" max="2.2" step="0.1" aria-label="force du zoom"></span><button data-c="plus" aria-label="zoomer">+</button></div>' +
+      '<p class="cpNet"><b class="forceTxt"></b> <span></span></p><button class="lien" data-z="">' + (video ? 'Revenir au plan large' : 'Revenir au mouvement léger') + '</button>' +
+      '<p class="doux">Plus on zoome, plus l’image perd en netteté.</p></div></div>' +
       '<div class="cpBarre"><button data-c="lire">▶ Lecture</button>' +
       (video ? '<button class="n" data-c="couper">✂ Couper ici</button><button data-c="enlever">Enlever ce morceau</button><button data-c="annuler">↶ Annuler</button>' : '') + '<span class="temps"></span></div>' +
       (video ? '<div class="cpPiste"><div class="vignettes"></div><div class="morceaux"></div><div class="curseur"></div></div><p class="doux">Faites glisser le point noir, puis « Couper ici ». Au clavier : Espace, C, Suppr, ← →.</p>' : '') +
@@ -68,10 +70,17 @@
       gx.beginPath(); gx.arc(px, py, r, 0, 7); gx.lineWidth = 7; gx.strokeStyle = '#000'; gx.stroke(); gx.lineWidth = 3; gx.strokeStyle = '#fff'; gx.stroke();
       dx.drawImage(image, c.x, c.y, c.l, c.h, 0, 0, droite.width, droite.height);
       if(!m.garde){ dx.fillStyle = 'rgba(255,255,255,.85)'; dx.fillRect(0, 0, droite.width, droite.height); dx.fillStyle = '#111'; dx.font = '700 34px Arial'; dx.textAlign = 'center'; dx.fillText('enlevé', droite.width / 2, droite.height / 2); dx.textAlign = 'left'; }
+      suivre();
+    }
+    /* tout ce qui suit la souris sans attendre l'image : le point, le temps, le morceau, les réglages */
+    function suivre(){
+      const m = ici(), force = m.zoom ? m.force : 1;
+      fen.querySelectorAll('button[data-z]:not(.lien)').forEach(b => b.classList.toggle('on', b.dataset.z === m.zoom));
+      $('.force').value = force; $('.force').disabled = !m.zoom; $('[data-c="moins"]').disabled = !m.zoom; $('[data-c="plus"]').disabled = force >= 2.2;
+      $('.forceTxt').textContent = '× ' + String(force).replace('.', ',');
+      const net = $('.cpNet span'); net.textContent = force > 1.5 ? 'peut être flou' : 'net'; net.className = force > 1.5 ? 'flou' : '';
       const garde = morceaux.filter(x => x.garde).reduce((s, x) => s + x.b - x.a, 0);
       $('.temps').textContent = video ? mm(t) + ' · gardé ' + Math.round(garde) + ' s sur ' + Math.round(duree) + ' s' : '';
-      fen.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', b.dataset.z === m.zoom));
-      $('.force').value = m.force; $('.forceTxt').textContent = '× ' + String(m.force).replace('.', ',');
       if(video){
         $('.curseur').style.left = (t / duree * 100) + '%';
         fen.querySelectorAll('.morceau').forEach((e, i) => e.classList.toggle('ici', morceaux[i] === m));
@@ -84,14 +93,15 @@
         (m.garde ? (m.zoom ? '<i>zoom ' + (m.zoom === 'avant' ? 'avant' : 'arrière') + '</i>' : '') : 'enlevé') + '</div>').join('');
       peindre();
     }
-    function aller(x){ t = Math.min(duree - .05, Math.max(0, x)); if(el) el.currentTime = t + .001; else peindre(); }
+    /* le point bouge tout de suite ; l'image est cherchée ensuite, une à la fois */
+    function aller(x){ t = Math.min(duree - .05, Math.max(0, x)); if(!el) return peindre(); if(pret) suivre(); if(!el.seeking) el.currentTime = t + .001; }
     function arreter(){ joue = false; fin = null; cancelAnimationFrame(boucle); if(el) el.pause(); $('[data-c="lire"]').textContent = '▶ Lecture'; peindre(); }
     function lancer(jusqua){
       if(!pret) return;
       cancelAnimationFrame(boucle);
       joue = true; fin = jusqua == null ? null : jusqua; avant = performance.now(); $('[data-c="lire"]').textContent = '❚❚ Pause';
       if(!el && t >= duree - .1) t = 0;
-      if(el) el.play().catch(() => {});
+      if(el){ if(Math.abs(el.currentTime - t) > .05) el.currentTime = t; el.play().catch(() => {}); }
       const tour = maintenant => {
         if(!joue || ferme) return;
         if(el) t = el.currentTime; else { t += Math.max(0, maintenant - avant) / 1000; avant = maintenant; }
@@ -126,7 +136,14 @@
       fermer(); terminer(liste);
     }
 
-    const GESTES = { fermer, fini, lire:() => joue ? arreter() : lancer(), couper:() => { arreter(); couper(); }, enlever:() => { arreter(); enlever(); },
+    /* à × 1, il n'y a plus de zoom : on est revenu au plan large */
+    const plat = m => { if(m.zoom && m.force <= 1){ m.zoom = ''; m.force = 1.5; } };
+    function doser(pas){
+      if(!pret) return;
+      const m = ici(); if(!m.zoom){ if(pas < 0) return; m.zoom = 'avant'; m.force = 1.2; } else m.force = Math.min(2.2, dixieme(m.force + pas));
+      plat(m); pieces(); if(m.zoom) montrerZoom();
+    }
+    const GESTES = { fermer, fini, moins:() => doser(-.1), plus:() => doser(.1), lire:() => joue ? arreter() : lancer(), couper:() => { arreter(); couper(); }, enlever:() => { arreter(); enlever(); },
       annuler:() => { arreter(); if(memoire.length){ morceaux = JSON.parse(memoire.pop()); pieces(); } } };
     fen.addEventListener('click', e => {
       const b = e.target.closest('button'); if(!b || b.disabled) return;
@@ -134,13 +151,12 @@
       if(b.dataset.z != null && pret){ retenir(); ici().zoom = b.dataset.z; pieces(); montrerZoom(); }
     });
     $('.force').oninput = e => { if(!pret) return; ici().force = Number(e.target.value); pieces(); };
-    $('.force').onchange = () => { if(pret && ici().zoom) montrerZoom(); };
+    $('.force').onchange = () => { if(!pret) return; plat(ici()); pieces(); if(ici().zoom) montrerZoom(); };
     gauche.onclick = e => {
       if(!pret) return;
       const r = gauche.getBoundingClientRect(), m = ici(); retenir();
       m.x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); m.y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      if(!m.zoom) m.zoom = 'avant';
-      pieces(); montrerZoom();
+      pieces(); if(m.zoom) montrerZoom();
     };
     if(video){
       const piste = $('.cpPiste');
@@ -188,7 +204,7 @@
           const charge = attendre(el, 'loadeddata'); el.src = url; await charge;
           if(!isFinite(el.duration)){ const place = attendre(el, 'seeked'); el.currentTime = 1e7; await place; }
           duree = el.duration; dimensions(el.videoWidth, el.videoHeight);
-          el.onseeked = () => { if(!joue){ t = Math.min(duree - .05, el.currentTime); peindre(); } };
+          el.onseeked = () => { if(joue) return; peindre(); if(Math.abs(el.currentTime - t) > .02) el.currentTime = t + .001; };
         } else {
           photo = new Image(); const charge = attendre(photo, 'load'); photo.src = src; await charge;
           dimensions(photo.naturalWidth, photo.naturalHeight);
@@ -213,7 +229,10 @@
     '.cpHaut .zone{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%}.cpHaut .zone b{font-size:13px}',
     '.cpHaut canvas{border-radius:10px;background:#111;display:block;height:auto;max-width:100%}',
     '.cpHaut .source{cursor:crosshair;width:min(calc(var(--h) * var(--r)),calc(100vw - 52px))}.cpHaut .rendu{width:calc(var(--h) * var(--ratio,.5625))}',
-    '.cpFen .cpReg{width:240px;display:flex;flex-direction:column;gap:8px;margin-left:auto}.cpFen .cpReg button{text-align:left}.cpFen .cpReg p{margin:0}.cpFen input[type=range]{width:100%;accent-color:#111}',
+    '.cpFen .cpReg{width:260px;display:flex;flex-direction:column;gap:8px;margin-left:auto}.cpFen .cpReg button{text-align:left}.cpFen .cpReg p{margin:0}.cpFen input[type=range]{width:100%;accent-color:#111;position:relative;margin:0;display:block}',
+    '.cpFen .cpForce{display:flex;align-items:center;gap:8px;margin-top:6px}.cpFen .cpReg .cpForce button{width:36px;height:36px;padding:0;text-align:center;flex:none;font-size:19px;line-height:1}.cpFen .cpGlisse{flex:1;position:relative;display:block}.cpFen .cpGlisse i{position:absolute;left:calc(8px + (100% - 16px) * .4167 - 1px);top:-5px;bottom:-5px;width:2px;background:#E8820C}',
+    '.cpFen .cpNet span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#2E7D32;margin:0 5px 0 8px}.cpFen .cpNet span{color:#2E7D32;font-weight:700}.cpFen .cpNet span.flou{color:#B45F00}.cpFen .cpNet span.flou:before{background:#E8820C}',
+    '.cpFen .cpReg button.lien{border:0;padding:0;text-decoration:underline;border-radius:0;align-self:flex-start}',
     '.cpFen .cpBarre{display:flex;gap:10px;align-items:center;margin:14px 0 10px;flex-wrap:wrap}.cpFen .temps{margin-left:auto;font-variant-numeric:tabular-nums}',
     '.cpFen .cpPiste{position:relative;height:74px;cursor:pointer;touch-action:none;user-select:none;margin-top:6px}',
     '.cpFen .vignettes{display:flex;width:100%;height:100%;background:#ddd}.cpFen .vignettes canvas{flex:1;min-width:0;height:100%;object-fit:cover}',

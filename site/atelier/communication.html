@@ -20,6 +20,8 @@ a{color:var(--ink)}
 main{padding:22px 24px 60px}
 .tete{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .tete h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-.02em;flex:1}
+/* sur téléphone : le titre et le réglage sur une ligne, les deux boutons dessous */
+@media (max-width:600px){.tete{flex-wrap:wrap;gap:8px}.tete h1{flex:1 1 calc(100% - 56px)}.tete .roue{order:1}.tete button.b{order:2;flex:1;white-space:nowrap}}
 .pa{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#999;color:#fff;font-size:13px;font-weight:800;flex:none}
 .pa.admin{background:#141414}.pa.maitre{background:#8A6A3E}.pa.communication{background:#1F6F78}
 h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux);margin:22px 0 8px}
@@ -51,6 +53,18 @@ h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--doux)
 .pt i.fait{background:var(--vert);border-color:var(--vert)}
 .pt .pa{position:relative;box-shadow:0 0 0 3px var(--jaune)}
 .pt .pa.tard{box-shadow:0 0 0 3px var(--rouge)}
+.pt small{position:absolute;left:calc(50% + 20px);top:8px;font-size:11.5px;font-weight:800;background:#fff;padding:0 4px;white-space:nowrap}
+.c14 .groupe{grid-column:1/-1;text-align:left;min-height:0;padding:8px 0 2px;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase}.c14 .groupe small{font-weight:500;font-size:12px;letter-spacing:0;text-transform:none;color:var(--doux);margin-left:8px}
+.c14{row-gap:0}.c14>.nom{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.c14>.nom,.c14>.nom~div{border-top:1.5px solid var(--ink)}
+.c14>div{padding-top:4px;padding-bottom:4px}.c14>div.j{padding-top:5px;padding-bottom:5px}.c14>div:not(.j){min-height:30px}.c14 .nom.chantier{font-size:13px}
+.lt.mot{display:flex;width:calc(100% - 6px);max-width:86px;margin:1px auto;height:20px;font-size:11px}.lt .court,.legende .lettres{display:none}.legende .lt:empty{min-width:13px;height:13px;border-radius:4px}
+.sep{border:0;border-top:1.5px solid var(--ink);margin:18px 0 0}.sep+h2{margin-top:14px}
+.corr{border:1.5px solid var(--ink);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px;line-height:1.6}.corr span{font-size:12px;margin-left:8px}.corr p{margin:8px 0 0;white-space:pre-line}.corr small{display:block;font-weight:800;color:var(--doux)}.corr ins{background:var(--jaune);text-decoration:none;font-weight:700}.corr del{color:var(--doux)}
+.suite{position:sticky;bottom:14px;text-align:center;margin:18px 0 0;pointer-events:none;z-index:2}.suite button{pointer-events:auto;font-size:16px;padding:11px 26px}
+@media(max-width:700px){.lt .long{display:none}.lt .court,.legende .lettres{display:inline}.lt.mot{display:inline-flex;width:auto;margin:1px}}
+.quinze.avecLegende h2{flex:none}.quinze .legende{flex:1;margin:0;gap:9px;font-size:11.5px}.quinze .legende .lt{min-width:19px;height:19px;font-size:11px}
+@media(max-width:760px){.pt small{left:50%;top:27px;transform:translateX(-50%);font-size:10px}.quinze .legende{flex-basis:100%;order:9}}
 .droite{text-align:right;padding-right:8px;font-size:14px;color:var(--doux)}
 .droite.tard{color:var(--rouge);font-weight:700}
 .journal{background:var(--fond);padding:12px 14px;margin-top:22px}
@@ -105,8 +119,10 @@ td .versTutos,td p.sans{margin:0;width:auto;background:none;padding:0}
 <script src="com-montage.js"></script>
 <script src="com-couper.js"></script>
 <script src="com-medias.js"></script>
+<script src="com-valider.js"></script>
 <script src="com-tri.js"></script>
 <script src="com-tutos.js"></script>
+<script src="com-accueil.js"></script>
 <script>
 const URL_BASE = 'https://uuuigousvpijskbdhcal.supabase.co', CLE = 'sb_publishable__YuNj5XCo5YF8lwhwTu5OQ_RDM1Eesp';
 const sb = supabase.createClient(URL_BASE, CLE, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
@@ -114,7 +130,7 @@ const ETAPES = ['Déposé','Préparé','Validé','Programmé','Publié'];
 const POS = { attendu:0, depose:1, prepare:2, valide:3, programme:4, publie:5 };
 // les textes, dans l'ordre de la liste des publications
 const USAGES = ['insta','linkedin_maitre','tuto','tuto_insta','reel','carte','blog'];
-const POUR_MAITRE = ['insta','linkedin_maitre','reel','carte'];
+const POUR_MAITRE = ['insta','linkedin_maitre','reel','carte','blog'];
 const ETAT = { attendu:'En attente', depose:'Déposé', prepare:'Préparé', valide:'Validé', programme:'Programmé', publie:'Publié' };
 const state = { est:'', cartes:[], neuf:null, prenoms:{}, v:null, onglet:'visuels', usage:'insta', images:{}, durees:{}, brouillon:{}, url:null, reglages:false, nouveau:false, aSupprimer:null, page:'', decalage:0, tutos:null, tuto:null, ongletTuto:'theme' };
 const $ = id => document.getElementById(id);
@@ -163,11 +179,14 @@ function faire(action, plus, apres){
 async function mur(){
   if(state.page === 'tutos') return ComTutos.charger();
   const j = await appel('mur');
-  state.cartes = j.cartes; state.neuf = j.neuf; state.prenoms = j.prenoms;
+  state.cartes = j.cartes; state.neuf = j.neuf; state.prenoms = j.prenoms; state.moi = j.moi || 'admin';
 }
 async function ouvrir(id, vers){
   state.url = null; state.brouillon = {}; state.onglet = vers || 'visuels'; ComTri.oublier();
   try { state.v = await appel('carte', { dossier:id }); } catch(e){ toast(e.message); return; }
+  // après une correction du maître artisan, on arrive sur le texte à relire
+  const corrige = (state.v.textes || []).find(t => t.corrige_par_maitre && !t.valide_admin_le);
+  if(corrige) state.usage = corrige.usage;
   rendre(); images(id);
   // le Drive est relu à chaque ouverture
   const avant = state.v.fichiers.map(f => f.id).join();
@@ -202,7 +221,10 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if(document.hidden) envoyerTemps(); });
 
 async function fermer(){
-  await file; await envoyerTemps(); state.v = null; state.tuto = null;
+  await file; await envoyerTemps();
+  // fermer un tuto ramène au tableau de bord Communication
+  if(state.page === 'tutos' && state.v){ state.page = ''; state.decalage = 0; history.replaceState(null, '', location.pathname); }
+  state.v = null; state.tuto = null;
   try { await mur(); } catch(e){ toast(e.message); }
   rendre();
 }
@@ -223,40 +245,40 @@ function lundi(){ const d = new Date(); d.setHours(12, 0, 0, 0); const j = d.get
 const LETTRE = { story:'S', reel:'R', instagram:'C', linkedin_maitre:'L', blog:'B' };
 // deux sorties le même jour sur le même compte : il vaut mieux les étaler (les stories ne comptent pas)
 const COMPTE_DE = { instagram:'atelier', reel:'atelier', linkedin_maitre:'maitre', tuto_insta:'tuto', tuto:'tuto_li' };
-function grille14(titre, lignes, avant){
+function grille14(titre, lignes, avant, legende){
   const debut = lundi(); debut.setDate(debut.getDate() + state.decalage);
   const l14 = [...Array(14)].map((_, i) => { const d = new Date(debut); d.setDate(debut.getDate() + i); return d; });
   const auj = jourIso(new Date()), n = {};
-  lignes.forEach(l => l.sorties.forEach(s => { if(COMPTE_DE[s.compte]){ const k = s.le + '|' + COMPTE_DE[s.compte]; n[k] = (n[k] || 0) + 1; } }));
+  lignes.forEach(l => (l.sorties || []).forEach(s => { if(COMPTE_DE[s.compte]){ const k = s.le + '|' + COMPTE_DE[s.compte]; n[k] = (n[k] || 0) + 1; } }));
   const chargés = new Set(Object.keys(n).filter(k => n[k] > 1).map(k => k.split('|')[0]));
   const we = d => d.getDay() === 0 || d.getDay() === 6 ? ' we' : '';
-  return '<div class="quinze"><h2>' + titre + '</h2><button class="b" data-a="sem_avant" aria-label="semaine précédente">‹</button><b>' + dateFr(jourIso(l14[0])) + ' – ' + dateFr(jourIso(l14[13])) + '</b><button class="b" data-a="sem_apres" aria-label="semaine suivante">›</button>' + (avant || '') + '</div>' +
+  return '<div class="quinze' + (legende ? ' avecLegende' : '') + '"><h2>' + titre + '</h2>' + (legende || '') + '<button class="b" data-a="sem_avant" aria-label="semaine précédente">‹</button><b>' + dateFr(jourIso(l14[0])) + ' – ' + dateFr(jourIso(l14[13])) + '</b><button class="b" data-a="sem_apres" aria-label="semaine suivante">›</button>' + (avant || '') + '</div>' +
     '<div class="defile"><div class="c14"><div></div>' + l14.map(d => { const iso = jourIso(d); return '<div class="j' + (iso === auj ? ' auj' : we(d)) + '">' + d.toLocaleDateString('fr-FR', { weekday:'short' }) + '<b>' + d.getDate() + (chargés.has(iso) ? ' <span title="deux sorties le même jour sur le même compte">⚠</span>' : '') + '</b></div>'; }).join('') +
-    lignes.map(l => '<div class="nom">' + l.nom + (l.sous ? '<small' + (l.tard ? ' class="tard"' : '') + '>' + esc(l.sous) + '</small>' : '') + '</div>' + l14.map(d => { const iso = jourIso(d);
-      return '<div class="' + we(d).trim() + '">' + l.sorties.filter(s => s.le === iso).map(s => '<button class="lt ' + s.etat + '" ' + s.attr + ' title="' + esc(s.titre) + '">' + esc(s.texte) + '</button>').join('') + '</div>'; }).join('')).join('') + '</div></div>';
+    lignes.map(l => l.groupe ? '<div class="groupe">' + l.groupe + '</div>' : '<div class="nom' + (l.classe || '') + '">' + l.nom + (l.sous ? '<small' + (l.tard ? ' class="tard"' : '') + '>' + esc(l.sous) + '</small>' : '') + '</div>' + l14.map(d => { const iso = jourIso(d);
+      return '<div class="' + we(d).trim() + '">' + l.sorties.filter(s => s.le === iso).map(s => '<button class="lt ' + s.etat + (s.court ? ' mot' : '') + '" ' + s.attr + ' title="' + esc(s.titre) + '">' + (s.court ? '<span class="long">' + esc(s.texte) + '</span><span class="court">' + esc(s.court) + '</span>' : esc(s.texte)) + '</button>').join('') + '</div>'; }).join('')).join('') + '</div></div>';
 }
 function calendrierMur(){
   const debut = lundi(); debut.setDate(debut.getDate() + state.decalage);
   const fin = new Date(debut); fin.setDate(debut.getDate() + 13);
   const ici = s => s.le >= jourIso(debut) && s.le <= jourIso(fin);
-  const lignes = [], tutos = [];
+  const lignes = [], tutos = [], MOT = { story:'Story', reel:'Réel', instagram:'Carrousel', linkedin_maitre:'LinkedIn', blog:'Blog' };
   state.cartes.forEach(c => {
     const tard = enRetard(c), l = [];
     (c.sorties || []).filter(ici).forEach(s => {
-      if(/^tuto/.test(s.compte)) return tutos.push({ compte:s.compte, le:s.le, etat:s.etat, texte:(s.numero || c.tuto_numero || '?') + (s.compte === 'tuto' ? 'in' : ''), attr:'data-a="tutos" data-d="' + (s.tuto || c.id) + '"', titre:'Tuto ' + (s.numero || c.tuto_numero || '') + ' · ' + c.nom });
-      l.push({ compte:s.compte, le:s.le, etat:s.etat === 'prevu' && tard ? 'alerte' : s.etat, texte:LETTRE[s.compte] || '•', attr:'data-ouvrir="' + c.id + '" data-vers="calendrier"', titre:c.nom + ' · ' + nomCompte(s.compte) });
+      if(/^tuto/.test(s.compte)) return tutos.push({ compte:s.compte, le:s.le, etat:s.etat, texte:(s.numero || c.tuto_numero || '?') + (s.compte === 'tuto' ? ' LinkedIn' : ' Insta'), court:(s.numero || c.tuto_numero || '?') + (s.compte === 'tuto' ? 'in' : ''), attr:'data-a="tutos" data-d="' + (s.tuto || c.id) + '"', titre:'Tuto ' + (s.numero || c.tuto_numero || '') + ' · ' + c.nom });
+      l.push({ compte:s.compte, le:s.le, etat:s.etat === 'prevu' && tard ? 'alerte' : s.etat, texte:MOT[s.compte] || nomCompte(s.compte), court:LETTRE[s.compte] || '•', attr:'data-ouvrir="' + c.id + '" data-vers="calendrier"', titre:c.nom + ' · ' + nomCompte(s.compte) });
     });
-    if(l.length) lignes.push({ nom:esc(c.nom), sous:tard ? 'bloqué depuis ' + jours(c.depuis) + ' jours' : c.ville, tard, sorties:l });
+    if(l.length) lignes.push({ nom:esc(c.nom), classe:' chantier', sous:tard ? 'bloqué depuis ' + jours(c.depuis) + ' jours' : '', tard, sorties:l });
   });
+  // une ligne par chantier qui a une date, puis les tutos juste dessous
   lignes.sort((a, b) => a.sorties.map(s => s.le).sort()[0].localeCompare(b.sorties.map(s => s.le).sort()[0]));
-  lignes.push({ nom:'<i class="skol">SKOL</i>Tutos', sorties:tutos });
-  return grille14('Calendrier', lignes, '<a href="calendrier.html">Calendrier commun ↗</a>') +
-    '<div class="legende"><span>S story · R réel · C carrousel · L LinkedIn · B blog</span><span><span class="lt">C</span>prévu</span><span><span class="lt programme">C</span>programmé</span><span><span class="lt publie">C</span>publié</span><span><span class="lt alerte">C</span>bloqué plus de 3 jours</span><span>⚠ deux sorties le même jour</span></div>';
+  if(!lignes.length) lignes.push({ groupe:'<small>rien de prévu sur ces 14 jours</small>' });
+  lignes.push({ nom:'<i class="skol" title="Tutos">SKOL</i>', sorties:tutos });
+  return grille14('Calendrier', lignes, '<a href="calendrier.html">Calendrier commun ↗</a>',
+    '<div class="legende"><span class="lettres">S story · R réel · C carrousel · L LinkedIn · B blog</span><span><span class="lt"></span>prévu</span><span><span class="lt programme"></span>programmé</span><span><span class="lt publie"></span>publié</span><span><span class="lt alerte"></span>bloqué plus de 3 jours</span><span title="deux sorties le même jour sur le même compte">⚠ 2 le même jour</span></div>');
 }
 function vueMur(){
-  const aMoi = state.cartes.filter(c => c.attend === 'admin' || (c.attend === 'communication' && c.etape === 'valide')).sort((a, b) => a.depuis.localeCompare(b.depuis));
-  let h = '<div class="tete"><h1>Communication</h1>' + (aMoi.length ? '<b>À toi : ' + aMoi.length + '</b>' + pastille('admin') : '') +
-    '<button class="b" data-a="nouveau">+ Nouveau chantier</button><button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
+  let h = '<div class="tete"><h1>Communication</h1><button class="b" data-a="nouveau">+ Nouveau chantier</button><button class="b" data-a="tutos" data-nouveau="1">+ Nouveau tuto</button><button class="roue" data-a="reglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button></div>';
   if(state.nouveau) h += '<div class="reglages"><label>Nom du chantier</label><input id="nNom" autocomplete="off"><label>Ville</label><input id="nVille" autocomplete="off"><p><button class="b n" data-a="creer">Obtenir le lien</button></p></div>';
   if(state.reglages) h += '<div class="reglages"><a href="communication-essai.html">Drive utilisé : voir ou changer</a>' +
     (() => { const m = [['admin','votre prénom'], ['maitre','le prénom du maître artisan'], ['compte_tuto','le compte du tuto']].filter(x => !state.prenoms[x[0]]).map(x => x[1]); return m.length ? '<p><b>Il manque : ' + m.join(', ') + '.</b></p>' : ''; })() +
@@ -265,17 +287,9 @@ function vueMur(){
     '<h2>Publications : quand, après la sortie (jour J)</h2><table class="ecarts">' + [['Carrousel', null], ['Story', 'pJStory', 'j_story', 0], ['LinkedIn', 'pJLinkedin', 'j_linkedin', 0], ['Tuto · Insta', 'pJTuto', 'j_tuto', 1], ['Tuto · LinkedIn', 'pJTuto2', 'j_tuto2', 2], ['Réel', 'pJReel', 'j_reel', 3], ['Carte', null, 'avec le carrousel'], ['Blog', null, 'plus tard']]
       .map(x => '<tr><td>' + x[0] + '</td><td>' + (x[1] ? 'J + <input id="' + x[1] + '" type="number" min="0" max="30" value="' + esc(state.prenoms[x[2]] ?? x[3]) + '">' : x[2] || 'jour J') + '</td></tr>').join('') + '</table><p><button class="b n" data-a="enregistrer">Enregistrer</button></p></div>';
 
-  h += calendrierMur();
-  h += '<h2>En cours</h2>';
-  if(!state.cartes.length) return h + '<p class="doux">Rien pour l’instant. Une réalisation apparaît ici quand son dossier est créé, ou quand le Kanban passe une fiche en « Terminé ».</p>';
-  h += '<div class="grille cols"><span class="vide"></span>' + ETAPES.map(e => '<span>' + e + '</span>').join('') + '<span class="vide"></span></div>';
-  h += state.cartes.map(c => { const p = POS[c.etape], tard = enRetard(c);
-    return '<button class="grille ligne' + (c.reserve ? ' reserve' : '') + '" data-ouvrir="' + c.id + '"><span class="nom"><b>' + esc(c.nom) + (c.annee ? ' · ' + c.annee : '') + '</b><small>' + esc(c.ville) + (secondes(c.temps) ? ' · ' + (POS[c.etape] >= 4 ? 'traité en ' + duree(secondes(c.temps)) : duree(secondes(c.temps)) + ' passées') : '') + '</small></span>' +
-      ETAPES.map((e, i) => '<span class="pt">' + (i < p ? '<i class="fait"></i>' : i === p && c.etape !== 'programme' ? pastille(c.attend, tard ? ' tard' : '') : '<i></i>') + '</span>').join('') + '<span class="droite' + (tard ? ' tard' : '') + '">' + esc(quoi(c)) + '</span></button>'; }).join('');
-  const n = state.neuf || {}, pl = (x, m, ms) => x ? x + ' ' + (x > 1 ? ms : m) : '';
-  const arrive = [pl(n.photo, 'photo', 'photos'), pl(n.video, 'vidéo', 'vidéos'), pl(n.son, 'son', 'sons')].filter(Boolean).join(', ');
-  if(arrive) h += '<p class="journal">Depuis hier : ' + arrive + ' de plus.</p>';
-  return h;
+  h += ComAccueil.haut();
+  h += '<hr class="sep">' + calendrierMur();
+  return h + ComAccueil.bas();
 }
 
 /* ---------- le volet ---------- */
@@ -288,9 +302,61 @@ const texteDe = u => state.v.textes.find(t => t.usage === u);
 function etatTexte(u){
   const t = texteDe(u);
   if(!t || !t.contenu.trim()) return ['à écrire', ''];
-  if(!t.valide_admin_le) return [t.corrige_par_maitre ? 'corrigé, à relire' : 'à valider', ' a'];
-  if(POUR_MAITRE.includes(u) && !t.valide_maitre_le) return ['attend ' + (state.prenoms.maitre || 'le maître artisan'), ' a'];
+  if(!t.valide_admin_le) return [t.corrige_par_maitre ? 'corrigé par ' + T() + ', à relire' : /^tuto/.test(u) ? 'à valider' : 'écrit, pas envoyé', ' a'];
+  if(POUR_MAITRE.includes(u) && !t.valide_maitre_le) return ['chez ' + T(), ' a'];
   return ['validé', ' v'];
+}
+// les textes des publications prévues (et tout texte déjà écrit)
+const CASE_DU_TEXTE = { reel:'reel', insta:'carrousel', linkedin_maitre:'linkedin', blog:'blog', carte:'carte' };
+const MOT_DU_TEXTE = { reel:'réel', insta:'carrousel', linkedin_maitre:'LinkedIn', blog:'blog', carte:'carte' };
+const ecrit = u => { const t = texteDe(u); return !!(t && t.contenu.trim()); };
+function textesPrevus(){
+  const tous = Object.keys(CASE_DU_TEXTE), cases = state.v.publications || [];
+  const l = tous.filter(u => (cases.find(x => x.id === CASE_DU_TEXTE[u]) || {}).etat !== 'non' || ecrit(u));
+  return l.length ? l : tous;
+}
+// un seul bouton noir sous les textes : ce qu'il reste à faire, dit en clair
+function suiteTextes(liste){
+  const u = state.usage, moi = state.v.moi || 'admin', envoye = POS[state.v.carte.etape] >= POS.prepare;
+  const ecrits = liste.filter(ecrit).map(texteDe), manque = liste.filter(x => !ecrit(x));
+  const aValider = ecrits.filter(t => POUR_MAITRE.includes(t.usage) && !t.valide_maitre_le && (t.valide_admin_le || t.corrige_par_maitre));
+  const noir = (a, txt) => '<p><button class="b n" data-a="' + a + '">' + txt + '</button></p>', dit = t => '<p class="doux">' + t + '</p>';
+  if(moi === 'maitre' && aValider.length) return noir('valider_maitre', 'Tout est bon') + dit('Vous pouvez corriger un texte avant : votre correction est gardée.');
+  if(manque.length){
+    const apres = manque.filter(x => x !== u)[0];
+    return noir('texte_suivant', apres ? 'Texte suivant : ' + MOT_DU_TEXTE[apres] + ' →' : 'Enregistrer ce texte') +
+      dit('Il reste ' + manque.length + (manque.length > 1 ? ' textes' : ' texte') + ' à écrire. Pour ne pas publier un support, décochez-le dans « 3 · Calendrier ».');
+  }
+  // il a corrigé : on relit, il n'a rien à revalider
+  const aRelire = ecrits.filter(t => !t.valide_admin_le);
+  if(moi !== 'maitre' && envoye && aRelire.length && aRelire.every(t => t.corrige_par_maitre && t.valide_maitre_le)) return noir('envoyer', 'C’est relu ✓') + dit(esc(T()) + ' a corrigé : relisez. Rien à revalider de son côté.');
+  if(!envoye || ecrits.some(t => !t.valide_admin_le)) return moi === 'maitre'
+    ? noir('envoyer', 'Passer en validation →') + dit('Le bouton « Tout est bon » apparaîtra ensuite.')
+    : noir('envoyer', 'Envoyer à ' + esc(T()) + ' pour validation →') + dit(esc(T()) + ' le verra dans Maurice, sur son accueil. Aucun lien à envoyer.');
+  if(aValider.length) return dit('✓ Envoyé : c’est chez ' + esc(T()) + '.') + '<p><button class="b" data-a="valider_maitre">Valider à sa place</button></p>';
+  return dit('✓ Les textes sont validés.') + '<p><button class="b n" data-onglet="calendrier">Suite : 3 · Calendrier →</button></p>';
+}
+// ce que le maître artisan a changé : en jaune ce qu'il a ajouté, barré ce qu'il a retiré (mot par mot)
+function differences(avant, apres){
+  const A = avant.match(/\S+\s*/g) || [], B = apres.match(/\S+\s*/g) || [], n = A.length, m = B.length;
+  const meme = (i, j) => A[i].trim() === B[j].trim();
+  const L = Array.from({ length:n + 1 }, () => new Uint16Array(m + 1));
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--) L[i][j] = meme(i, j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const morceaux = [];
+  const mettre = (quoi, mot) => { const d = morceaux[morceaux.length - 1]; if(d && d[0] === quoi) d[1] += mot; else morceaux.push([quoi, mot]); };
+  let i = 0, j = 0;
+  while(i < n || j < m){
+    if(i < n && j < m && meme(i, j)){ mettre('', B[j]); i++; j++; }
+    else if(i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) mettre('del', A[i++]);
+    else mettre('ins', B[j++]);
+  }
+  return morceaux.map(x => x[0] ? '<' + x[0] + '>' + esc(x[1].replace(/\s+$/, '')) + '</' + x[0] + '> ' : esc(x[1])).join('');
+}
+function sesCorrections(){
+  const l = (state.v.textes || []).filter(t => t.avant && t.corrige_par_maitre && !t.valide_admin_le);
+  if(!l.length || state.v.moi === 'maitre') return '';
+  return '<div class="corr"><b>Ce que ' + esc(T()) + ' a changé</b> <span class="doux">en jaune : ajouté · barré : retiré</span>' +
+    l.map(t => '<p><small>' + esc(nomCompte(t.usage)) + '</small>' + differences(t.avant, t.contenu) + '</p>').join('') + '</div>';
 }
 /* les tutos ont leur page : ici, une seule ligne pour y aller */
 function versTutos(){
@@ -306,18 +372,15 @@ function leVocal(){
     (f.duree_s ? ' <span class="doux">' + mn(Number(f.duree_s)) + '</span>' : '') + '</a>').join('');
 }
 function textes(){
-  const u = state.usage, t = texteDe(u), V = state.v, p = POS[V.carte.etape], pubs = ComTri.publications();
+  const liste = textesPrevus(); if(!liste.includes(state.usage)) state.usage = liste[0];
+  const u = state.usage, t = texteDe(u), V = state.v, pubs = ComTri.publications();
   const pub = x => pubs.find(y => y.texte === x);
   const titre = x => x === 'tuto' ? 'Tuto · LinkedIn (texte lu)' : x === 'tuto_insta' ? 'Tuto · Instagram (légende)' : pub(x).nom + ' · ' + pub(x).nomTexte;
   const premier = ComTri.elements(pub(u).bande)[0], photo = premier && V.fichiers.find(f => f.id === premier.fichier_id);
   const contenu = u in state.brouillon ? state.brouillon[u] : t ? t.contenu : '';
   const bouton = x => '<button class="u' + (x === u ? ' on' : '') + '" data-texte="' + x + '"><span>' + esc(titre(x)) + '</span><span class="et' + etatTexte(x)[1] + '">' + esc(etatTexte(x)[0]) + '</span></button>';
   return '<div class="deux"><div class="tel"><b>' + esc(titre(u)) + '</b><div class="im">' + (photo && image(photo) ? '<img src="' + image(photo) + '" alt="">' : 'photo') + '</div><textarea id="texte" data-u="' + u + '" placeholder="' + (u === 'tuto' ? 'Le texte lu, qui sera aussi le texte du post LinkedIn' : u === 'linkedin_maitre' ? 'Le texte du post' : 'Écrivez ici le texte, tel qu’il paraîtra') + '">' + esc(contenu) + '</textarea></div>' +
-    '<div class="liste"><p class="sans"><span>Story</span><span class="doux">pas de texte</span></p>' + ['reel', 'insta', 'linkedin_maitre', 'blog', 'carte'].map(bouton).join('') +
-    versTutos() +
-    '<p class="doux">Une correction après validation remet le texte « à valider ».</p><p><button class="b' + (p < 2 ? '' : ' n') + '" data-a="valider">C’est bon pour moi</button></p>' +
-    (p < 2 ? '<p><button class="b n" data-a="pret">C’est prêt : passer à « Préparé »</button></p>' : '<p><button class="b" data-a="lien_validation">Lien de validation' + (state.prenoms.maitre ? ' pour ' + esc(T()) : '') + '</button></p><p class="doux">Il valide ce qui parle en son nom ou le montre : la légende, son post, le réel, la carte.</p>' + lienCopier('validation')) +
-    '</div></div>';
+    '<div class="liste">' + liste.map(bouton).join('') + versTutos() + suiteTextes(liste) + sesCorrections() + '</div></div>';
 }
 const compteDe = c => state.v.comptes.find(x => x.compte === c) || {};
 // une case ne se coche que si la réalisation est à « Validé » et que le texte l'est aussi (la fonction le revérifie)
@@ -342,11 +405,13 @@ function calendrier(){
         (!x.en_ligne_le ? '' : carte ? ' <a href="https://realisations.etsgesret.fr" target="_blank" rel="noopener">Voir sur la carte ↗</a>' :
           (x.lien ? ' <a href="' + esc(x.lien) + '" target="_blank" rel="noopener">Voir ↗</a>' : ' <input type="url" data-lien="' + p.compte + '" placeholder="coller le lien">'));
     }
-    return '<tr' + (vide && !blog ? ' class="vide"' : '') + '><td><b>' + esc(nom) + '</b></td><td>' + esc(p.ou) + '</td><td>' + quand + '</td><td>' + metricool + '</td><td>' + ligne + '</td></tr>';
+    const cas = (V.publications || []).find(v => v.id === p.id);
+    const prevue = cas ? '<input type="checkbox" data-prevue="' + p.id + '" aria-label="' + esc(nom) + ' : prévue"' + (cas.etat !== 'non' ? ' checked' : '') + '>' : '';
+    return '<tr' + ((vide && !blog) || (cas && cas.etat === 'non') ? ' class="vide"' : '') + '><td>' + prevue + '</td><td><b>' + esc(nom) + '</b></td><td>' + esc(p.ou) + '</td><td>' + quand + '</td><td>' + metricool + '</td><td>' + ligne + '</td></tr>';
   }).join('');
   return '<p class="sortie"><b>Sortie (jour J)</b> <input type="date" data-sortie value="' + esc(c.sortie_le || '') + '"> <span class="doux">les autres dates suivent ; chacune reste modifiable</span></p>' +
-    '<div class="defile"><table><tr><th>Publication</th><th>Où</th><th>Quand</th><th>Metricool</th><th>En ligne</th></tr>' + rang + '<tr><td colspan="5">' + versTutos() + '</td></tr>' +
-    '<tr class="temps"><td><b>Temps de traitement</b></td><td colspan="4"><b data-temps="total">' + duree(secondes(c.temps)) + '</b> <span class="doux" data-temps="detail">' + detailTemps(c.temps) + '</span></td></tr></table></div>';
+    '<div class="defile"><table><tr><th>Prévue</th><th>Publication</th><th>Où</th><th>Quand</th><th>Metricool</th><th>En ligne</th></tr>' + rang + '<tr><td colspan="6">' + versTutos() + '</td></tr>' +
+    '<tr class="temps"><td colspan="2"><b>Temps de traitement</b></td><td colspan="4"><b data-temps="total">' + duree(secondes(c.temps)) + '</b> <span class="doux" data-temps="detail">' + detailTemps(c.temps) + '</span></td></tr></table></div>';
 }
 
 function vueVolet(){
@@ -354,7 +419,7 @@ function vueVolet(){
   const dit = quoi(Object.assign({}, c, { fichiers:V.fichiers.length, vocal:V.fichiers.some(f => f.type === 'son'), dates:V.comptes.filter(x => x.prevu_le && ComTri.publications().some(p => p.compte === x.compte && ComTri.elements(p.bande).length)).map(x => x.prevu_le) })).split(' · ')[0];
   const etat = c.etape === 'publie' ? 'Publié' : c.etape === 'attendu' ? dit.charAt(0).toUpperCase() + dit.slice(1) : ETAT[c.etape] + ' · ' + dit;
   return '<div class="voile" data-a="fermer"></div><div class="volet" id="volet"><div class="tete"><h1>' + esc(c.nom).toUpperCase() + (c.ville ? ' · ' + esc(c.ville) : '') + '</h1><span>' + esc(etat) + '</span>' + pastille(c.attend) + (n && c.etape !== 'publie' ? '<span>' + n + ' j</span>' : '') + '<button class="b" data-a="fermer">Fermer</button></div>' +
-    '<div class="onglets">' + [['visuels','Visuels'],['textes','Textes'],['calendrier','Calendrier']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + (state.onglet === 'textes' ? leVocal() : '') + '</div>' +
+    '<div class="onglets">' + [['visuels','1 · Visuels'],['textes','2 · Textes'],['calendrier','3 · Calendrier']].map(o => '<button class="' + (state.onglet === o[0] ? 'on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>').join('') + (state.onglet === 'textes' ? leVocal() : '') + '</div>' +
     ({ visuels, textes, calendrier })[state.onglet]() +
     '<details' + (state.histo ? ' open' : '') + '><summary>Historique</summary>' + (state.v.journal.map(j => '<p class="doux">' + pastille(j.qui, ' mini') + ' ' + esc(dateFr(j.quand, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })) + ' · ' + esc(j.quoi.replace(/(insta|linkedin_atelier|linkedin_maitre|tuto_insta|tuto|reel|carte|blog|story|instagram|facebook)$/, m => nomCompte(m))) + '</p>').join('') || '<p class="doux">Rien encore.</p>') + '</details></div>';
 }
@@ -363,7 +428,7 @@ function rendre(){
   if(t && state.v){ const e = texteDe(t.dataset.u); if(t.value !== (e ? e.contenu : '')) state.brouillon[t.dataset.u] = t.value; }
   const nav = '<nav class="topnav">' + (typeof navAtelierHtml === 'function' ? navAtelierHtml(state.est, { actif:'realisations' }) : '') + '</nav>';
   const actif = document.activeElement, tt = actif && actif.dataset ? actif.dataset.tt : '', ou = tt ? actif.selectionStart : 0, saisie = actif && /^k(Cherche|Qui)$/.test(actif.id) ? actif.id : '';
-  document.querySelectorAll('textarea[data-tt]').forEach(x => { const e = state.v && texteDe(x.dataset.tt); if(state.v && x.value !== (e ? e.contenu : '')) state.brouillon[x.dataset.tt] = x.value; });
+  document.querySelectorAll('textarea[data-tt]').forEach(x => { const e = state.v && texteDe(x.dataset.tt); if(state.v && x.value !== (e ? e.contenu : '') && x.value !== x.dataset.propose) state.brouillon[x.dataset.tt] = x.value; });
   const tutos = state.page === 'tutos';
   $('app').innerHTML = nav + '<main>' + (tutos ? ComTutos.html() : vueMur()) + '</main>' + (state.v ? (tutos ? ComTutos.volet() : vueVolet()) : '');
   const retour = tt ? document.querySelector('textarea[data-tt="' + tt + '"]') : saisie ? $(saisie) : null;
@@ -379,7 +444,7 @@ document.addEventListener('click', async e => {
   if(!b || !$('app').contains(b)) return;
   const d = b.dataset;
   if(d.ouvrir) return ouvrir(d.ouvrir, d.vers);
-  if(d.onglet){ rendre(); state.onglet = d.onglet; state.url = null; return rendre(); }
+  if(d.onglet){ rendre(); state.onglet = d.onglet; state.url = null; rendre(); if($('volet')) $('volet').scrollTop = 0; return; }
   if(d.texte){ rendre(); state.usage = d.texte; const t = $('texte'); if(t) t.dataset.u = d.texte, t.value = d.texte in state.brouillon ? state.brouillon[d.texte] : (texteDe(d.texte) || {}).contenu || ''; return rendre(); }
   const a = d.a;
   if(a === 'fermer') return fermer();
@@ -387,6 +452,7 @@ document.addEventListener('click', async e => {
   // le tuto d'une réalisation s'ouvre sur la page Tutos
   if(a === 'tutos'){
     const id = d.d || (state.v && state.v.carte.id);
+    if(d.nouveau){ state.kNouveau = true; state.kQui = ''; }
     await file; await envoyerTemps(); state.v = null; state.page = 'tutos'; state.decalage = 0;
     history.replaceState(null, '', '?page=tutos'); rendre();
     try { await ComTutos.charger(); } catch(x){ return toast(x.message); }
@@ -402,6 +468,20 @@ document.addEventListener('click', async e => {
   if(a === 'lien_validation') return faire(a, {}, j => state.url = { titre:'validation', url:j.url });
   if(a === 'nouveau'){ state.nouveau = !state.nouveau; rendre(); if($('nNom')) $('nNom').focus(); return; }
   if(a === 'creer'){ const nom = $('nNom').value.trim(), ville = $('nVille').value.trim(); if(!nom){ $('nNom').focus(); return; } state.nouveau = false; rendre(); return comLien.ouvrir({ est:state.est, nom, ville, apres:async () => { await mur(); rendre(); } }); }
+  if(a === 'envoyer' || a === 'valider_maitre' || a === 'texte_suivant'){
+    const t = $('texte'), u = state.usage, e0 = texteDe(u);
+    if(t && t.value !== (e0 ? e0.contenu : '')) faire('texte', { usage:u, contenu:t.value });
+    if(a === 'texte_suivant'){
+      const apres = textesPrevus().filter(x => x !== u && !ecrit(x))[0];
+      if(apres){ state.usage = apres; rendre(); if($('texte')) $('texte').focus(); }
+      return;
+    }
+    // après l'envoi, retour au tableau de bord ; avec le compte du maître artisan, on reste : son bouton arrive
+    const relecture = b.textContent.indexOf('relu') > -1;
+    return faire(a, {}, j => { if(a === 'envoyer' && j.moi !== 'maitre'){ toast(relecture ? 'Correction relue.' : 'Envoyé à ' + T() + '. À valider dans Maurice.'); setTimeout(fermer, 0); } });
+  }
+  // le maître artisan : tout le chantier sur un seul écran
+  if(a === 'voir_valider') return ComValider.ouvrir(d.d, { sb, est:state.est, apres:async () => { try{ await mur(); }catch(x){ toast(x.message); } rendre(); } });
   if(a === 'valider' || a === 'pret'){
     const t = $('texte'), u = state.usage, e0 = texteDe(u);
     if(t && t.value !== (e0 ? e0.contenu : '')) faire('texte', { usage:u, contenu:t.value });
@@ -421,6 +501,7 @@ document.addEventListener('change', e => {
   if(x.id === 'texte') return faire('texte', { usage:d.u, contenu:x.value });
   if(d.sortie !== undefined) return faire('sortie', { date:x.value });
   if(d.prevu) return faire('prevu', { compte:d.prevu, date:x.value });
+  if(d.prevue) return faire('publication', { pub:d.prevue, prevue:x.checked });
   if(d.programme) return faire('programme', { compte:d.programme, valeur:x.checked });
   if(d.ligne) return faire('en_ligne', { compte:d.ligne, valeur:x.checked, lien:compteDe(d.ligne).lien || '' });
   if(d.lien) return faire('en_ligne', { compte:d.lien, valeur:true, lien:x.value.trim() });
@@ -448,14 +529,14 @@ async function avecGarde(travail){
   window.addEventListener('beforeunload', garde);
   try { return await travail(); } finally { window.removeEventListener('beforeunload', garde); }
 }
-async function envoyerMontage(f, dire){
+async function envoyerMontage(f, dire, pub){
   if(!state.v) throw new Error('Rouvrez la réalisation.');
   const dossier = state.v.carte.id;
   await avecGarde(async () => {
     dire('Envoi…');
     const { url } = await appel('montage_envoi', { dossier, nom:f.name, type:f.type || 'video/mp4', taille:f.size });
     const id = await envoyerMorceaux(url, f, dire);
-    await faire('montage_fichier', { dossier, id, nom:f.name, taille:f.size });
+    await faire('montage_fichier', { dossier, id, nom:f.name, taille:f.size, pub });
     delete state.images[dossier]; images(dossier);
   });
 }
@@ -480,7 +561,7 @@ async function envoyerFichier(dossier, f, dire){
 }
 $('montage').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f || !state.v) return;
-  try { await envoyerMontage(f, t => { if($('bMontage')) $('bMontage').textContent = t; }); }
+  try { await envoyerMontage(f, t => { if($('bMontage')) $('bMontage').textContent = t; }, 'reel'); }
   catch(x){ toast(x.message); }
   rendre();
 };

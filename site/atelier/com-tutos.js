@@ -77,10 +77,17 @@
     return (mien ? '<div class="kChoisi"><h5>' + E(mien.titre) + '</h5><p>' + E(mien.intelligence + ' · ' + mien.famille) + (mien.cibles ? ' · ' + E(mien.cibles) : '') + '</p>' + (mien.idee ? '<p>' + E(mien.idee) + '</p>' : '') + '<button class="suppr" data-k="theme" data-t="">Retirer ce thème</button></div>' : '') +
       '<div class="kDeux"><div><p><input id="kCherche" class="kRecherche" autocomplete="off" placeholder="' + (mien ? 'chercher un autre thème' : 'chercher un thème') + '" value="' + E(S().kCherche || '') + '"></p><p>' + puce('kIntel', '', 'Toutes') + INTEL.concat('Centre').map(i => puce('kIntel', i, i === 'Centre' ? 'La boussole' : i)).join('') + '</p><p>' + puce('kCible', '', 'Pour tous') + CIBLES.map(c => puce('kCible', c, c)).join('') + '</p><div id="kResultat">' + cartes() + '</div></div><div>' + equilibre() + '</div></div>';
   }
+  /* rien ne part d'une case vide : tant qu'aucun texte n'est enregistré, on propose le titre et l'idée du thème */
+  function propose(u){
+    const th = theme(S().v.carte.tuto_theme); if(!th) return '';
+    if(u === 'tuto') return [th.titre, th.idee].filter(Boolean).join('\n\n');
+    const debut = (String(th.idee || th.titre).match(/[^.!?…]+[.!?…]*/g) || []).slice(0, 2).join('').trim();
+    return debut + (S().v.carte.tuto_numero ? '\n\nTuto ' + S().v.carte.tuto_numero + '/365' : '');
+  }
   function ongletTextes(){
-    const champ = (u, titre, aide) => { const t = C.texteDe(u), v = u in S().brouillon ? S().brouillon[u] : t ? t.contenu : '', e = C.etatTexte(u);
-      return '<div class="kTexte"><h2>' + titre + ' <span class="et' + e[1] + '">' + E(e[0]) + '</span></h2><textarea data-tt="' + u + '" placeholder="' + aide + '">' + E(v) + '</textarea><p><button class="b" data-k="valider" data-u="' + u + '">C’est bon pour moi</button></p></div>'; };
-    return '<div class="kTextes">' + champ('tuto', 'Le texte lu · aussi le post LinkedIn', 'Ce que vous lisez dans la vidéo') + champ('tuto_insta', 'La légende Instagram', 'La légende du tuto') + '</div><p class="doux">Une correction après validation remet le texte « à valider ».</p>';
+    const champ = (u, titre, aide) => { const t = C.texteDe(u), p = t ? '' : propose(u), v = u in S().brouillon ? S().brouillon[u] : t ? t.contenu : p, e = p ? ['proposé, à relire', ' a'] : C.etatTexte(u);
+      return '<div class="kTexte"><h2>' + titre + ' <span class="et' + e[1] + '">' + E(e[0]) + '</span></h2><p class="doux">' + aide + '</p><textarea data-tt="' + u + '" data-propose="' + E(p) + '" aria-label="' + titre + '">' + E(v) + '</textarea><p><button class="b" data-k="valider" data-u="' + u + '">C’est bon pour moi</button></p></div>'; };
+    return '<div class="kTextes">' + champ('tuto', 'Texte du tuto', 'Ce que vous lisez dans la vidéo. Il sert aussi de post LinkedIn.') + champ('tuto_insta', 'Légende Instagram', 'Le texte écrit sous la vidéo, sur Instagram.') + '</div><p class="doux">Une correction après validation remet le texte « à valider ».</p>';
   }
   function ongletCalendrier(){
     const ok = u => { const t = C.texteDe(u); return !!(t && t.contenu.trim() && t.valide_admin_le); };
@@ -134,7 +141,8 @@
     if(d.k === 'onglet'){ C.rendre(); S().ongletTuto = d.o; return C.rendre(); }
     if(d.k === 'filtre'){ S()[d.n] = d.v; return C.rendre(); }
     if(d.k === 'case'){ const meme = S().kIntel === d.i && S().kCible === d.c; S().kIntel = meme ? '' : d.i; S().kCible = meme ? '' : d.c; return C.rendre(); }
-    if(d.k === 'theme') return C.faire('tuto_theme', { theme:d.t }, suivre);
+    // un thème choisi : ses textes s'ouvrent aussitôt, déjà remplis
+    if(d.k === 'theme') return C.faire('tuto_theme', { theme:d.t }, () => { if(d.t){ S().ongletTuto = 'textes'; const v = document.getElementById('volet'); if(v) v.scrollTop = 0; } suivre(); });
     if(d.k === 'valider'){
       const u = d.u, t = document.querySelector('textarea[data-tt="' + u + '"]'), avant = C.texteDe(u);
       if(t && t.value !== (avant ? avant.contenu : '')) C.faire('texte', { usage:u, contenu:t.value });
