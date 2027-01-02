@@ -242,7 +242,8 @@ async function demarrer(){
   SUPER = (await sb.rpc('vsf_est_super_admin')).data === true;
   $('nav').innerHTML = navAtelierHtml(EST, { base:'' });
   // le maître artisan voit en haut ce qui attend sa validation ou son dépôt
-  if(!SUPER) ComValider.accueil($('aValider'), { sb, est:EST }).catch(e => console.error(e));
+  // les rappels du maître artisan : sur son téléphone seulement, comme sur la maquette
+  if(!SUPER && matchMedia('(max-width: 700px)').matches) ComValider.accueil($('aValider'), { sb, est:EST }).catch(e => console.error(e));
   await charger();
   window.addEventListener('hashchange', () => { dessiner(); window.scrollTo(0, 0); });
   // Les vœux, jusqu'au 10 janvier. On n'arrive ici qu'avec le droit donné par la base : gérant (maître artisan) ou super admin.
